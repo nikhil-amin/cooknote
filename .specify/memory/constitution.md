@@ -1,50 +1,193 @@
-# [PROJECT_NAME] Constitution
-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+# CookNote Constitution
 
 ## Core Principles
 
-### [PRINCIPLE_1_NAME]
-<!-- Example: I. Library-First -->
-[PRINCIPLE_1_DESCRIPTION]
-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
+### I. Mandated Stack and Monorepo Structure
 
-### [PRINCIPLE_2_NAME]
-<!-- Example: II. CLI Interface -->
-[PRINCIPLE_2_DESCRIPTION]
-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
+- The frontend MUST be React (with TypeScript); the backend MUST be Java. These are not
+  open to substitution.
+- The repository MUST be a monorepo with the frontend in `frontend/` (one npm project) and
+  the backend in `backend/` (one Maven application module).
+- Backend code MUST be organized by business capability (e.g. `account`, `submission`,
+  `recipe`, `bookmark`, `admin`), not by technical layer. Additional Maven modules MUST NOT
+  be introduced without an accepted ADR.
+- Controllers MUST stay thin; business rules live in capability services; JPA entities
+  MUST NOT be exposed through the API — request/response DTOs are used instead.
 
-### [PRINCIPLE_3_NAME]
-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
-[PRINCIPLE_3_DESCRIPTION]
-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
+Rationale: a single deployable needs one backend module; capability packages keep each
+feature cohesive and avoid dependency cycles between artificial modules.
 
-### [PRINCIPLE_4_NAME]
-<!-- Example: IV. Integration Testing -->
-[PRINCIPLE_4_DESCRIPTION]
-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
+### II. Simplicity and Scope Discipline
 
-### [PRINCIPLE_5_NAME]
-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
-[PRINCIPLE_5_DESCRIPTION]
-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
+- Every feature MUST trace to a requirement in `docs/product/requirements.md`.
+- Features listed as MVP exclusions MUST NOT be built, partially built, hidden behind
+  flags, or anticipated with unused tables, columns or endpoints.
+- New dependencies, abstractions, modules or infrastructure MUST be justified in the
+  feature plan's Complexity Tracking table; the simplest option that meets the requirement
+  wins.
+- Speculative generality (unused extension points, premature configurability) MUST NOT be
+  added.
 
-## [SECTION_2_NAME]
-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
+Rationale: a small, focused product stays maintainable only if scope and complexity are
+actively defended.
 
-[SECTION_2_CONTENT]
-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
+### III. Test-Driven Quality (NON-NEGOTIABLE)
 
-## [SECTION_3_NAME]
-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
+- Automated tests are mandatory for every feature. This overrides any template wording that
+  marks tests as optional: generated task lists MUST include test tasks.
+- Business rules, state transitions, authorization and validation MUST have unit tests.
+- Persistence, transactions, locking and API behaviour MUST have integration tests against
+  real PostgreSQL via Testcontainers; in-memory database substitutes MUST NOT be used.
+- Frontend components with behaviour MUST have component tests; the critical user journeys
+  in the requirements MUST be covered by end-to-end tests before the MVP is declared done.
+- Tests for a change SHOULD be written before or alongside the implementation, and MUST
+  fail without it.
+- Tests MUST NOT be reported as passing unless they were actually executed; failures are
+  reported verbatim.
 
-[SECTION_3_CONTENT]
-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
+Rationale: privacy, deletion and AI-failure rules are easy to break silently; only tests
+make them dependable.
+
+### IV. Security and Privacy by Default
+
+- Authentication MUST use server-side sessions with secure, HttpOnly, SameSite cookies and
+  CSRF protection; sessions MUST be invalidated on logout, password change and account
+  deletion. Tokens MUST NOT be stored in browser storage.
+- Every protected operation MUST be authorized on the server (role and ownership checks).
+  Hiding UI elements is never an access control.
+- Credentials, keys, passwords and secrets MUST NOT be committed to source control. Only
+  example configuration files with placeholder values are committed.
+- Passwords, session identifiers, tokens and sensitive user data MUST NOT appear in logs or
+  API responses; stack traces MUST NOT be returned to clients.
+- All input MUST be validated at the API boundary; queries MUST be parameterized; uploads
+  MUST be validated by content as well as declared type.
+- Recipes are private by default; private data MUST never be visible to anyone except its
+  owner.
+
+Rationale: CookNote holds personal data and accounts without email recovery; mistakes
+cannot be undone by users.
+
+### V. Trustworthy AI Processing
+
+- The original submission text MUST be persisted before analysis and stored independently
+  of AI output; it MUST never be modified, overwritten or lost.
+- Business logic MUST depend only on the analyzer contract, never on a specific provider.
+- Every analyzer result (fake or real) MUST be validated against a strict schema and
+  business rules before becoming a draft; invalid output results in a recorded failure.
+- AI MUST NOT invent ingredients, quantities or durations, and MUST NOT save or publish a
+  recipe. Only an explicit owner action saves a recipe; admin actions never do.
+- Analysis MUST run asynchronously through PostgreSQL-backed jobs with defined state
+  transitions, concurrency control, idempotent retries and crash recovery (ADR-0007).
+- No paid or live AI API call may be made until an accepted ADR selects the provider, model
+  and cost limits. Until then the deterministic fake analyzer is the only implementation.
+
+Rationale: AI output is untrusted input; the user's own words are the system of record.
+
+### VI. Data Integrity
+
+- Ownership MUST reference immutable internal user IDs, never usernames.
+- Database schema changes MUST be made only through versioned Flyway migrations; applied
+  migrations MUST NOT be edited.
+- Operations that must be atomic — privacy changes with bookmark removal, recipe deletion,
+  account deletion — MUST execute in a single database transaction, backed by foreign-key
+  constraints (ADR-0011).
+- Non-transactional side effects (e.g. file deletion) MUST run after commit and MUST be
+  recoverable by an automatic cleanup process.
+- Concurrent updates MUST be handled explicitly (row locks or optimistic versioning), never
+  by last-write-wins by accident.
+- List endpoints MUST paginate in the database; common access paths MUST be indexed.
+
+Rationale: bookmarks, privacy and deletion rules are only true if the database enforces them.
+
+### VII. Local-First Reproducible Development
+
+- The complete application MUST run and be tested locally without cloud services.
+- The JDK version (Java 25 LTS) and Node version MUST be pinned; Maven MUST be invoked via
+  the committed Maven Wrapper.
+- Local PostgreSQL MUST run through Docker Compose; configuration MUST come from
+  environment variables documented in a committed example file.
+- Every build and test MUST run through non-interactive, committed commands so CI can be
+  added later without build changes.
+- Deployment, hosting and cloud infrastructure are out of scope until an accepted ADR brings
+  them in.
+
+Rationale: reproducible local builds are the foundation for every later stage.
+
+### VIII. Explicit Decisions and Approval Gates
+
+- Significant architecture or technology decisions MUST be recorded as ADRs in `docs/adr/`;
+  a decision is binding only once the project owner accepts it.
+- Product requirements MUST NOT be changed, and product decisions MUST NOT be made, without
+  the project owner's approval.
+- Ambiguity MUST be resolved by asking the owner, not by assumption; unresolved questions
+  are recorded as open decisions.
+- Work proceeds one approved feature at a time; nothing is merged without owner review.
+
+Rationale: the owner is accountable for the product; assistants and contributors propose,
+the owner decides.
+
+## Technology and Architecture Constraints
+
+| Area | Baseline | Source |
+|---|---|---|
+| Frontend | React, TypeScript, Vite | Mandatory / ADR-0002 |
+| Backend | Java 25 LTS, Spring Boot (latest stable compatible release chosen at planning), Spring MVC, Spring Security, Spring Data JPA, Bean Validation | Mandatory / ADR-0003 |
+| Build | Maven Wrapper (backend), npm (frontend) | ADR-0003 |
+| Database | PostgreSQL, Flyway | ADR-0004 |
+| Local runtime | Docker Desktop, Docker Compose | ADR-0004 |
+| Testing | JUnit 5, Mockito, Spring Boot Test, Testcontainers; frontend and E2E tooling chosen in the foundation plan | Principle III |
+| Authentication | Server-side sessions (Spring Security; Spring Session JDBC evaluated) | ADR-0006 |
+| AI | `RecipeAnalyzer` contract with deterministic `FakeRecipeAnalyzer` | ADR-0005 |
+| Async processing | PostgreSQL-backed job state; no message broker | ADR-0007 |
+| API | REST under `/api/v1`, OpenAPI documentation, consistent error responses | Requirements NFR-DEV-04 |
+
+Changing any baseline requires an accepted ADR and, where a principle is affected, a
+constitution amendment.
+
+## Development Workflow and Quality Gates
+
+**Document hierarchy** (ADR-0001). Precedence when documents conflict:
+
+1. This constitution — permanent engineering principles.
+2. `docs/product/requirements.md` — product scope, rules and exclusions.
+3. Accepted ADRs in `docs/adr/` — architecture and technology decisions.
+4. Spec Kit feature artifacts in `specs/###-feature/`.
+5. `CLAUDE.md` — repository working instructions.
+
+A conflict is resolved by amending the higher document, never by silently diverging.
+
+**Feature workflow.** Each feature follows Spec Kit: specify → (clarify) → plan → tasks →
+implement, with owner review after the spec and after the plan. The plan's Constitution
+Check MUST pass, or each violation MUST be justified in Complexity Tracking and approved.
+
+**Branching** (ADR-0008). Each numbered feature has its own branch created from
+`feature/mvp`. Merges happen only after owner review; nothing is merged automatically.
+
+**Definition of done** for a feature:
+
+- All tasks complete and traced to requirement IDs.
+- All automated tests written for the feature pass when executed locally.
+- No secrets, credentials or debug leftovers in the change.
+- Documentation, ADRs and the example configuration updated where behaviour or setup changed.
+- Owner has reviewed the change.
+
+**Deferred decisions.** CI/CD is deferred (ADR-0010); the repository MUST remain CI-ready.
+A license MUST be selected by the owner before any public release; no license may be
+assumed or added without that decision.
 
 ## Governance
-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
 
-[GOVERNANCE_RULES]
-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
+- This constitution supersedes all other practices and documents in this repository.
+- Amendments are proposed as a change to this file with a Sync Impact Report, reviewed and
+  approved by the project owner, and committed with the version and amendment date updated.
+- Versioning follows semantic versioning:
+  - MAJOR: removal or incompatible redefinition of a principle or governance rule.
+  - MINOR: a new principle or section, or materially expanded guidance.
+  - PATCH: clarifications and wording fixes with no change in meaning.
+- Compliance is checked at every plan (Constitution Check), at task generation, and at
+  owner review of each feature. Non-compliance blocks the merge unless an approved
+  Complexity Tracking justification exists.
+- Runtime working guidance for AI assistants lives in `CLAUDE.md` and MUST NOT contradict
+  this constitution.
 
-**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->
+**Version**: 1.0.0 | **Ratified**: 2026-12-07 | **Last Amended**: 2026-12-07

@@ -6,51 +6,56 @@ CookNote is an AI-powered digital recipe notebook that helps you capture, organi
 
 Instead of manually formatting recipes, simply describe how you cook in natural language. CookNote uses AI to transform your description into a structured recipe that you can review, edit and save.
 
-## ✨ Key Features
+## ✨ Planned MVP Features
 
 - AI-powered recipe creation from natural-language descriptions.
-- Automatic extraction of ingredients, quantities and cooking instructions.
+- Extraction of ingredients, quantities and cooking instructions, preserving your own measurements.
 - Private personal recipe collection.
 - Public recipe publishing and discovery.
 - Bookmark recipes from other users.
 - Simple public user profiles.
 - Optional finished-dish photos.
-- Admin dashboard for managing AI analysis failures.
+- Admin area for monitoring and retrying AI analysis.
 
-## 🛠️ Technology Stack
+## 🛠️ Technology
 
-**Backend**
-- Java 21
-- Spring Boot
-- Spring Security
-- Spring Data JPA
-- PostgreSQL
-- Flyway
+| Area | Choice |
+|---|---|
+| Frontend | React, TypeScript, Vite |
+| Backend | Java 25 (LTS), Spring Boot, Maven Wrapper |
+| Database | PostgreSQL with Flyway migrations |
+| Local environment | Docker Desktop + Docker Compose |
+| AI | Provider-independent analyzer; deterministic fake during the MVP |
 
-**Frontend**
-- React
-- TypeScript
-- Vite
+Rationale for each choice is recorded in [docs/adr/](docs/adr/README.md).
 
-**AI**
-- Provider-independent AI integration.
+## 🏗️ Repository Layout
 
-## 🏗️ Architecture
+CookNote is a monorepo with a React frontend and a single Java backend application.
 
-CookNote follows a Maven multi-module monorepo architecture with a React frontend.
-
-## 🌐 Website
-
-https://cooknote.nikhilamin.com
+```text
+backend/    Spring Boot application (one Maven module)      — not yet created
+frontend/   React + TypeScript + Vite application           — not yet created
+docs/       Product requirements and architecture decisions
+specs/      Spec Kit feature specifications                 — created per feature
+.specify/   Spec Kit configuration, templates and constitution
+```
 
 ## 🚧 Project Status
 
-Under active development.
+Pre-implementation. Product requirements and architecture decisions are documented; no application code exists yet.
+Development proceeds feature by feature using [GitHub Spec Kit](https://github.com/github/spec-kit).
 
-## 📖 Project Documentation
+Local setup instructions will be added with the project foundation feature.
 
-See [COOKNOTE_COPILOT_INSTRUCTIONS.md](./COOKNOTE_COPILOT_INSTRUCTIONS.md) for the product requirements, architecture guidelines and implementation roadmap.
+## 📖 Documentation
+
+| Document | Purpose |
+|---|---|
+| [Product requirements](docs/product/requirements.md) | MVP scope, functional requirements, business rules, exclusions |
+| [Architecture decisions](docs/adr/README.md) | Technology and architecture decision records |
+| [Constitution](.specify/memory/constitution.md) | Permanent engineering principles |
 
 ## 📄 License
 
-Not yet selected.
+Not yet selected. A license will be chosen before any public release ([ADR-0010](docs/adr/0010-ci-and-license-deferred.md)).
