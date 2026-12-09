@@ -160,8 +160,9 @@ A conflict is resolved by amending the higher document, never by silently diverg
 implement, with owner review after the spec and after the plan. The plan's Constitution
 Check MUST pass, or each violation MUST be justified in Complexity Tracking and approved.
 
-**Branching** (ADR-0008). Each numbered feature has its own branch created from
-`feature/mvp`. Merges happen only after owner review; nothing is merged automatically.
+**Branching** (ADR-0013). Each numbered feature has its own branch created from
+`master`. Every change reaches `master` through a pull request, merged only after owner
+review; nothing is merged automatically.
 
 **Definition of done** for a feature:
 
@@ -190,4 +191,4 @@ assumed or added without that decision.
 - Runtime working guidance for AI assistants lives in `CLAUDE.md` and MUST NOT contradict
   this constitution.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-07 | **Last Amended**: 2026-12-07
+**Version**: 1.0.1 | **Ratified**: 2026-12-07 | **Last Amended**: 2026-12-09

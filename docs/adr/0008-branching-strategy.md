@@ -1,6 +1,6 @@
 # ADR-0008: Branching strategy
 
-- **Status:** Accepted
+- **Status:** Superseded by [ADR-0013](0013-branching-from-master.md)
 - **Date:** 2026-12-06
 - **Deciders:** Project owner
 
