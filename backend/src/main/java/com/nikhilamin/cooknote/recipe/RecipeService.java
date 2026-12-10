@@ -1,25 +1,55 @@
 package com.nikhilamin.cooknote.recipe;
 
+import com.nikhilamin.cooknote.recipe.RecipeErrors.RecipeNotFoundException;
+import com.nikhilamin.cooknote.recipe.RecipeErrors.RecipeVersionConflictException;
+import com.nikhilamin.cooknote.recipe.dto.RecipePage;
+import com.nikhilamin.cooknote.recipe.dto.RecipeResponse;
+import com.nikhilamin.cooknote.recipe.dto.RecipeSummary;
+import com.nikhilamin.cooknote.recipe.dto.RecipeUpdateRequest;
 import com.nikhilamin.cooknote.shared.web.FieldError;
 import com.nikhilamin.cooknote.shared.web.ValidationFailedException;
+import java.time.Clock;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Recipe use cases. In this feature a recipe is only created, by the owner's save of a reviewed
- * draft (FR-023, FR-024); the submission capability calls this inside its save transaction.
+ * Recipe use cases. A recipe is created only by the owner's save of a reviewed draft (003 FR-023);
+ * its owner can then find, view, edit and delete it. Every lookup includes the owner (004 research
+ * R7).
  */
 @Service
 public class RecipeService {
 
     private final RecipeRepository recipes;
+    private final RecipeQueryRepository queries;
+    private final ApplicationEventPublisher publisher;
+    private final RecipeEventLog events;
+    private final Clock clock;
+    private final TransactionTemplate transaction;
 
-    public RecipeService(RecipeRepository recipes) {
+    public RecipeService(
+            RecipeRepository recipes,
+            RecipeQueryRepository queries,
+            ApplicationEventPublisher publisher,
+            RecipeEventLog events,
+            Clock clock,
+            PlatformTransactionManager transactionManager) {
         this.recipes = recipes;
+        this.queries = queries;
+        this.publisher = publisher;
+        this.events = events;
+        this.clock = clock;
+        this.transaction = new TransactionTemplate(transactionManager);
     }
 
     /**
@@ -35,5 +65,77 @@ public class RecipeService {
             throw new ValidationFailedException(errors);
         }
         return recipes.saveAndFlush(Recipe.create(ownerId, submissionId, content, now));
+    }
+
+    /** One page of the owner's recipes (004 FR-001–FR-005). */
+    @Transactional(readOnly = true)
+    public RecipePage list(RecipeListQuery query) {
+        List<RecipeSummary> rows = queries.page(query);
+        boolean hasMore = rows.size() > query.size();
+        return new RecipePage(hasMore ? rows.subList(0, query.size()) : rows, query.page(), query.size(), hasMore);
+    }
+
+    @Transactional(readOnly = true)
+    public RecipeResponse get(UUID ownerId, UUID id) {
+        return RecipeResponse.from(recipes.findByIdAndOwnerId(id, ownerId).orElseThrow(RecipeNotFoundException::new));
+    }
+
+    /**
+     * Replaces the recipe's content if it is still at the version the caller loaded (004 research
+     * R5). The version column also stops two edits that both pass that check at the same time.
+     */
+    public RecipeResponse update(UUID ownerId, UUID id, RecipeUpdateRequest request) {
+        try {
+            RecipeResponse updated = transaction.execute(status -> applyUpdate(ownerId, id, request));
+            events.record(RecipeEventLog.Event.RECIPE_UPDATED, id, ownerId);
+            return updated;
+        } catch (OptimisticLockingFailureException ex) {
+            // Someone else's change committed first. If it was a deletion, say so.
+            if (recipes.findByIdAndOwnerId(id, ownerId).isEmpty()) {
+                throw new RecipeNotFoundException();
+            }
+            throw conflict(ownerId, id);
+        }
+    }
+
+    private RecipeResponse applyUpdate(UUID ownerId, UUID id, RecipeUpdateRequest request) {
+        Recipe recipe = recipes.findByIdAndOwnerId(id, ownerId).orElseThrow(RecipeNotFoundException::new);
+        // Checked before the fields: the user must reload before fixing them.
+        if (request.version() != null && !request.version().equals(recipe.getVersion())) {
+            throw conflict(ownerId, id);
+        }
+        List<FieldError> errors = new ArrayList<>();
+        RecipeContent content = RecipeContentRules.normalise(request.toContent(errors));
+        errors.addAll(RecipeContentRules.validate(content, null, RecipeContentRules.Mode.SAVE));
+        if (request.version() == null) {
+            errors.add(FieldError.required("version"));
+        }
+        if (!errors.isEmpty()) {
+            throw new ValidationFailedException(errors);
+        }
+        // The database keeps microseconds; the response must match what a later read returns.
+        recipe.update(content, clock.instant().truncatedTo(ChronoUnit.MICROS));
+        return RecipeResponse.from(recipes.saveAndFlush(recipe));
+    }
+
+    private RecipeVersionConflictException conflict(UUID ownerId, UUID id) {
+        events.record(RecipeEventLog.Event.RECIPE_UPDATE_CONFLICT, id, ownerId);
+        return new RecipeVersionConflictException();
+    }
+
+    /**
+     * Permanently deletes the recipe, then lets listeners remove what belongs to it, all in one
+     * transaction (004 FR-015, research R6). A simultaneous second delete waits for the row lock
+     * and then finds nothing.
+     */
+    public void delete(UUID ownerId, UUID id) {
+        transaction.executeWithoutResult(status -> {
+            Recipe recipe = recipes.findByIdAndOwnerIdForUpdate(id, ownerId).orElseThrow(RecipeNotFoundException::new);
+            recipes.delete(recipe);
+            // The recipe references its submission, so it must be gone before listeners delete that.
+            recipes.flush();
+            publisher.publishEvent(new RecipeDeleted(id, ownerId, recipe.getSourceSubmissionId()));
+        });
+        events.record(RecipeEventLog.Event.RECIPE_DELETED, id, ownerId);
     }
 }

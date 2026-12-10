@@ -68,11 +68,16 @@ describe('SubmissionPage', () => {
     expect(mockedGet).toHaveBeenCalledTimes(3);
   });
 
-  it('shows the saved confirmation with both links', async () => {
+  it('shows the saved confirmation with its links', async () => {
     mockedGet.mockResolvedValue(okResult(submission({ status: 'SAVED', recipeId: 'r-1' })));
     show();
 
     expect(await screen.findByText('Recipe saved. Only you can see it.')).toBeVisible();
+    expect(screen.getByRole('link', { name: 'View recipe' })).toHaveAttribute(
+      'href',
+      '/recipes/r-1',
+    );
+    expect(screen.getByRole('link', { name: 'My Recipes' })).toHaveAttribute('href', '/');
     expect(screen.getByRole('link', { name: 'Add another recipe' })).toHaveAttribute(
       'href',
       '/recipes/new',

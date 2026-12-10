@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.nikhilamin.cooknote.PostgresTestcontainer;
 import com.nikhilamin.cooknote.account.ApiClient;
 import com.nikhilamin.cooknote.account.ApiClient.Response;
+import com.nikhilamin.cooknote.recipe.RecipeTestSupport;
 import com.nikhilamin.cooknote.submission.SubmissionTestSupport;
 import java.util.List;
 import java.util.Map;
@@ -50,7 +51,7 @@ class CsrfIT {
         }
     }
 
-    private List<Endpoint> stateChangingEndpoints(UUID submission) {
+    private List<Endpoint> stateChangingEndpoints(UUID submission, UUID recipe) {
         return List.of(
                 new Endpoint(
                         "POST",
@@ -72,7 +73,9 @@ class CsrfIT {
                 new Endpoint("POST", "/api/v1/account/deletion", Map.of("password", PASSWORD)),
                 new Endpoint("POST", "/api/v1/submissions", Map.of("text", SubmissionTestSupport.RECIPE)),
                 new Endpoint("POST", "/api/v1/submissions/" + submission + "/retry", Map.of()),
-                new Endpoint("POST", "/api/v1/submissions/" + submission + "/recipe", Map.of("name", "Guarded")));
+                new Endpoint("POST", "/api/v1/submissions/" + submission + "/recipe", Map.of("name", "Guarded")),
+                new Endpoint("PUT", "/api/v1/recipes/" + recipe, Map.of("name", "Guarded")),
+                new Endpoint("DELETE", "/api/v1/recipes/" + recipe, Map.of()));
     }
 
     @Test
@@ -97,10 +100,12 @@ class CsrfIT {
             String hash = hashOf(id);
             int sessions = sessionCount(id);
             UUID submission = SubmissionTestSupport.submit(client, SubmissionTestSupport.RECIPE);
+            UUID recipe = RecipeTestSupport.insertRecipe(jdbc, id, "Guarded");
+            String recipeState = RecipeTestSupport.snapshot(jdbc, recipe);
             String submissionState = submissionState(id);
             String sessionCookie = client.sessionCookie().orElseThrow();
 
-            for (Endpoint endpoint : stateChangingEndpoints(submission)) {
+            for (Endpoint endpoint : stateChangingEndpoints(submission, recipe)) {
                 Response response = send.apply(client, endpoint);
 
                 assertThat(response.status())
@@ -120,6 +125,7 @@ class CsrfIT {
                             newcomer))
                     .isZero();
             assertThat(submissionState(id)).isEqualTo(submissionState);
+            assertThat(RecipeTestSupport.snapshot(jdbc, recipe)).isEqualTo(recipeState);
             assertThat(client.sessionCookie()).contains(sessionCookie);
             assertThat(client.get("/api/v1/account").json().path("username").asString())
                     .isEqualTo(username);

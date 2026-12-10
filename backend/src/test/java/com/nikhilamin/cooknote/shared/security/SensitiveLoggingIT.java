@@ -6,6 +6,7 @@ import com.nikhilamin.cooknote.MutableTestClock;
 import com.nikhilamin.cooknote.MutableTestClock.MutableClock;
 import com.nikhilamin.cooknote.PostgresTestcontainer;
 import com.nikhilamin.cooknote.account.ApiClient;
+import com.nikhilamin.cooknote.recipe.RecipeTestSupport;
 import com.nikhilamin.cooknote.submission.AnalysisWorker;
 import com.nikhilamin.cooknote.submission.SubmissionTestSupport;
 import java.time.Duration;
@@ -169,6 +170,39 @@ class SensitiveLoggingIT {
                 .contains("ANALYSIS_SUCCEEDED")
                 .contains("ANALYSIS_FAILED")
                 .contains("RECIPE_SAVED");
+    }
+
+    /** SC-009, FR-019: recipe names, contents and search text never reach the log; events do. */
+    @Test
+    void recipeContentAndSearchTextNeverReachTheLog(CapturedOutput output) {
+        String marker = "Rq" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+        UUID recipe;
+        try (RecipeTestSupport.User user = RecipeTestSupport.newUser(port, jdbc, "RecipeLog")) {
+            recipe = RecipeTestSupport.insertRecipe(jdbc, user.id(), "Name " + marker);
+            String path = "/api/v1/recipes/" + recipe;
+            String edit = RecipeTestSupport.editBody("Edited " + marker, 0).replace("Marinate.", "Step " + marker);
+
+            assertThat(user.client().get("/api/v1/recipes?q=" + marker).status())
+                    .isEqualTo(200);
+            assertThat(user.client().get("/api/v1/recipes?sort=bad&q=" + marker).status())
+                    .isEqualTo(400);
+            assertThat(user.client().get(path).status()).isEqualTo(200);
+            assertThat(user.client().put(path, edit).status()).isEqualTo(200);
+            assertThat(user.client().put(path, edit).status()).isEqualTo(409);
+            assertThat(user.client()
+                            .put(path, RecipeTestSupport.editBody(marker.repeat(20), 1))
+                            .status())
+                    .isEqualTo(400);
+            assertThat(user.client().delete(path).status()).isEqualTo(204);
+        }
+
+        assertThat(output.getAll())
+                .doesNotContain(marker)
+                .contains("cooknote.recipe")
+                .contains("event=RECIPE_UPDATED recipeId=" + recipe)
+                .contains("event=RECIPE_UPDATE_CONFLICT recipeId=" + recipe)
+                .contains("event=RECIPE_DELETED recipeId=" + recipe)
+                .contains("event=SOURCE_SUBMISSION_DELETED submissionId=");
     }
 
     private static void collectTokens(ApiClient client, Set<String> secrets) {

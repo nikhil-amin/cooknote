@@ -1,17 +1,18 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { getJson, putJson, type ApiResult } from '../../api/client';
+import { deleteJson, getJson, putJson, type ApiResult } from '../../api/client';
 import { makeAuth, renderRoute } from '../../test/renderRoute';
 import { AccountSettingsPage } from './AccountSettingsPage';
 
 vi.mock('../../api/client', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../api/client')>();
-  return { ...actual, getJson: vi.fn(), putJson: vi.fn() };
+  return { ...actual, getJson: vi.fn(), putJson: vi.fn(), deleteJson: vi.fn() };
 });
 
 const mockedGet = vi.mocked(getJson);
 const mockedPut = vi.mocked(putJson);
+const mockedDelete = vi.mocked(deleteJson);
 
 function problem(status: number, code: string, detail: string): ApiResult<never> {
   return {
@@ -34,6 +35,32 @@ describe('AccountSettingsPage', () => {
   afterEach(() => {
     mockedGet.mockReset();
     mockedPut.mockReset();
+    mockedDelete.mockReset();
+  });
+
+  it('logs out and goes to login', async () => {
+    const user = userEvent.setup();
+    mockedDelete.mockResolvedValue({ kind: 'response', ok: true, status: 204, body: null });
+    const auth = makeAuth();
+    renderRoute(<AccountSettingsPage />, { path: '/account', auth });
+
+    await user.click(screen.getByRole('button', { name: 'Log out' }));
+
+    expect(mockedDelete).toHaveBeenCalledWith('/api/v1/session');
+    expect(await screen.findByTestId('location')).toHaveTextContent(/^\/login$/);
+    expect(auth.signedOut).toHaveBeenCalledWith('logout');
+  });
+
+  it('stays signed in and explains when logout cannot reach the server', async () => {
+    const user = userEvent.setup();
+    mockedDelete.mockResolvedValue({ kind: 'unreachable' });
+    const auth = makeAuth();
+    renderRoute(<AccountSettingsPage />, { path: '/account', auth });
+
+    await user.click(screen.getByRole('button', { name: 'Log out' }));
+
+    expect(await screen.findByText(/can’t reach its server/i)).toBeVisible();
+    expect(auth.signedOut).not.toHaveBeenCalled();
   });
 
   it('shows the current username and links to the other account screens', () => {

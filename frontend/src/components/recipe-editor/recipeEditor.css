@@ -1,0 +1,88 @@
+/* The recipe editor (review and edit): one row per ingredient or step, with its own buttons. */
+
+.row-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-4);
+}
+
+.row-list--numbered {
+  counter-reset: none;
+}
+
+.editor-row {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 2px solid var(--color-surface);
+  border-radius: var(--radius-sm);
+  background: var(--color-white);
+}
+
+.editor-row legend {
+  font-weight: 700;
+  color: var(--color-brand);
+}
+
+.editor-row__fields {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: 2fr 1fr 1fr;
+}
+
+@media (max-width: 40rem) {
+  .editor-row__fields {
+    grid-template-columns: 1fr;
+  }
+}
+
+.editor-row__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.button--small {
+  padding: var(--space-2) var(--space-3);
+}
+
+.button[aria-disabled='true'] {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+fieldset.field-group {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+
+fieldset.field-group > legend {
+  margin-bottom: var(--space-2);
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--color-brand);
+}
+
+.radio-option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.75rem;
+}
+
+.radio-option input {
+  width: 1.25rem;
+  height: 1.25rem;
+  accent-color: var(--color-brand);
+}
+
+.minutes-fields {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+}

@@ -1,0 +1,107 @@
+/* Signed-in layout and navigation (004 contracts/ui-screens.md). */
+
+.skip-link {
+  position: absolute;
+  top: var(--space-2);
+  left: var(--space-2);
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--color-white);
+  color: var(--color-brand);
+  font-weight: 600;
+}
+
+/* Off screen until it has focus. */
+.skip-link:not(:focus) {
+  transform: translateY(-200%);
+}
+
+.app-nav {
+  background: var(--color-surface);
+}
+
+.app-nav__list {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--space-4);
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: var(--space-2) var(--space-4);
+  list-style: none;
+}
+
+.app-nav__link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 2.75rem;
+  min-width: 2.75rem;
+  padding: var(--space-2) var(--space-3);
+  border: 2px solid transparent;
+  border-radius: var(--radius-sm);
+  color: var(--color-brand);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* The current page is marked by an underline as well as a border, never by colour alone. */
+.app-nav__link[aria-current='page'] {
+  border-color: var(--color-brand);
+  text-decoration: underline;
+  text-underline-offset: 0.25rem;
+}
+
+.app-nav__link--primary {
+  border-color: var(--color-brand);
+  background: var(--color-brand);
+  color: var(--color-white);
+}
+
+.app-nav__icon {
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+@media (max-width: 640px) {
+  .app-nav {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 10;
+    border-top: 2px solid var(--color-brand);
+  }
+
+  .app-nav__list {
+    justify-content: space-around;
+    gap: var(--space-2);
+  }
+
+  .app-nav__link {
+    flex-direction: column;
+    gap: var(--space-1);
+    font-size: 0.875rem;
+  }
+
+  /* Add Recipe is the raised central action. */
+  .app-nav__link--primary {
+    margin-top: calc(-1 * var(--space-6));
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-md);
+  }
+
+  /* The bar never covers the page, and focused elements scroll clear of it. */
+  .app-shell {
+    padding-bottom: 6rem;
+  }
+
+  html:has(.app-nav) {
+    scroll-padding-bottom: 6rem;
+  }
+}

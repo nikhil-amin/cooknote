@@ -1,5 +1,5 @@
-import { TextAreaField } from '../../components/forms/TextAreaField';
-import { FieldErrorText } from '../../components/forms/TextField';
+import { TextAreaField } from '../forms/TextAreaField';
+import { FieldErrorText } from '../forms/TextField';
 import { moveItem, newRowKey, RowButtons, useRowFocus } from './rowList';
 
 export interface TextRow {
@@ -19,7 +19,7 @@ export interface StepListEditorProps {
   onAnnounce: (message: string) => void;
 }
 
-/** Steps of the review form, as a numbered list: edit, add, remove and reorder (FR-021). */
+/** Steps of the recipe editor, as a numbered list: edit, add, remove and reorder (FR-021). */
 export function StepListEditor({ rows, onChange, errors, onAnnounce }: StepListEditorProps) {
   const focus = useRowFocus();
 

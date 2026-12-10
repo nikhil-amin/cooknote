@@ -36,19 +36,19 @@ class FlywayMigrationIT {
     }
 
     @Test
-    void schemaIsAtVersion5() {
+    void schemaIsAtVersion6() {
         assertThat(flyway.info().current()).isNotNull();
-        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("5");
+        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("6");
     }
 
     @Test
-    void historyHasFiveSuccessfulMigrations() {
+    void historyHasSixSuccessfulMigrations() {
         Integer total = jdbcTemplate.queryForObject("SELECT count(*) FROM flyway_schema_history", Integer.class);
         Integer successful =
                 jdbcTemplate.queryForObject("SELECT count(*) FROM flyway_schema_history WHERE success", Integer.class);
 
-        assertThat(total).isEqualTo(5);
-        assertThat(successful).isEqualTo(5);
+        assertThat(total).isEqualTo(6);
+        assertThat(successful).isEqualTo(6);
     }
 
     @Test
@@ -69,6 +69,25 @@ class FlywayMigrationIT {
                         "spring_session_attributes",
                         "submission",
                         "user_account");
+    }
+
+    /** Feature 004: one owner-leading index per sort order of My Recipes (data-model.md V6). */
+    @Test
+    void recipeListIndexesReplaceTheOwnerIndex() {
+        List<String> indexes = jdbcTemplate.queryForList("""
+                SELECT indexdef FROM pg_indexes
+                WHERE tablename = 'recipe' AND indexname LIKE 'recipe\\_owner%'
+                ORDER BY indexname
+                """, String.class);
+
+        assertThat(indexes)
+                .containsExactly(
+                        "CREATE INDEX recipe_owner_created_idx ON public.recipe USING btree"
+                                + " (owner_id, created_at, id)",
+                        "CREATE INDEX recipe_owner_name_idx ON public.recipe USING btree"
+                                + " (owner_id, lower((name)::text), created_at, id)",
+                        "CREATE INDEX recipe_owner_updated_idx ON public.recipe USING btree"
+                                + " (owner_id, updated_at DESC, id DESC)");
     }
 
     @Test

@@ -12,6 +12,8 @@ describe('safeReturnTo', () => {
     '/submissions',
     '/submissions/6f1c2a3b-0d4e-4f5a-8b6c-7d8e9f0a1b2c',
     '/submissions/6F1C2A3B-0D4E-4F5A-8B6C-7D8E9F0A1B2C/review',
+    '/recipes/6f1c2a3b-0d4e-4f5a-8b6c-7d8e9f0a1b2c',
+    '/recipes/6F1C2A3B-0D4E-4F5A-8B6C-7D8E9F0A1B2C/edit',
   ])('accepts the app route %s', (route) => {
     expect(safeReturnTo(route)).toBe(route);
   });
@@ -29,6 +31,9 @@ describe('safeReturnTo', () => {
     '/submissions/6f1c2a3b-0d4e-4f5a-8b6c-7d8e9f0a1b2c/edit',
     '/submissions/6f1c2a3b-0d4e-4f5a-8b6c-7d8e9f0a1b2c/review/../../admin',
     '/recipes',
+    '/recipes/not-a-uuid',
+    '/recipes/6f1c2a3b-0d4e-4f5a-8b6c-7d8e9f0a1b2c/review',
+    '/recipes/6f1c2a3b-0d4e-4f5a-8b6c-7d8e9f0a1b2c/edit/../../admin',
     '',
   ])('rejects %s', (value) => {
     expect(safeReturnTo(value)).toBe('/');

@@ -3,8 +3,9 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { getJson, postJson } from '../../api/client';
 import { renderRoute } from '../../test/renderRoute';
+import { MINUTES_INVALID, parseMinutes } from '../../components/recipe-editor/recipeForm';
 import { NOTES_HINT } from './NotesEditor';
-import { MINUTES_INVALID, parseMinutes, ReviewPage } from './ReviewPage';
+import { ReviewPage } from './ReviewPage';
 import { failed, ID, okResult, problem, ready, submission } from './testData';
 
 vi.mock('../../api/client', async (importOriginal) => {

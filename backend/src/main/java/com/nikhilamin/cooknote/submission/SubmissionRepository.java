@@ -225,6 +225,17 @@ public class SubmissionRepository {
                 .update();
     }
 
+    /**
+     * Removes one submission of the owner; its attempts cascade. Used only when the recipe saved
+     * from it is deleted (004 research R6). 0 means there was none.
+     */
+    public int deleteOwned(UUID id, UUID ownerId) {
+        return jdbc.sql("DELETE FROM submission WHERE id = :id AND owner_id = :owner")
+                .param("id", id)
+                .param("owner", ownerId)
+                .update();
+    }
+
     /** One entry of the owner's list. */
     public record ListRow(UUID id, SubmissionStatus status, Instant createdAt, String textPreview) {
         @Override

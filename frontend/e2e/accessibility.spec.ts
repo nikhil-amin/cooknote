@@ -4,6 +4,7 @@ import {
   addRecipeViaUi,
   FR_AI_01_EXAMPLE,
   registerViaUi,
+  saveRecipeViaUi,
   uniqueUsername,
   waitForStatusText,
 } from './helpers';
@@ -31,7 +32,7 @@ const ANONYMOUS: Screen[] = [
 ];
 
 const SIGNED_IN: Screen[] = [
-  { path: '/', primary: 'Log out' },
+  { path: '/', primary: 'Add Recipe', primaryRole: 'link' },
   { path: '/account', primary: 'Save username', errorState: true },
   { path: '/account/password', primary: 'Change password', errorState: true },
   { path: '/account/delete', primary: 'Delete my account', errorState: true },
@@ -44,7 +45,9 @@ const RECIPE_SCREENS: Screen[] = [
 ];
 
 async function checkScreen(page: Page, screen: Screen, label: string) {
-  const primary = page.getByRole(screen.primaryRole ?? 'button', { name: screen.primary });
+  const primary = page
+    .getByRole('main')
+    .getByRole(screen.primaryRole ?? 'button', { name: screen.primary });
   await expect(primary).toBeVisible();
   await expectAccessible(page, label);
 
@@ -64,7 +67,7 @@ async function expectAccessible(page: Page, label: string) {
   );
   expect(overflow, `horizontal scrolling on ${label}`).toBeLessThanOrEqual(0);
 
-  const controls = page.locator('main button:visible, main a:visible');
+  const controls = page.locator('main button:visible, main a:visible, nav a:visible');
   for (const control of await controls.all()) {
     const box = await control.boundingBox();
     const name = (await control.textContent())?.trim() ?? '';
@@ -154,6 +157,59 @@ for (const viewport of VIEWPORTS) {
         { path: '', primary: 'Add another recipe', primaryRole: 'link' },
         label('saved submission'),
       );
+    });
+  });
+}
+
+// 004 SC-010: My Recipes, details, the delete dialog and Edit, including the phone bottom bar.
+for (const viewport of VIEWPORTS) {
+  test.describe(`recipe management screens, ${viewport.name}`, () => {
+    test.use({ viewport: { width: viewport.width, height: viewport.height } });
+
+    test('list, no results, details, delete dialog and edit', async ({ page }) => {
+      test.setTimeout(60_000);
+      await registerViaUi(page, uniqueUsername('AxeManage'));
+      await saveRecipeViaUi(page, 'Paneer butter masala', 'Veg');
+      await saveRecipeViaUi(page, 'Butter chicken', 'Non-veg');
+      const label = (name: string) => `${name} (${viewport.name})`;
+
+      await page.goto('/');
+      await expect(page.getByRole('link', { name: 'Butter chicken' })).toBeVisible();
+      await expectAccessible(page, label('My Recipes with results'));
+
+      const nav = await page.getByRole('navigation', { name: 'Main' }).boundingBox();
+      if (viewport.name === 'mobile') {
+        expect((nav?.y ?? 0) + (nav?.height ?? 0)).toBeCloseTo(viewport.height, 0);
+      } else {
+        expect(nav?.y).toBeLessThan(10);
+      }
+
+      await page.getByLabel('Search recipes').fill('nothing like this');
+      await expect(page.getByText('No recipes match your search.')).toBeVisible();
+      await expectAccessible(page, label('My Recipes with no results'));
+      await page.getByRole('button', { name: 'Clear search and filters' }).click();
+
+      await page.getByRole('link', { name: 'Butter chicken' }).click();
+      await expect(page.getByRole('heading', { level: 1, name: 'Butter chicken' })).toBeVisible();
+      await expectAccessible(page, label('recipe details'));
+      // axe reports text in its own background colour as "incomplete", not as a violation.
+      await expect(page.getByRole('link', { name: 'Edit' })).toHaveCSS(
+        'color',
+        'rgb(255, 255, 255)',
+      );
+
+      await page.getByRole('button', { name: 'Delete', exact: true }).click();
+      await expect(page.getByRole('dialog')).toBeVisible();
+      await expectAccessible(page, label('delete dialog'));
+      await page.keyboard.press('Escape');
+
+      await page.getByRole('link', { name: 'Edit' }).click();
+      await expect(page.getByLabel('Recipe name')).toHaveValue('Butter chicken');
+      await expectAccessible(page, label('edit recipe'));
+      await page.getByLabel('Recipe name').fill('');
+      await page.getByRole('button', { name: 'Save changes' }).click();
+      await expect(page.locator('.form-summary')).toBeVisible();
+      await expectAccessible(page, label('edit recipe with errors'));
     });
   });
 }

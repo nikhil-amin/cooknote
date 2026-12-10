@@ -44,10 +44,11 @@ specs/        Spec Kit feature specifications, one folder per feature
 
 ## 🚧 Project Status
 
-Project foundation, accounts and AI recipe creation are in place: you can register, log in and
-out, change your username and password, delete your account, and add a recipe by describing it
-in your own words, then review the AI draft and save it as a private recipe. Analysis uses a
-local fake analyzer; no real AI service is called. Viewing and managing saved recipes come later.
+Project foundation, accounts, AI recipe creation and recipe management are in place: you can
+register, log in and out, change your username and password, delete your account, add a recipe
+by describing it in your own words, review the AI draft and save it as a private recipe, and
+then find, view, edit and delete your saved recipes. Analysis uses a local fake analyzer; no real
+AI service is called. Publishing, photos and bookmarks come later.
 Development proceeds feature by feature using [GitHub Spec Kit](https://github.com/github/spec-kit).
 
 ## 🚀 Local Setup
@@ -136,15 +137,25 @@ npm run dev
 Open `http://localhost:5173`. You are sent to the **Log in** screen; choose **Create account**
 to register. Usernames are 3–30 letters, digits or underscores; passwords need at least 8
 characters. There is **no password recovery**: if you forget your password, the account
-cannot be recovered. After signing in you see your username, an **Add Recipe** button, links to
-**Pending AI submissions** and **Account settings** (change username or password, delete the
-account) and **Log out**.
+cannot be recovered. After signing in you see **My Recipes**. The navigation (a bottom bar on a
+phone) leads to **My Recipes**, **Add Recipe** and **Account**, where you can change your
+username or password, delete the account and **Log out**.
 
 **Adding a recipe:** choose **Add Recipe**, describe the recipe in your own words (up to 10,000
 characters) and choose **Analyse Recipe**. The screen shows the progress; when the draft is ready,
 choose **Review draft**, correct anything (ingredients and steps can be added, removed and
 reordered) and choose **Save Recipe**. If the analysis fails, your text is kept and you can retry
-after a short wait. **Pending AI submissions** lists everything not yet saved.
+after a short wait. **Pending AI submissions** (linked from My Recipes) lists everything not yet
+saved.
+
+**Managing recipes:** **My Recipes** lists your saved recipes, most recently updated first. Search
+by part of a name, show only **Veg** or **Non-veg**, and sort by recently updated, newest, oldest
+or name. Open a recipe to see it, then:
+
+- **Edit** changes any field. If the recipe was changed somewhere else in the meantime, your save
+  is refused and you can reload the latest version.
+- **Delete** removes the recipe permanently after a confirmation, together with the original text
+  you submitted for it.
 
 **Simulating analyzer failures** (with `COOKNOTE_FAKE_ANALYZER_FAILURE_SIMULATION=true`): add a
 line `#fake:<mode>` to the recipe text, where `<mode>` is one of `empty`, `malformed`,
@@ -170,7 +181,7 @@ protection rely on. Stop it with `Ctrl+C`.
 | Frontend auto-format | `npm run format` | `frontend/` |
 | Frontend production build | `npm run build` | `frontend/` |
 | Install the e2e browser (once) | `npx playwright install chromium` | `frontend/` |
-| End-to-end tests (status, account and recipe journeys, failure and retry, keyboard, accessibility) | `npm run test:e2e` | `frontend/` |
+| End-to-end tests (status, account, recipe creation and management journeys, failure and retry, keyboard, accessibility) | `npm run test:e2e` | `frontend/` |
 
 - Backend integration tests (`*IT`) run against a disposable PostgreSQL container started by
   Testcontainers. Docker Desktop must be running; your local database and `.env` are never used.

@@ -39,6 +39,14 @@ made private.
    publish an internal "photo removed" event.
 2. After commit, delete the photo files. Failures are logged and left for the orphan sweep.
 
+*Note (2026-12-10):* the recipe's source submission and that submission's analysis attempts are
+deleted in the same transaction as the recipe (owner decision in
+`specs/004-recipe-management/spec.md`, Clarifications). The recipe capability publishes a
+`RecipeDeleted` event inside the transaction, after the recipe row is flushed; the submission
+capability deletes the submission in a synchronous listener, and its attempts cascade. Later
+features attach to the same event (photo files after commit). See
+`specs/004-recipe-management/research.md` (R6). The rest of this decision is unchanged.
+
 ### Delete account (BR-06)
 
 1. One transaction: verify password, delete the user row (recipes, submissions, attempts

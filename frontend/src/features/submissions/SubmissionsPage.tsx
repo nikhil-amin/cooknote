@@ -153,7 +153,7 @@ export function SubmissionsPage() {
       )}
       <p>
         <Link className="nav-link" to="/">
-          Back to the start page
+          Back to My Recipes
         </Link>
       </p>
     </PageShell>
