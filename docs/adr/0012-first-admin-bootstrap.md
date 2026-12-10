@@ -1,6 +1,6 @@
 # ADR-0012: Local first-admin bootstrap
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-06
 - **Deciders:** Project owner
 

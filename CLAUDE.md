@@ -62,7 +62,5 @@ to the owner; do not quietly work around it.
 
 ## Open items
 
-- ADR-0011 (data consistency) and ADR-0012 (first-admin bootstrap) are **Proposed**,
-  not yet accepted.
 - Open product decisions OD-01 to OD-10 are listed in requirements §10.
 - License: not selected; required before any public release (ADR-0010).

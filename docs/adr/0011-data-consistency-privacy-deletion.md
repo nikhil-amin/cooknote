@@ -1,6 +1,6 @@
 # ADR-0011: Data consistency for privacy changes, deletion and bookmarks
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-06
 - **Deciders:** Project owner
 
