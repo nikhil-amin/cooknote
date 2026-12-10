@@ -19,12 +19,12 @@ verified independently.
 ## Format: `[ID] [P?] [Story] Description`
 
 - **[P]**: Can run in parallel (different files, no dependency on incomplete tasks)
-- **[Story]**: User story from spec.md (US1–US5)
+- **[Story]**: User story from spec.md (US1â€“US5)
 
 ## Path Conventions
 
-Web application layout (ADR-0002): `backend/src/main/java/com/nikhilamin/cooknote/…`,
-`backend/src/test/java/com/nikhilamin/cooknote/…`, `frontend/src/…`, `frontend/e2e/…`.
+Web application layout (ADR-0002): `backend/src/main/java/com/nikhilamin/cooknote/â€¦`,
+`backend/src/test/java/com/nikhilamin/cooknote/â€¦`, `frontend/src/â€¦`, `frontend/e2e/â€¦`.
 Below, `BJ` = `backend/src/main/java/com/nikhilamin/cooknote`,
 `BT` = `backend/src/test/java/com/nikhilamin/cooknote`,
 `BR` = `backend/src/main/resources`.
@@ -58,12 +58,12 @@ installs never pollute the working tree.
 **Purpose**: Configuration loading, database connectivity, schema versioning, the shared test
 container, and the dev proxy. Every user story depends on these.
 
-**⚠️ CRITICAL**: No user story work can begin until this phase is complete.
+**âš ï¸ CRITICAL**: No user story work can begin until this phase is complete.
 
 - [X] T013 Create `BR/application.yaml`: `spring.datasource.url: jdbc:postgresql://${COOKNOTE_DB_HOST:localhost}:${COOKNOTE_DB_PORT:5432}/${COOKNOTE_DB_NAME:cooknote}`, `username: ${COOKNOTE_DB_USERNAME:cooknote}`, `password: ${cooknote.database.password}`; `cooknote.database.password: ${COOKNOTE_DB_PASSWORD:}` (single source for the required-setting check); `spring.datasource.hikari.connection-timeout: 2000`; `server.port: ${COOKNOTE_BACKEND_PORT:8080}`; `server.error.include-stacktrace: never`, `include-message: never`; `spring.mvc.problemdetails.enabled: true`; `spring.flyway.ignore-migration-patterns: ""`; plus a second YAML document activated with `spring.config.activate.on-profile: "!test"` holding `spring.config.import: optional:file:../.env[.properties]`, so tests never read the developer's `.env` (FR-005, FR-011, research R5, R6, R7, R9, R11)
 - [X] T014 [P] Create `BR/db/migration/V1__baseline.sql` containing only an explanatory comment and no database objects, per [data-model.md](data-model.md) "Database" (FR-005, FR-028)
 - [X] T015 [P] Create `BT/PostgresTestcontainer.java`: a `@TestConfiguration(proxyBeanMethods = false)` exposing a static, reused `PostgreSQLContainer` on image `postgres:18-alpine` as a `@Bean @ServiceConnection`; also create `backend/src/test/resources/application-test.yaml` setting `cooknote.database.password: test-only-not-a-secret` (satisfies the required-setting check; the container connection overrides datasource credentials) (Story 2 scenario 1, FR-018, research R11)
-- [X] T016 [P] Create `frontend/vite.config.ts`: React plugin; `loadEnv(mode, '..', 'COOKNOTE_')` for `COOKNOTE_BACKEND_PORT` (default 8080) and `COOKNOTE_FRONTEND_PORT` (default 5173); `server.port`, `server.strictPort: true`, and proxy `/api` → `http://localhost:<backend port>`; no `COOKNOTE_` values exposed to client code (FR-006, research R7)
+- [X] T016 [P] Create `frontend/vite.config.ts`: React plugin; `loadEnv(mode, '..', 'COOKNOTE_')` for `COOKNOTE_BACKEND_PORT` (default 8080) and `COOKNOTE_FRONTEND_PORT` (default 5173); `server.port`, `server.strictPort: true`, and proxy `/api` â†’ `http://localhost:<backend port>`; no `COOKNOTE_` values exposed to client code (FR-006, research R7)
 - [X] T017 [P] Create `frontend/vitest.config.ts` (jsdom environment, `src/**/*.test.tsx`, setup file) and `frontend/src/test/setup.ts` importing `@testing-library/jest-dom/vitest` (FR-019)
 - [X] T018 Create `frontend/src/api/client.ts`: `getJson<T>(path)` wrapper over `fetch` that returns `{ ok, status, body }` and parses `application/problem+json` bodies into a `ProblemDetail` type with fields per [data-model.md](data-model.md) `ApiError.type`, `ApiError.title`, `ApiError.status`, `ApiError.detail`, `ApiError.instance`, `ApiError.code`, `ApiError.correlationId`; network failures resolve to a typed `unreachable` result instead of throwing (FR-010, FR-015)
 
@@ -71,19 +71,19 @@ container, and the dev proxy. Every user story depends on these.
 
 ---
 
-## Phase 3: User Story 1 - Run CookNote locally from a fresh clone (Priority: P1) 🎯 MVP
+## Phase 3: User Story 1 - Run CookNote locally from a fresh clone (Priority: P1) ðŸŽ¯ MVP
 
 **Goal**: A developer follows documented steps and sees a branded status page reporting that
 the backend and database are healthy, through the same origin.
 
 **Independent Test**: With the database, backend and frontend running, `http://localhost:5173`
 shows the CookNote name, tagline, and "Backend: running" / "Database: connected"; stopping the
-database switches it to unavailable within 30 s (quickstart §4, §6).
+database switches it to unavailable within 30 s (quickstart Â§4, Â§6).
 
-### Tests for User Story 1 ⚠️ (write first; they must fail)
+### Tests for User Story 1 âš ï¸ (write first; they must fail)
 
-- [X] T019 [P] [US1] Unit test `BT/system/StatusServiceTest.java`: overall `UP` when the database check passes, `DEGRADED` with database `DOWN` when it fails or throws, backend always `UP`, `checkedAt` set from an injected `Clock` — per [data-model.md](data-model.md) `SystemStatus.status`, `SystemStatus.components.backend`, `SystemStatus.components.database`, `SystemStatus.checkedAt` (FR-007, FR-021)
-- [X] T020 [P] [US1] Controller test (`@WebMvcTest`) `BT/system/StatusControllerTest.java` with a mocked `StatusService`: healthy → 200 and JSON exactly matching [contracts/status-api.md](contracts/status-api.md); degraded → 503 with the same shape; `Cache-Control: no-store`; response contains no keys other than `status`, `components.backend`, `components.database`, `checkedAt` (FR-007, FR-008, FR-021)
+- [X] T019 [P] [US1] Unit test `BT/system/StatusServiceTest.java`: overall `UP` when the database check passes, `DEGRADED` with database `DOWN` when it fails or throws, backend always `UP`, `checkedAt` set from an injected `Clock` â€” per [data-model.md](data-model.md) `SystemStatus.status`, `SystemStatus.components.backend`, `SystemStatus.components.database`, `SystemStatus.checkedAt` (FR-007, FR-021)
+- [X] T020 [P] [US1] Controller test (`@WebMvcTest`) `BT/system/StatusControllerTest.java` with a mocked `StatusService`: healthy â†’ 200 and JSON exactly matching [contracts/status-api.md](contracts/status-api.md); degraded â†’ 503 with the same shape; `Cache-Control: no-store`; response contains no keys other than `status`, `components.backend`, `components.database`, `checkedAt` (FR-007, FR-008, FR-021)
 - [X] T021 [P] [US1] Integration test `BT/system/StatusApiIT.java` (`@SpringBootTest(webEnvironment = RANDOM_PORT)`, `@Import(PostgresTestcontainer.class)`): `GET /api/v1/status` returns 200 `UP` with database `UP` against real PostgreSQL (FR-007, FR-018, FR-021)
 - [X] T022 [P] [US1] Integration test `BT/shared/config/FlywayMigrationIT.java`: after startup `flyway.info().current().getVersion()` is `1`, `flyway_schema_history` has exactly one successful row, and no other tables exist in schema `public` (FR-005, FR-021, FR-028)
 - [X] T023 [P] [US1] Component test `frontend/src/features/status/StatusPage.test.tsx` with a mocked `getJson`: healthy renders "Backend: running" and "Database: connected"; degraded (503 body) renders "Database: unavailable"; unreachable renders the "backend unreachable" message; heading "CookNote" and the tagline "Your recipes, your way." are present; each state is conveyed in text (FR-009, FR-010, FR-021, SC-007)
@@ -101,7 +101,7 @@ database switches it to unavailable within 30 s (quickstart §4, §6).
 - [X] T032 [US1] Create `frontend/src/features/status/StatusPage.tsx`: CookNote heading and tagline, a status card with one row per component (icon + text label), an overall summary, a "last checked" time, a friendly unreachable message, and `aria-live="polite"` on the status region; render it from `frontend/src/App.tsx` (FR-009, FR-010, NFR-A11Y-01; depends on T030, T031)
 - [X] T033 [US1] Run `.\mvnw verify` in `backend/` and `npm test` in `frontend/`; all US1 tests pass (FR-021)
 
-**Checkpoint**: Story 1 is independently demonstrable (quickstart §2–§6).
+**Checkpoint**: Story 1 is independently demonstrable (quickstart Â§2â€“Â§6).
 
 ---
 
@@ -111,9 +111,9 @@ database switches it to unavailable within 30 s (quickstart §4, §6).
 components, and end-to-end smoke; integration tests are isolated from local data.
 
 **Independent Test**: On a clean checkout with Docker running, `.\mvnw verify`, `npm test` and
-(with the app running) `npm run test:e2e` each exit 0 without prompts (quickstart §7).
+(with the app running) `npm run test:e2e` each exit 0 without prompts (quickstart Â§7).
 
-### Tests for User Story 2 ⚠️
+### Tests for User Story 2 âš ï¸
 
 - [X] T034 [P] [US2] Create `frontend/playwright.config.ts`: Chromium project only, `baseURL` from `COOKNOTE_E2E_BASE_URL` (default `http://localhost:5173`), no `webServer`, `reporter: 'list'` in the terminal plus an HTML report written without auto-opening (`open: 'never'`), `testDir: 'e2e'` (FR-020, research R15)
 - [X] T035 [US2] Create `frontend/e2e/status.spec.ts`: open `/`, expect the heading "CookNote", "Backend: running" and "Database: connected" to be visible (FR-020; depends on T034)
@@ -122,7 +122,7 @@ components, and end-to-end smoke; integration tests are isolated from local data
 ### Implementation for User Story 2
 
 - [X] T037 [US2] Exclude `e2e/**` from Vitest in `frontend/vitest.config.ts` and from the app `tsconfig.app.json`; add `frontend/tsconfig.e2e.json` for Playwright files (FR-019, FR-020)
-- [X] T038 [US2] Verify non-interactive behaviour: run `.\mvnw -B verify` and `npm test` with stdin closed (`$null | …`) and confirm both exit with the correct status on pass and on a deliberately failing temporary test (revert afterwards); confirm `mvnw verify` with Docker Desktop stopped fails fast with a Docker-not-found message (FR-018, FR-019, SC-002, spec edge case)
+- [X] T038 [US2] Verify non-interactive behaviour: run `.\mvnw -B verify` and `npm test` with stdin closed (`$null | â€¦`) and confirm both exit with the correct status on pass and on a deliberately failing temporary test (revert afterwards); confirm `mvnw verify` with Docker Desktop stopped fails fast with a Docker-not-found message (FR-018, FR-019, SC-002, spec edge case)
 - [X] T039 [US2] Run `npx playwright install chromium` and `npm run test:e2e` against the running app from Phase 3; the smoke test passes (FR-020)
 
 **Checkpoint**: All three test commands work independently (SC-002, SC-003).
@@ -135,9 +135,9 @@ components, and end-to-end smoke; integration tests are isolated from local data
 setting fails startup with a clear message; logs never show secrets.
 
 **Independent Test**: Remove `COOKNOTE_DB_PASSWORD` from `.env`, start the backend, and see a
-failure naming the setting; `git status` never shows `.env` (quickstart §1, §8).
+failure naming the setting; `git status` never shows `.env` (quickstart Â§1, Â§8).
 
-### Tests for User Story 3 ⚠️
+### Tests for User Story 3 âš ï¸
 
 - [X] T040 [P] [US3] Unit test `BT/shared/config/RequiredSettingsCheckTest.java`: the post-processor throws `MissingRequiredSettingException` naming `COOKNOTE_DB_PASSWORD` when `cooknote.database.password` is missing or blank, and passes when set; the failure analyzer's description names the setting and `.env.example`, and never contains any configured value (FR-013)
 - [X] T041 [P] [US3] Test `BT/shared/config/StartupDiagnosticsTest.java` using `OutputCaptureExtension`: the diagnostics output contains host, port, database name and schema version, and does not contain the configured password or username (FR-013, FR-014, NFR-SEC-08)
@@ -145,8 +145,8 @@ failure naming the setting; `git status` never shows `.env` (quickstart §1, §8
 ### Implementation for User Story 3
 
 - [X] T042 [US3] Create `BJ/shared/config/RequiredSettingsCheck.java` (an `EnvironmentPostProcessor` ordered after config-data loading, so `.env` values are visible) that fails with `MissingRequiredSettingException` when `cooknote.database.password` is blank, and `BJ/shared/config/MissingRequiredSettingFailureAnalyzer.java` with description "Required setting COOKNOTE_DB_PASSWORD is not set." and action "Copy .env.example to .env and set a value."; register both in `BR/META-INF/spring.factories` (FR-013)
-- [X] T043 [US3] Reconcile `.env.example` with [contracts/configuration.md](contracts/configuration.md) and every `${COOKNOTE_…}` placeholder in `BR/application.yaml`, `compose.yaml`, `frontend/vite.config.ts` and `frontend/playwright.config.ts`: each setting appears exactly once with a description and placeholder (FR-012)
-- [X] T044 [US3] Manually verify quickstart §1 and §8 (copy example, `.env` ignored, missing password fails startup naming the setting, no secret in output); record the results in the PR description (FR-012, FR-013)
+- [X] T043 [US3] Reconcile `.env.example` with [contracts/configuration.md](contracts/configuration.md) and every `${COOKNOTE_â€¦}` placeholder in `BR/application.yaml`, `compose.yaml`, `frontend/vite.config.ts` and `frontend/playwright.config.ts`: each setting appears exactly once with a description and placeholder (FR-012)
+- [X] T044 [US3] Manually verify quickstart Â§1 and Â§8 (copy example, `.env` ignored, missing password fails startup naming the setting, no secret in output); record the results in the PR description (FR-012, FR-013)
 
 **Checkpoint**: Configuration is complete and safe (SC-006 secrets part).
 
@@ -158,16 +158,16 @@ failure naming the setting; `git status` never shows `.env` (quickstart §1, §8
 the API documentation is browsable locally.
 
 **Independent Test**: `GET /api/v1/nope` returns a 404 problem-details body; a simulated
-internal failure returns a generic 500 with a correlation ID and no stack trace (quickstart §5).
+internal failure returns a generic 500 with a correlation ID and no stack trace (quickstart Â§5).
 
-### Tests for User Story 4 ⚠️
+### Tests for User Story 4 âš ï¸
 
 - [X] T045 [P] [US4] Error-format test (`@WebMvcTest`) `BT/shared/web/ApiErrorsTest.java` with a test-only controller that throws `RuntimeException`: (a) an unknown `/api/v1/nope` returns 404, content type `application/problem+json`, body members per [data-model.md](data-model.md) `ApiError.type`, `ApiError.title`, `ApiError.status`, `ApiError.detail`, `ApiError.instance`; (b) the throwing endpoint returns 500 with the generic `detail` from [contracts/error-format.md](contracts/error-format.md), a UUID `ApiError.correlationId`, and a body that does not contain the exception message, the class name or "at com." (FR-015, FR-016, FR-021, SC-005)
 - [X] T046 [P] [US4] Integration test `BT/shared/web/ApiDocsIT.java`: `GET /v3/api-docs` returns 200 and documents `/api/v1/status` with responses 200 and 503 (FR-017)
 
 ### Implementation for User Story 4
 
-- [X] T047 [US4] Create `BJ/shared/web/ApiExceptionHandler.java`: `@RestControllerAdvice` extending `ResponseEntityExceptionHandler`; set `instance` to the request path on every `ProblemDetail`; give 404 the `detail` "No resource exists at this path."; a catch-all `@ExceptionHandler(Exception.class)` returns 500 with the generic detail and a random-UUID `correlationId` property, logging the exception at ERROR with the same ID — per [data-model.md](data-model.md) `ApiError.type`, `ApiError.title`, `ApiError.status`, `ApiError.detail`, `ApiError.instance`, `ApiError.correlationId` (FR-015, FR-016, research R6)
+- [X] T047 [US4] Create `BJ/shared/web/ApiExceptionHandler.java`: `@RestControllerAdvice` extending `ResponseEntityExceptionHandler`; set `instance` to the request path on every `ProblemDetail`; give 404 the `detail` "No resource exists at this path."; a catch-all `@ExceptionHandler(Exception.class)` returns 500 with the generic detail and a random-UUID `correlationId` property, logging the exception at ERROR with the same ID â€” per [data-model.md](data-model.md) `ApiError.type`, `ApiError.title`, `ApiError.status`, `ApiError.detail`, `ApiError.instance`, `ApiError.correlationId` (FR-015, FR-016, research R6)
 - [X] T048 [P] [US4] Configure springdoc in `BR/application.yaml` (`springdoc.api-docs.path: /v3/api-docs`, `springdoc.swagger-ui.path: /swagger-ui.html`, `springdoc.paths-to-match: /api/**`) and add an OpenAPI info bean (title "CookNote API", version "v1") in `BJ/shared/config/OpenApiConfig.java` (FR-017)
 - [X] T049 [P] [US4] Write `docs/adr/0014-api-error-format.md` (status **Proposed**): RFC 9457 problem details, `/api/v1` prefix, `code` and `correlationId` extension members; add the row to `docs/adr/README.md` (Constitution VIII, research R6)
 
@@ -181,9 +181,9 @@ internal failure returns a generic 500 with a correlation ID and no stack trace 
 
 **Independent Test**: Introduce a formatting violation and see each check fail naming the
 file; after a full build, run and IDE session, `git status --short` shows nothing generated
-(quickstart §9).
+(quickstart Â§9).
 
-### Tests for User Story 5 ⚠️
+### Tests for User Story 5 âš ï¸
 
 - [X] T050 [US5] Verify the checks reject violations: temporarily misformat one Java file and one TSX file, confirm `.\mvnw spotless:check` and `npm run lint` / `npm run format:check` fail and name the files, then revert (FR-025)
 
@@ -199,10 +199,10 @@ file; after a full build, run and IDE session, `git status --short` shows nothin
 
 ## Phase 8: Polish & Cross-Cutting Concerns
 
-- [ ] T054 [P] Update `README.md`: prerequisites (JDK 25, Node 26, Docker Desktop), configuration (`.env`), start/stop/reset database, run backend, run frontend, all test and code-style commands, and troubleshooting for the edge cases in spec.md (FR-026)
-- [ ] T055 [P] Update `CLAUDE.md`: replace "Current state" and the Node line under "Local environment" with the real state and Node 26; add a "Commands" section listing build, run, test, e2e, lint/format and database commands (FR-027)
-- [ ] T056 Run the full [quickstart.md](quickstart.md) from a fresh clone of the branch into a temporary directory (§1–§9), timing setup against SC-001 and test durations against SC-003; record the results in the PR description
-- [ ] T057 Final gate: confirm no `TODO`/debug leftovers, no secrets (`git grep -nI -E "password|secret" -- . ':!*.md' ':!.env.example'` reviewed), every FR-001–FR-029 traced to a task, and all test commands pass; report any failure verbatim
+- [X] T054 [P] Update `README.md`: prerequisites (JDK 25, Node 26, Docker Desktop), configuration (`.env`), start/stop/reset database, run backend, run frontend, all test and code-style commands, and troubleshooting for the edge cases in spec.md (FR-026)
+- [X] T055 [P] Update `CLAUDE.md`: replace "Current state" and the Node line under "Local environment" with the real state and Node 26; add a "Commands" section listing build, run, test, e2e, lint/format and database commands (FR-027)
+- [X] T056 Run the full [quickstart.md](quickstart.md) from a fresh clone of the branch into a temporary directory (Â§1â€“Â§9), timing setup against SC-001 and test durations against SC-003; record the results in the PR description
+- [X] T057 Final gate: confirm no `TODO`/debug leftovers, no secrets (`git grep -nI -E "password|secret" -- . ':!*.md' ':!.env.example'` reviewed), every FR-001â€“FR-029 traced to a task, and all test commands pass; report any failure verbatim
 
 ---
 
@@ -210,7 +210,7 @@ file; after a full build, run and IDE session, `git status --short` shows nothin
 
 ### Phase Dependencies
 
-- **Setup (Phase 1)**: No dependencies. T004 after T002; T008 after T006–T007.
+- **Setup (Phase 1)**: No dependencies. T004 after T002; T008 after T006â€“T007.
 - **Foundational (Phase 2)**: Depends on Setup. Blocks all user stories.
 - **US1 (Phase 3)**: Depends on Foundational.
 - **US2 (Phase 4)**: Depends on Foundational. Its e2e smoke test (T035, T039) needs US1's
@@ -223,23 +223,23 @@ file; after a full build, run and IDE session, `git status --short` shows nothin
 ### User Story Dependencies
 
 ```text
-Setup ─► Foundational ─► US1 ─┬─► US2 (e2e needs status page)
-                              ├─► US3 (diagnostics test)
-                              ├─► US4 (API docs test)
-                              └─► US5 ─► Polish
+Setup â”€â–º Foundational â”€â–º US1 â”€â”¬â”€â–º US2 (e2e needs status page)
+                              â”œâ”€â–º US3 (diagnostics test)
+                              â”œâ”€â–º US4 (API docs test)
+                              â””â”€â–º US5 â”€â–º Polish
 ```
 
 US3 and US4 are otherwise independent of each other and of US2.
 
 ### Within Each User Story
 
-Tests first (they must fail) → models/DTOs → services → endpoints/UI → story test run.
+Tests first (they must fail) â†’ models/DTOs â†’ services â†’ endpoints/UI â†’ story test run.
 
 ### Parallel Opportunities
 
 - Setup: T002, T003, T005, T009, T010, T011, T012 in parallel after T001.
 - Foundational: T014, T015, T016, T017 in parallel after T013.
-- US1 tests T019–T023 in parallel; implementation T024, T025, T028, T029, T030 in parallel.
+- US1 tests T019â€“T023 in parallel; implementation T024, T025, T028, T029, T030 in parallel.
 - After US1: US3 and US4 phases can proceed in parallel.
 
 ---
@@ -262,13 +262,13 @@ T029 FailureAnalyzer         T030 tokens.css/global.css
 
 ### MVP First (User Story 1 Only)
 
-1. Phase 1 Setup → Phase 2 Foundational.
-2. Phase 3 (US1) → stop and validate with quickstart §2–§6.
+1. Phase 1 Setup â†’ Phase 2 Foundational.
+2. Phase 3 (US1) â†’ stop and validate with quickstart Â§2â€“Â§6.
 
 ### Incremental Delivery
 
-US1 → US2 (test commands, e2e) → US3 (config safety) → US4 (error contract) → US5 (style,
-hygiene) → Polish. Run the story checkpoint after each phase.
+US1 â†’ US2 (test commands, e2e) â†’ US3 (config safety) â†’ US4 (error contract) â†’ US5 (style,
+hygiene) â†’ Polish. Run the story checkpoint after each phase.
 
 ### Single Developer Strategy
 
