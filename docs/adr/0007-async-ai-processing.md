@@ -48,6 +48,10 @@ limit moves the submission to `FAILED`.
   and message; no automatic retry of analyzer failures in the MVP.
 - Owners may retry after a configurable cooldown; administrators may retry without the
   cooldown. Cooldown and maximum attempts are open decision OD-03.
+  *Note (2026-12-10):* OD-03 resolved by the project owner: a 60-second cooldown (counted
+  from the latest failure) and at most 5 owner retries per submission, both configurable.
+  Automatic recoveries and the first analysis do not count as retries. See requirements §10
+  and `specs/003-ai-recipe-creation/spec.md` (FR-016, FR-017).
 - Retry endpoints are rate-limited.
 
 ### Recovery
@@ -71,6 +75,12 @@ limit moves the submission to `FAILED`.
 - Throughput is bounded by poller concurrency, which is ample for the MVP.
 - Safe with multiple backend instances later because of `SKIP LOCKED` and fencing.
 - Exact column names, intervals and limits are settled in the AI submission feature plan.
+  *Note (2026-12-10):* settled in the AI recipe creation feature plan, approved by the project
+  owner. Configurable: analysis timeout 30 s, lease 2 minutes (must exceed the timeout), 3
+  automatic recoveries per submission. Constants: poller every 1 s, 2 analysis threads,
+  recovery every 30 s. `attempt_count` on the submission is the fencing token. Column names
+  are in `specs/003-ai-recipe-creation/data-model.md`; statements in `research.md` (R3, R4,
+  R8). The decision in this ADR is unchanged.
 
 ## Alternatives considered
 

@@ -29,7 +29,17 @@ export function LandingPage() {
       <p className="card">
         Signed in as <strong>{auth.username}</strong>
       </p>
+      <p className="form__actions">
+        <Link className="button button--primary button-link" to="/recipes/new">
+          Add Recipe
+        </Link>
+      </p>
       <ul className="link-list">
+        <li>
+          <Link className="nav-link" to="/submissions">
+            Pending AI submissions
+          </Link>
+        </li>
         <li>
           <Link className="nav-link" to="/account">
             Account settings

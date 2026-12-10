@@ -50,3 +50,24 @@ export async function expectVisibleFocus(target: Locator) {
   expect(outline.style, 'focus outline style').not.toBe('none');
   expect(outline.width, 'focus outline width').toBeGreaterThanOrEqual(2);
 }
+
+/** The FR-AI-01 example from the requirements. */
+export const FR_AI_01_EXAMPLE =
+  'I take two onions and three tomatoes, chop them finely. Heat some oil, add mustard seeds and ' +
+  'curry leaves. Then add onions and cook until golden. Add tomatoes, turmeric, chilli powder and ' +
+  'salt. Cook until soft. Add paneer and cook for five more minutes.';
+
+/** Submits `text` through the Add Recipe screen and waits for the submission screen. */
+export async function addRecipeViaUi(page: Page, text: string) {
+  await page.goto('/recipes/new');
+  await page.getByLabel('Recipe description').fill(text);
+  await page.getByRole('button', { name: 'Analyse Recipe' }).click();
+  await expect(page).toHaveURL(/\/submissions\/[0-9a-f-]{36}$/);
+}
+
+/** Waits until the submission screen's live status line shows `text`. */
+export async function waitForStatusText(page: Page, text: string, timeout = 10_000) {
+  await expect(page.locator('main [role="status"][aria-live="polite"]')).toContainText(text, {
+    timeout,
+  });
+}

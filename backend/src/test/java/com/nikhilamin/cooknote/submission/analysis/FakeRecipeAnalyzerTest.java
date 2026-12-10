@@ -1,0 +1,224 @@
+package com.nikhilamin.cooknote.submission.analysis;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Locale;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * The fake analyzer against the reference set (SC-006, FR-010, research R10) and focused cases for
+ * spec US1 scenarios 3–6. Every output must pass the same validation as a real provider's.
+ */
+class FakeRecipeAnalyzerTest {
+
+    private static final Path REFERENCE = Path.of("src/test/resources/submission/fake-analyzer/reference");
+    private static final JsonMapper JSON = JsonMapper.builder().build();
+    private static final Pattern EXPLICIT_AMOUNT = Pattern.compile(
+            "\\b(\\d+|one|two|three|four|five|six|seven|eight|nine|ten|fifteen|twenty|thirty|half an?|an?)\\s*"
+                    + "(hours?|hrs?|minutes?|mins?)\\b",
+            Pattern.CASE_INSENSITIVE);
+
+    private final FakeRecipeAnalyzer analyzer = new FakeRecipeAnalyzer(WordLists.load(), false);
+
+    static Stream<String> referenceCases() throws IOException {
+        try (Stream<Path> files = Files.list(REFERENCE)) {
+            return files
+                    .map(file -> file.getFileName().toString())
+                    .filter(name -> name.endsWith(".txt"))
+                    .map(name -> name.substring(0, name.length() - ".txt".length()))
+                    .sorted()
+                    .toList()
+                    .stream();
+        }
+    }
+
+    @Test
+    void referenceSetHasAtLeastTenCases() throws IOException {
+        assertThat(referenceCases().count()).isGreaterThanOrEqualTo(10);
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("referenceCases")
+    void outputIsValidAndMatchesTheExpectedDraft(String name) throws IOException {
+        String body = analyse(read(name + ".txt"));
+
+        assertThat(DraftValidator.validate(body)).isInstanceOf(DraftValidator.Result.Valid.class);
+        assertThat(JSON.readTree(body)).isEqualTo(JSON.readTree(read(name + ".expected.json")));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("referenceCases")
+    void neverInventsIngredientsQuantitiesOrDurations(String name) throws IOException {
+        String text = read(name + ".txt");
+        String lower = text.toLowerCase(Locale.ROOT);
+        Draft draft = draft(text);
+
+        for (Draft.Ingredient ingredient : draft.ingredients()) {
+            assertThat(lower)
+                    .as("ingredient name occurs in the text")
+                    .contains(ingredient.name().toLowerCase(Locale.ROOT));
+            if (ingredient.quantity() != null) {
+                assertThat(text).as("quantity copied verbatim").contains(ingredient.quantity());
+            }
+            if (ingredient.unit() != null) {
+                assertThat(text).as("unit copied verbatim").contains(ingredient.unit());
+            }
+        }
+        boolean explicitAmount = EXPLICIT_AMOUNT.matcher(text).find();
+        if (!explicitAmount) {
+            assertThat(draft.prepMinutes()).isNull();
+            assertThat(draft.cookMinutes()).isNull();
+        }
+        if (draft.servings() != null) {
+            assertThat(text).contains(draft.servings());
+        }
+    }
+
+    @Test
+    void sameTextGivesIdenticalOutput() throws IOException {
+        String text = read("01-fr-ai-01-example.txt");
+
+        assertThat(analyse(text)).isEqualTo(analyse(text));
+        assertThat(analyzer.analyze(new AnalysisRequest(text, 2)))
+                .isEqualTo(analyzer.analyze(new AnalysisRequest(text, 2)));
+    }
+
+    @Test
+    void frAi01ExampleMatchesSpecScenario3() throws IOException {
+        Draft draft = draft(read("01-fr-ai-01-example.txt"));
+
+        assertThat(draft.ingredients())
+                .extracting(Draft.Ingredient::name)
+                .containsExactly(
+                        "onions",
+                        "tomatoes",
+                        "oil",
+                        "mustard seeds",
+                        "curry leaves",
+                        "turmeric",
+                        "chilli powder",
+                        "salt",
+                        "paneer");
+        assertThat(draft.ingredients().get(0).quantity()).isEqualTo("two");
+        assertThat(draft.ingredients().get(1).quantity()).isEqualTo("three");
+        assertThat(draft.ingredients().get(2).quantity()).isEqualTo("some");
+        assertThat(draft.steps()).hasSize(6).first().asString().startsWith("I take two onions");
+        assertThat(draft.prepMinutes()).isNull();
+        assertThat(draft.cookMinutes()).isNull();
+        assertThat(draft.classification()).isEqualTo("VEG");
+    }
+
+    @Test
+    void onlyStatedCookingTimeIsFilledIn() {
+        Draft draft = draft("Rinse the rice. Cook the rice for 10 minutes.");
+
+        assertThat(draft.cookMinutes()).isEqualTo(10);
+        assertThat(draft.prepMinutes()).isNull();
+    }
+
+    @Test
+    void marinationIsNotPreparationTime() {
+        Draft draft = draft("Marinate the paneer for 2 hours. Grill it for 10 minutes.");
+
+        assertThat(draft.prepMinutes()).isNull();
+        assertThat(draft.cookMinutes()).isEqualTo(10);
+        assertThat(draft.notes()).anyMatch(note -> note.contains("not counted as preparation time"));
+    }
+
+    @Test
+    void informalMeasuresAreKeptAsWritten() {
+        Draft draft = draft("Add a little oil, a handful of peanuts, lemon-sized tamarind, half a coconut and"
+                + " salt as required. Heat it.");
+
+        assertThat(draft.ingredients())
+                .extracting(i -> i.name() + "|" + i.quantity() + "|" + i.unit())
+                .containsExactly(
+                        "oil|a little|null",
+                        "peanuts|a handful|null",
+                        "tamarind|null|lemon-sized",
+                        "coconut|half a|null",
+                        "salt|as required|null");
+    }
+
+    @Test
+    void ingredientWithoutQuantityGetsANote() {
+        Draft draft = draft("Add salt. Stir well.");
+
+        assertThat(draft.ingredients()).containsExactly(new Draft.Ingredient("salt", null, null));
+        assertThat(draft.notes()).contains("No quantity given for salt.");
+    }
+
+    @Test
+    void vagueCookingStepLeavesCookingTimeUnspecifiedWithANote() {
+        Draft draft = draft("Fry the onions until golden. Boil for 5 minutes.");
+
+        assertThat(draft.cookMinutes()).isNull();
+        assertThat(draft.notes()).anyMatch(note -> note.startsWith("Cooking time is not stated"));
+    }
+
+    @Test
+    void nonVegWordsMakeItNonVeg() {
+        assertThat(draft("Fry the chicken for 10 minutes.").classification()).isEqualTo("NON_VEG");
+        assertThat(draft("Fry the prawns for 5 minutes.").classification()).isEqualTo("NON_VEG");
+        assertThat(draft("Fry the eggplant for 5 minutes.").classification()).isEqualTo("VEG");
+    }
+
+    @Test
+    void notesAreLimitedToTwenty() {
+        StringBuilder text = new StringBuilder("Add ");
+        List<String> many = List.of(
+                "salt",
+                "sugar",
+                "ghee",
+                "jaggery",
+                "cumin",
+                "cardamom",
+                "cinnamon",
+                "clove",
+                "nutmeg",
+                "saffron",
+                "mint",
+                "basil",
+                "dill",
+                "fennel",
+                "garlic",
+                "ginger",
+                "honey",
+                "lemon",
+                "lime",
+                "mango",
+                "papaya",
+                "pear",
+                "plum");
+        text.append(String.join(", ", many)).append(". Stir.");
+
+        Draft draft = draft(text.toString());
+
+        assertThat(draft.notes()).hasSizeLessThanOrEqualTo(20);
+        assertThat(DraftValidator.validate(analyse(text.toString()))).isInstanceOf(DraftValidator.Result.Valid.class);
+    }
+
+    private Draft draft(String text) {
+        return DraftValidator.fromStoredJson(analyse(text));
+    }
+
+    private String analyse(String text) {
+        AnalyzerResult result = analyzer.analyze(new AnalysisRequest(text, 1));
+        assertThat(result).isInstanceOf(AnalyzerResult.RawOutput.class);
+        return ((AnalyzerResult.RawOutput) result).body();
+    }
+
+    private static String read(String file) throws IOException {
+        return Files.readString(REFERENCE.resolve(file), StandardCharsets.UTF_8);
+    }
+}

@@ -2,7 +2,7 @@
 
 **Product:** CookNote
 **Tagline:** Your recipes, your way.
-**Document status:** Approved baseline — 2026-12-06; amended 2026-12-10 (OD-04, OD-05 resolved)
+**Document status:** Approved baseline — 2026-12-06; amended 2026-12-10 (OD-03, OD-04, OD-05, OD-06, OD-09 resolved)
 **Owner:** Project owner (approval required for any change to this document)
 
 ---
@@ -194,7 +194,7 @@ creation workflow.
   8. The user explicitly saves the recipe.
 - **FR-AI-17** AI never saves or publishes a recipe automatically.
 - **FR-AI-18** Optional follow-up clarification of the description may be offered before
-  saving. *(Scope to be confirmed at feature specification time.)*
+  saving. *(Deferred by OD-06 on 2026-12-10; not part of the MVP AI recipe creation feature.)*
 
 **AI provider**
 
@@ -542,13 +542,13 @@ To be resolved at or before the feature specification that needs them:
 |---|---|---|
 | OD-01 | Real AI provider, model and cost limits | Before any live AI integration |
 | OD-02 | Repository license | Before public release |
-| OD-03 | User retry cooldown duration and maximum attempts | AI submission feature |
+| OD-03 | ~~User retry cooldown duration and maximum attempts~~ **Resolved 2026-12-10** (see below) | AI submission feature |
 | OD-04 | ~~Session idle and absolute timeout values~~ **Resolved 2026-12-10** (see below) | Authentication feature |
 | OD-05 | ~~Source of the common-weak-password list~~ **Resolved 2026-12-10** (see below) | Authentication feature |
-| OD-06 | Scope of optional follow-up clarification (FR-AI-18) | AI submission feature |
+| OD-06 | ~~Scope of optional follow-up clarification (FR-AI-18)~~ **Resolved 2026-12-10** (see below) | AI submission feature |
 | OD-07 | Sort options for My Recipes | Recipe management feature |
 | OD-08 | Thumbnail sizes and output format | Photo feature |
-| OD-09 | Whether servings is a number or free text | AI submission feature |
+| OD-09 | ~~Whether servings is a number or free text~~ **Resolved 2026-12-10** (see below) | AI submission feature |
 | OD-10 | Separate admin login screen vs. standard login with role-based redirect | Admin feature |
 
 ### Resolved decisions
@@ -557,3 +557,6 @@ To be resolved at or before the feature specification that needs them:
 |---|---|---|---|
 | OD-04 | Sessions end after **24 hours** of inactivity (idle timeout) or **14 days** after sign-in (absolute timeout), whichever comes first. Both values are configurable. | 2026-12-10, project owner | `specs/002-accounts-auth/spec.md` (FR-019) |
 | OD-05 | Weak passwords are checked **offline** against a bundled, openly licensed public list of about the **10,000** most common leaked passwords; the list's license must allow redistribution. An online breached-password service was rejected (local-first development, NFR-DEV-01). | 2026-12-10, project owner | `specs/002-accounts-auth/spec.md` (FR-011) |
+| OD-03 | The user retry cooldown and the maximum number of user retries per submission are both **configurable**; defaults are a **60-second** cooldown and **5 retries** per submission. | 2026-12-10, project owner | `specs/003-ai-recipe-creation/spec.md` (FR-016, FR-017) |
+| OD-06 | Optional follow-up clarification (FR-AI-18) is **deferred** and not part of the AI recipe creation feature. | 2026-12-10, project owner | `specs/003-ai-recipe-creation/spec.md` (Scope) |
+| OD-09 | Servings is **free text**, preserving the user's wording. | 2026-12-10, project owner | `specs/003-ai-recipe-creation/spec.md` (FR-008, FR-022) |

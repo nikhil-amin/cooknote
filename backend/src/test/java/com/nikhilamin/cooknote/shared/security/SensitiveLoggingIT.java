@@ -2,31 +2,57 @@ package com.nikhilamin.cooknote.shared.security;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.nikhilamin.cooknote.MutableTestClock;
+import com.nikhilamin.cooknote.MutableTestClock.MutableClock;
 import com.nikhilamin.cooknote.PostgresTestcontainer;
 import com.nikhilamin.cooknote.account.ApiClient;
+import com.nikhilamin.cooknote.submission.AnalysisWorker;
+import com.nikhilamin.cooknote.submission.SubmissionTestSupport;
+import java.time.Duration;
+import java.util.ArrayList;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.TestPropertySource;
 
 /**
  * Runs every account action with known unique values and checks that no secret reaches the log,
  * while the security events do (FR-027, SC-007).
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@Import(PostgresTestcontainer.class)
+@Import({PostgresTestcontainer.class, MutableTestClock.class})
+@TestPropertySource(properties = "cooknote.analysis.timeout=1s")
 @ExtendWith(OutputCaptureExtension.class)
 class SensitiveLoggingIT {
 
     @LocalServerPort
     private int port;
+
+    @Autowired
+    private AnalysisWorker worker;
+
+    @Autowired
+    private JdbcTemplate jdbc;
+
+    @Autowired
+    private MutableClock clock;
+
+    @AfterEach
+    void resetClock() {
+        clock.reset();
+    }
 
     @Test
     void secretsNeverReachTheLog(CapturedOutput output) {
@@ -86,6 +112,63 @@ class SensitiveLoggingIT {
                 .contains("event=PASSWORD_CHANGE outcome=SUCCESS")
                 .contains("event=ACCOUNT_DELETE outcome=REJECTED")
                 .contains("event=ACCOUNT_DELETE outcome=SUCCESS");
+    }
+
+    /** SC-010, FR-028: no submission text, draft or recipe content reaches the log, in any outcome. */
+    @Test
+    void submissionContentNeverReachesTheLog(CapturedOutput output) {
+        String marker = "Zq" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+        String text = "Marker " + marker + " curry\n" + SubmissionTestSupport.RECIPE + " Garnish with " + marker + ".";
+        List<String> modes = List.of(
+                "empty",
+                "malformed",
+                "wrong-format",
+                "missing-fields",
+                "partial",
+                "rule-violation",
+                "provider-error",
+                "rate-limited",
+                "timeout");
+        worker.runOnce();
+
+        try (ApiClient client = SubmissionTestSupport.newUser(port, "Marker")) {
+            UUID succeeded = SubmissionTestSupport.submit(client, text);
+            List<UUID> failed = new ArrayList<>();
+            for (String mode : modes) {
+                failed.add(SubmissionTestSupport.submit(client, text + "\n#fake:" + mode + "-once"));
+            }
+            worker.runOnce();
+            assertThat(SubmissionTestSupport.status(jdbc, succeeded)).isEqualTo("ANALYSIS_READY");
+            assertThat(failed)
+                    .allSatisfy(id ->
+                            assertThat(SubmissionTestSupport.status(jdbc, id)).isEqualTo("FAILED"));
+
+            clock.advance(Duration.ofMinutes(2));
+            UUID retried = failed.getFirst();
+            assertThat(client.post("/api/v1/submissions/" + retried + "/retry", null)
+                            .status())
+                    .isEqualTo(202);
+            worker.runOnce();
+            assertThat(SubmissionTestSupport.status(jdbc, retried)).isEqualTo("ANALYSIS_READY");
+
+            assertThat(client.post(
+                                    "/api/v1/submissions/" + succeeded + "/recipe",
+                                    SubmissionTestSupport.saveBody("Saved " + marker))
+                            .status())
+                    .isEqualTo(201);
+            assertThat(client.post(
+                                    "/api/v1/submissions/" + retried + "/recipe",
+                                    SubmissionTestSupport.saveBody(marker.repeat(20)))
+                            .status())
+                    .isEqualTo(400);
+        }
+
+        assertThat(output.getAll())
+                .doesNotContain(marker)
+                .contains("cooknote.submission")
+                .contains("ANALYSIS_SUCCEEDED")
+                .contains("ANALYSIS_FAILED")
+                .contains("RECIPE_SAVED");
     }
 
     private static void collectTokens(ApiClient client, Set<String> secrets) {

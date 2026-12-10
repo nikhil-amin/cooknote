@@ -2,12 +2,19 @@ import { describe, expect, it } from 'vitest';
 import { safeReturnTo } from './returnTo';
 
 describe('safeReturnTo', () => {
-  it.each(['/', '/account', '/account/password', '/account/delete', '/status'])(
-    'accepts the app route %s',
-    (route) => {
-      expect(safeReturnTo(route)).toBe(route);
-    },
-  );
+  it.each([
+    '/',
+    '/account',
+    '/account/password',
+    '/account/delete',
+    '/status',
+    '/recipes/new',
+    '/submissions',
+    '/submissions/6f1c2a3b-0d4e-4f5a-8b6c-7d8e9f0a1b2c',
+    '/submissions/6F1C2A3B-0D4E-4F5A-8B6C-7D8E9F0A1B2C/review',
+  ])('accepts the app route %s', (route) => {
+    expect(safeReturnTo(route)).toBe(route);
+  });
 
   it.each([
     '//evil.com',
@@ -18,6 +25,10 @@ describe('safeReturnTo', () => {
     '/register',
     '/account/../admin',
     'javascript:alert(1)',
+    '/submissions/not-a-uuid',
+    '/submissions/6f1c2a3b-0d4e-4f5a-8b6c-7d8e9f0a1b2c/edit',
+    '/submissions/6f1c2a3b-0d4e-4f5a-8b6c-7d8e9f0a1b2c/review/../../admin',
+    '/recipes',
     '',
   ])('rejects %s', (value) => {
     expect(safeReturnTo(value)).toBe('/');

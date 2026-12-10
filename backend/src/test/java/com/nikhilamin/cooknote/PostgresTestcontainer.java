@@ -14,7 +14,10 @@ public class PostgresTestcontainer {
 
     static final String IMAGE = "postgres:18-alpine";
 
-    private static final PostgreSQLContainer CONTAINER = new PostgreSQLContainer(IMAGE);
+    private static final PostgreSQLContainer CONTAINER = new PostgreSQLContainer(IMAGE)
+            // Spring caches one application context, with its own connection pool, per distinct test
+            // configuration; the default of 100 connections runs out once enough contexts are cached.
+            .withCommand("postgres", "-c", "max_connections=400");
 
     @Bean
     @ServiceConnection

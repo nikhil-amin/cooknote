@@ -1,0 +1,23 @@
+# Informal quantity phrases the fake recipe analyzer copies as written (research R10, step 3;
+# FR-AI-04, FR-AI-05). CookNote's own list, written for this project. Lower case, one per line.
+# Phrases written before an ingredient; a trailing "of" is matched but not copied.
+a bit
+a dash
+a few
+a fistful
+a handful
+a little
+a little bit
+a lot
+a pinch
+a small amount
+a splash
+few
+handful
+lots
+plenty
+some
+# Phrases written after an ingredient.
+@after as required
+@after as needed
+@after to taste

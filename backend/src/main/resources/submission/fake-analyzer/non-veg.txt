@@ -1,0 +1,36 @@
+# Words that make a recipe non-vegetarian for the fake recipe analyzer (research R10, step 5).
+# CookNote's own list, written for this project. Singular form, lower case, one per line.
+anchovy
+bacon
+beef
+chicken
+chicken stock
+clam
+cod
+crab
+duck
+egg
+egg white
+egg yolk
+fish
+fish sauce
+ham
+keema
+lamb
+lobster
+mackerel
+meat
+mussel
+mutton
+octopus
+oyster
+pancetta
+pork
+prawn
+salmon
+sardine
+sausage
+shrimp
+squid
+tuna
+turkey
