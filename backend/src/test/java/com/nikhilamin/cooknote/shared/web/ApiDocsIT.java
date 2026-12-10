@@ -38,7 +38,8 @@ class ApiDocsIT {
         assertThat(doc.path("info").path("title").asString()).isEqualTo("CookNote API");
         assertThat(doc.path("info").path("version").asString()).isEqualTo("v1");
 
-        JsonNode responses = doc.path("paths").path("/api/v1/status").path("get").path("responses");
+        JsonNode responses =
+                doc.path("paths").path("/api/v1/status").path("get").path("responses");
         assertThat(responses.has("200")).as("documents 200").isTrue();
         assertThat(responses.has("503")).as("documents 503").isTrue();
     }

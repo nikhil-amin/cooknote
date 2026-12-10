@@ -42,8 +42,7 @@ public class StartupDiagnostics {
         DatabaseLocation location = DatabaseLocation.fromJdbcUrl(details != null ? details.getJdbcUrl() : null);
 
         log.info("Active profiles: {}", profiles);
-        log.info(
-                "Database: host={}, port={}, name={}", location.host(), location.port(), location.database());
+        log.info("Database: host={}, port={}, name={}", location.host(), location.port(), location.database());
         log.info("Schema version: {}", schemaVersion());
     }
 

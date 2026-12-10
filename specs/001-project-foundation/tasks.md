@@ -185,13 +185,13 @@ file; after a full build, run and IDE session, `git status --short` shows nothin
 
 ### Tests for User Story 5 ⚠️
 
-- [ ] T050 [US5] Verify the checks reject violations: temporarily misformat one Java file and one TSX file, confirm `.\mvnw spotless:check` and `npm run lint` / `npm run format:check` fail and name the files, then revert (FR-025)
+- [X] T050 [US5] Verify the checks reject violations: temporarily misformat one Java file and one TSX file, confirm `.\mvnw spotless:check` and `npm run lint` / `npm run format:check` fail and name the files, then revert (FR-025)
 
 ### Implementation for User Story 5
 
-- [ ] T051 [US5] Add the Spotless Maven plugin 3.12.0 to `backend/pom.xml` with `palantirJavaFormat`, `removeUnusedImports`, `trimTrailingWhitespace`, `endWithNewline`, and the `check` goal bound to `verify`; run `.\mvnw spotless:apply` once to format existing code (FR-025, research R13)
-- [ ] T052 [P] [US5] Create `frontend/eslint.config.js` (flat config: `@eslint/js` recommended, typescript-eslint `strictTypeChecked`, `eslint-plugin-react-hooks` recommended, `globals.browser`; ignore `dist`, `playwright-report`, `test-results`), `frontend/.prettierrc.json` and `frontend/.prettierignore`; run `npm run format` once (FR-025, research R13)
-- [ ] T053 [US5] Hygiene verification: after `.\mvnw verify`, `npm run build`, `npm test`, `npm run test:e2e` and opening the project in an IDE, `git status --short` lists no generated files; fix `.gitignore` if anything appears (FR-022, SC-006)
+- [X] T051 [US5] Add the Spotless Maven plugin 3.12.0 to `backend/pom.xml` with `palantirJavaFormat`, `removeUnusedImports`, `trimTrailingWhitespace`, `endWithNewline`, and the `check` goal bound to `verify`; run `.\mvnw spotless:apply` once to format existing code (FR-025, research R13)
+- [X] T052 [P] [US5] Create `frontend/eslint.config.js` (flat config: `@eslint/js` recommended, typescript-eslint `strictTypeChecked`, `eslint-plugin-react-hooks` recommended, `globals.browser`; ignore `dist`, `playwright-report`, `test-results`), `frontend/.prettierrc.json` and `frontend/.prettierignore`; run `npm run format` once (FR-025, research R13)
+- [X] T053 [US5] Hygiene verification: after `.\mvnw verify`, `npm run build`, `npm test`, `npm run test:e2e` and opening the project in an IDE, `git status --short` lists no generated files; fix `.gitignore` if anything appears (FR-022, SC-006)
 
 **Checkpoint**: All five stories are complete.
 

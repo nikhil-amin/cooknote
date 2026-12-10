@@ -29,8 +29,8 @@ class FlywayMigrationIT {
     @Test
     void historyHasExactlyOneSuccessfulMigration() {
         Integer total = jdbcTemplate.queryForObject("SELECT count(*) FROM flyway_schema_history", Integer.class);
-        Integer successful = jdbcTemplate.queryForObject(
-                "SELECT count(*) FROM flyway_schema_history WHERE success", Integer.class);
+        Integer successful =
+                jdbcTemplate.queryForObject("SELECT count(*) FROM flyway_schema_history WHERE success", Integer.class);
 
         assertThat(total).isEqualTo(1);
         assertThat(successful).isEqualTo(1);
@@ -38,12 +38,10 @@ class FlywayMigrationIT {
 
     @Test
     void baselineCreatesNoTables() {
-        Integer otherTables = jdbcTemplate.queryForObject(
-                """
+        Integer otherTables = jdbcTemplate.queryForObject("""
                 SELECT count(*) FROM information_schema.tables
                 WHERE table_schema = 'public' AND table_name <> 'flyway_schema_history'
-                """,
-                Integer.class);
+                """, Integer.class);
 
         assertThat(otherTables).isZero();
     }

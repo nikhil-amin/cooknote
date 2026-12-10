@@ -38,8 +38,8 @@ class TestIsolationIT {
             url = connection.getMetaData().getURL();
         }
 
-        String containerHostPort =
-                postgresContainer.getHost() + ":" + postgresContainer.getMappedPort(PostgreSQLContainer.POSTGRESQL_PORT);
+        String containerHostPort = postgresContainer.getHost() + ":"
+                + postgresContainer.getMappedPort(PostgreSQLContainer.POSTGRESQL_PORT);
         assertThat(url).contains(containerHostPort);
 
         String localPort = System.getenv().getOrDefault("COOKNOTE_DB_PORT", DEFAULT_LOCAL_DB_PORT);

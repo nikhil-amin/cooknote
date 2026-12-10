@@ -33,9 +33,7 @@ class ApiErrorsTest {
         mockMvc.perform(get("/api/v1/nope"))
                 .andExpect(status().isNotFound())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
-                .andExpect(content()
-                        .json(
-                                """
+                .andExpect(content().json("""
                                 {
                                   "type": "about:blank",
                                   "title": "Not Found",
@@ -43,8 +41,7 @@ class ApiErrorsTest {
                                   "detail": "No resource exists at this path.",
                                   "instance": "/api/v1/nope"
                                 }
-                                """,
-                                JsonCompareMode.STRICT));
+                                """, JsonCompareMode.STRICT));
     }
 
     @Test

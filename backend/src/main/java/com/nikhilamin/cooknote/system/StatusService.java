@@ -1,7 +1,7 @@
 package com.nikhilamin.cooknote.system;
 
-import com.nikhilamin.cooknote.system.SystemStatusResponse.Components;
 import com.nikhilamin.cooknote.system.SystemStatusResponse.ComponentStatus;
+import com.nikhilamin.cooknote.system.SystemStatusResponse.Components;
 import com.nikhilamin.cooknote.system.SystemStatusResponse.OverallStatus;
 import java.time.Clock;
 import java.time.Instant;

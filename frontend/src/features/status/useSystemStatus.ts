@@ -11,9 +11,7 @@ export interface SystemStatus {
 }
 
 export type StatusState =
-  | { kind: 'loading' }
-  | { kind: 'reported'; status: SystemStatus }
-  | { kind: 'unreachable' };
+  { kind: 'loading' } | { kind: 'reported'; status: SystemStatus } | { kind: 'unreachable' };
 
 export const STATUS_PATH = '/api/v1/status';
 export const POLL_INTERVAL_MS = 10_000;

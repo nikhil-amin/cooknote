@@ -40,6 +40,8 @@ public class StatusController {
     public ResponseEntity<SystemStatusResponse> status() {
         SystemStatusResponse body = statusService.currentStatus();
         HttpStatus httpStatus = body.status() == OverallStatus.UP ? HttpStatus.OK : HttpStatus.SERVICE_UNAVAILABLE;
-        return ResponseEntity.status(httpStatus).cacheControl(CacheControl.noStore()).body(body);
+        return ResponseEntity.status(httpStatus)
+                .cacheControl(CacheControl.noStore())
+                .body(body);
     }
 }

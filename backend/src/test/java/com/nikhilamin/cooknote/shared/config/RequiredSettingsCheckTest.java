@@ -58,7 +58,8 @@ class RequiredSettingsCheckTest {
     @Test
     void failureAnalysisNamesTheSettingAndTheExampleFile() {
         FailureAnalysis analysis = new MissingRequiredSettingFailureAnalyzer()
-                .analyze(new IllegalStateException("wrapper", new MissingRequiredSettingException("COOKNOTE_DB_PASSWORD")));
+                .analyze(new IllegalStateException(
+                        "wrapper", new MissingRequiredSettingException("COOKNOTE_DB_PASSWORD")));
 
         assertThat(analysis).isNotNull();
         assertThat(analysis.getDescription()).isEqualTo("Required setting COOKNOTE_DB_PASSWORD is not set.");
@@ -67,8 +68,8 @@ class RequiredSettingsCheckTest {
 
     @Test
     void failureAnalysisNeverContainsConfiguredValues() {
-        FailureAnalysis analysis =
-                new MissingRequiredSettingFailureAnalyzer().analyze(new MissingRequiredSettingException("COOKNOTE_DB_PASSWORD"));
+        FailureAnalysis analysis = new MissingRequiredSettingFailureAnalyzer()
+                .analyze(new MissingRequiredSettingException("COOKNOTE_DB_PASSWORD"));
 
         assertThat(analysis.getDescription() + analysis.getAction())
                 .doesNotContain(USERNAME)

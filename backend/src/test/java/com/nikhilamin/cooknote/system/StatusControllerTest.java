@@ -6,8 +6,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.nikhilamin.cooknote.system.SystemStatusResponse.Components;
 import com.nikhilamin.cooknote.system.SystemStatusResponse.ComponentStatus;
+import com.nikhilamin.cooknote.system.SystemStatusResponse.Components;
 import com.nikhilamin.cooknote.system.SystemStatusResponse.OverallStatus;
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
@@ -39,39 +39,31 @@ class StatusControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(header().string("Cache-Control", "no-store"))
-                .andExpect(content()
-                        .json(
-                                """
+                .andExpect(content().json("""
                                 {
                                   "status": "UP",
                                   "components": { "backend": "UP", "database": "UP" },
                                   "checkedAt": "2026-12-09T10:15:30Z"
                                 }
-                                """,
-                                JsonCompareMode.STRICT));
+                                """, JsonCompareMode.STRICT));
     }
 
     @Test
     void degradedReturns503WithSameShape() throws Exception {
         when(statusService.currentStatus())
                 .thenReturn(new SystemStatusResponse(
-                        OverallStatus.DEGRADED,
-                        new Components(ComponentStatus.UP, ComponentStatus.DOWN),
-                        CHECKED_AT));
+                        OverallStatus.DEGRADED, new Components(ComponentStatus.UP, ComponentStatus.DOWN), CHECKED_AT));
 
         mockMvc.perform(get("/api/v1/status"))
                 .andExpect(status().isServiceUnavailable())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(header().string("Cache-Control", "no-store"))
-                .andExpect(content()
-                        .json(
-                                """
+                .andExpect(content().json("""
                                 {
                                   "status": "DEGRADED",
                                   "components": { "backend": "UP", "database": "DOWN" },
                                   "checkedAt": "2026-12-09T10:15:30Z"
                                 }
-                                """,
-                                JsonCompareMode.STRICT));
+                                """, JsonCompareMode.STRICT));
     }
 }

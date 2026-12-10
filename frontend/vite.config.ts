@@ -5,7 +5,11 @@ import react from '@vitejs/plugin-react';
 // for dev-server and proxy configuration only; no COOKNOTE_ value is exposed to client code,
 // because Vite only exposes variables with its own VITE_ prefix.
 export default defineConfig(({ mode }) => {
-  const env = { ...loadEnv(mode, '..', 'COOKNOTE_'), ...pickCookNoteEnv(process.env) };
+  // Either setting may be absent, so lookups are typed as possibly undefined.
+  const env: Partial<Record<string, string>> = {
+    ...loadEnv(mode, '..', 'COOKNOTE_'),
+    ...pickCookNoteEnv(process.env),
+  };
   const backendPort = Number(env.COOKNOTE_BACKEND_PORT ?? 8080);
   const frontendPort = Number(env.COOKNOTE_FRONTEND_PORT ?? 5173);
 

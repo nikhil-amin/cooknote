@@ -44,6 +44,7 @@ class DatabaseUnavailableFailureAnalyzerTest {
 
     private static Throwable connectionRefused() {
         return new IllegalStateException(
-                "Unable to obtain connection", new RuntimeException("driver", new ConnectException("Connection refused")));
+                "Unable to obtain connection",
+                new RuntimeException("driver", new ConnectException("Connection refused")));
     }
 }
