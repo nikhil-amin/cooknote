@@ -1,0 +1,5 @@
+# Test profile: satisfies the required-setting check. The Testcontainers service connection
+# overrides the datasource URL and credentials, so this value is never used to connect.
+cooknote:
+  database:
+    password: test-only-not-a-secret

@@ -1,0 +1,23 @@
+# Local PostgreSQL for CookNote development.
+# Start: docker compose up -d --wait   Stop: docker compose stop   Reset: docker compose down -v
+# Settings come from the root .env file (copy .env.example to .env).
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: ${COOKNOTE_DB_NAME:-cooknote}
+      POSTGRES_USER: ${COOKNOTE_DB_USERNAME:-cooknote}
+      POSTGRES_PASSWORD: ${COOKNOTE_DB_PASSWORD:?Set COOKNOTE_DB_PASSWORD in .env}
+    ports:
+      - "${COOKNOTE_DB_PORT:-5432}:5432"
+    volumes:
+      # PostgreSQL 18 images keep data under /var/lib/postgresql/<major>/docker
+      - cooknote-pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+volumes:
+  cooknote-pgdata:
