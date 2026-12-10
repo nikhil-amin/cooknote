@@ -21,7 +21,7 @@ to the owner; do not quietly work around it.
   `backend/` (package `com.nikhilamin.cooknote`), React + Vite frontend in `frontend/`,
   PostgreSQL 18 via `compose.yaml`, Flyway baseline `V1` (no tables), `GET /api/v1/status`
   and a status page. No product capability exists yet.
-- API errors use RFC 9457 problem details under `/api/v1` (ADR-0014, Proposed).
+- API errors use RFC 9457 problem details under `/api/v1` (ADR-0014).
 - Settings come from the root `.env` (git-ignored); every setting is listed in `.env.example`
   and in `specs/001-project-foundation/contracts/configuration.md`.
 
@@ -90,6 +90,6 @@ and the `test` profile, never the local database or `.env`.
 ## Open items
 
 - ADR-0011 (data consistency) and ADR-0012 (first-admin bootstrap) are **Proposed**,
-  not yet accepted. ADR-0014 (API error format) is also **Proposed**.
+  not yet accepted.
 - Open product decisions OD-01 to OD-10 are listed in requirements §10.
 - License: not selected; required before any public release (ADR-0010).

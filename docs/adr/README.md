@@ -19,7 +19,7 @@ and update the status of the old one.
 | [0011](0011-data-consistency-privacy-deletion.md) | Data consistency for privacy changes, deletion and bookmarks | Proposed |
 | [0012](0012-first-admin-bootstrap.md) | Local first-admin bootstrap | Proposed |
 | [0013](0013-branching-from-master.md) | Feature branches from master | Accepted |
-| [0014](0014-api-error-format.md) | API error format (RFC 9457 problem details, `/api/v1`) | Proposed |
+| [0014](0014-api-error-format.md) | API error format (RFC 9457 problem details, `/api/v1`) | Accepted |
 
 **Statuses:** Proposed → Accepted → (Superseded by ADR-NNNN | Deprecated).
 Only the project owner moves an ADR to Accepted.

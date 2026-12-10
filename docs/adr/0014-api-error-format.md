@@ -1,6 +1,6 @@
 # ADR-0014: API error format
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-10
 - **Deciders:** Project owner
 
