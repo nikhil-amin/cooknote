@@ -12,13 +12,16 @@ import com.nikhilamin.cooknote.system.SystemStatusResponse.OverallStatus;
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.MockMvc;
 
+// Controller slice only; the security filter chain is covered by SecurityFilterChainIT.
 @WebMvcTest(StatusController.class)
+@AutoConfigureMockMvc(addFilters = false)
 class StatusControllerTest {
 
     private static final Instant CHECKED_AT = Instant.parse("2026-12-09T10:15:30Z");

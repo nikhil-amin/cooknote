@@ -21,4 +21,17 @@ public class PostgresTestcontainer {
     PostgreSQLContainer postgresContainer() {
         return CONTAINER;
     }
+
+    /**
+     * Connection details of the shared container, started if needed, for tests that start an
+     * application context themselves (e.g. restart survival).
+     */
+    public static ConnectionDetails connectionDetails() {
+        if (!CONTAINER.isRunning()) {
+            CONTAINER.start();
+        }
+        return new ConnectionDetails(CONTAINER.getJdbcUrl(), CONTAINER.getUsername(), CONTAINER.getPassword());
+    }
+
+    public record ConnectionDetails(String jdbcUrl, String username, String password) {}
 }

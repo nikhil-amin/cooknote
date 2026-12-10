@@ -18,9 +18,11 @@
   },
   "dependencies": {
     "react": "~19.3",
-    "react-dom": "~19.3"
+    "react-dom": "~19.3",
+    "react-router": "~8.5"
   },
   "devDependencies": {
+    "@axe-core/playwright": "~4.14",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "~1.65",
     "@testing-library/jest-dom": "^6.9.1",

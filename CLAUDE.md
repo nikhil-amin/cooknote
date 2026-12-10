@@ -20,7 +20,16 @@ to the owner; do not quietly work around it.
 - Project foundation (feature `001-project-foundation`) in place: Spring Boot 4.2 backend in
   `backend/` (package `com.nikhilamin.cooknote`), React + Vite frontend in `frontend/`,
   PostgreSQL 18 via `compose.yaml`, Flyway baseline `V1` (no tables), `GET /api/v1/status`
-  and a status page. No product capability exists yet.
+  and a status page (now at `/status`).
+- Accounts and authentication (feature `002-accounts-auth`): registration, login/logout,
+  username and password change, account deletion. Package `com.nikhilamin.cooknote.account`;
+  security config in `shared/security`. Endpoints `/api/v1/session` (GET/POST/DELETE),
+  `POST /api/v1/accounts` and `/api/v1/account*` (see
+  `specs/002-accounts-auth/contracts/accounts-api.md`). Server-side sessions in PostgreSQL via
+  Spring Session JDBC (cookie `COOKNOTE_SESSION`, ADR-0006), SPA CSRF with the `XSRF-TOKEN`
+  cookie and `X-XSRF-TOKEN` header, Argon2id password hashes, migrations `V2` (`user_account`)
+  and `V3` (Spring Session tables). Frontend routes: `/`, `/login`, `/register`, `/account`,
+  `/account/password`, `/account/delete`, `/status`. No recipe capability exists yet.
 - API errors use RFC 9457 problem details under `/api/v1` (ADR-0014).
 - Settings come from the root `.env` (git-ignored); every setting is listed in `.env.example`
   and in `specs/001-project-foundation/contracts/configuration.md`.
@@ -89,5 +98,6 @@ and the `test` profile, never the local database or `.env`.
 
 ## Open items
 
-- Open product decisions OD-01 to OD-10 are listed in requirements §10.
+- Open product decisions are listed in requirements §10. OD-04 (session timeouts) and OD-05
+  (weak-password list) were resolved on 2026-12-10; the rest remain open.
 - License: not selected; required before any public release (ADR-0010).

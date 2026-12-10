@@ -3,3 +3,10 @@
 cooknote:
   database:
     password: test-only-not-a-secret
+
+# Integration tests use plain-HTTP clients, which would never send a Secure cookie.
+server:
+  servlet:
+    session:
+      cookie:
+        secure: false
