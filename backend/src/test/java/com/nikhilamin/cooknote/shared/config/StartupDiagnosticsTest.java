@@ -5,6 +5,8 @@ import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import com.nikhilamin.cooknote.shared.security.SessionProperties;
+import java.time.Duration;
 import org.flywaydb.core.Flyway;
 import org.flywaydb.core.api.MigrationVersion;
 import org.junit.jupiter.api.Test;
@@ -35,7 +37,8 @@ class StartupDiagnosticsTest {
         new StartupDiagnostics(
                         environment,
                         beans.getBeanProvider(JdbcConnectionDetails.class),
-                        beans.getBeanProvider(Flyway.class))
+                        beans.getBeanProvider(Flyway.class),
+                        new SessionProperties(Duration.ofHours(24), Duration.ofDays(14)))
                 .logDiagnostics();
 
         assertThat(output.getOut())
@@ -44,8 +47,19 @@ class StartupDiagnosticsTest {
                 .contains("port=6543")
                 .contains("name=cooknote_dev")
                 .contains("Schema version: 1")
+                .contains("Session timeouts: idle 24h, absolute 14d")
                 .doesNotContain(USERNAME)
                 .doesNotContain(PASSWORD);
+    }
+
+    @Test
+    void formatsDurationsInTheSettingsNotation() {
+        assertThat(StartupDiagnostics.format(Duration.ofDays(14))).isEqualTo("14d");
+        assertThat(StartupDiagnostics.format(Duration.ofDays(2))).isEqualTo("2d");
+        assertThat(StartupDiagnostics.format(Duration.ofHours(24))).isEqualTo("24h");
+        assertThat(StartupDiagnostics.format(Duration.ofHours(36))).isEqualTo("36h");
+        assertThat(StartupDiagnostics.format(Duration.ofMinutes(15))).isEqualTo("15m");
+        assertThat(StartupDiagnostics.format(Duration.ofSeconds(90))).isEqualTo("90s");
     }
 
     private static JdbcConnectionDetails connectionDetails() {

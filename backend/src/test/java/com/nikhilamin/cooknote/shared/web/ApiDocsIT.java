@@ -7,6 +7,8 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -20,6 +22,45 @@ class ApiDocsIT {
 
     @LocalServerPort
     private int port;
+
+    @Test
+    void openApiDocumentListsTheNineAccountEndpoints() throws Exception {
+        JsonNode paths =
+                JsonMapper.builder().build().readTree(fetchDocs().body()).path("paths");
+
+        Map<String, List<String>> expected = Map.of(
+                "/api/v1/session", List.of("get", "post", "delete"),
+                "/api/v1/accounts", List.of("post"),
+                "/api/v1/account", List.of("get"),
+                "/api/v1/account/username-availability", List.of("get"),
+                "/api/v1/account/username", List.of("put"),
+                "/api/v1/account/password", List.of("put"),
+                "/api/v1/account/deletion", List.of("post"));
+        int count = 0;
+        for (Map.Entry<String, List<String>> entry : expected.entrySet()) {
+            for (String method : entry.getValue()) {
+                JsonNode operation = paths.path(entry.getKey()).path(method);
+                assertThat(operation.isMissingNode())
+                        .as("%s %s documented", method, entry.getKey())
+                        .isFalse();
+                assertThat(operation.path("summary").asString())
+                        .as("%s %s summary", method, entry.getKey())
+                        .isNotBlank();
+                count++;
+            }
+        }
+        assertThat(count).isEqualTo(9);
+    }
+
+    private HttpResponse<String> fetchDocs() throws Exception {
+        try (HttpClient client = HttpClient.newHttpClient()) {
+            return client.send(
+                    HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/v3/api-docs"))
+                            .GET()
+                            .build(),
+                    HttpResponse.BodyHandlers.ofString());
+        }
+    }
 
     @Test
     void openApiDocumentDescribesStatusEndpoint() throws Exception {

@@ -2,6 +2,10 @@ package com.nikhilamin.cooknote.shared.web;
 
 import jakarta.servlet.http.HttpServletRequest;
 import java.net.URI;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -10,6 +14,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.NativeWebRequest;
@@ -32,7 +38,60 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     static final String CORRELATION_ID = "correlationId";
     static final URI ABOUT_BLANK = URI.create("about:blank");
 
+    static final String CODE = "code";
+    static final String ERRORS = "errors";
+    static final String VALIDATION_FAILED = "VALIDATION_FAILED";
+    static final String VALIDATION_FAILED_DETAIL = "Some fields need attention.";
+    static final String ACCOUNT_CHANGED_CONCURRENTLY = "ACCOUNT_CHANGED_CONCURRENTLY";
+    static final String ACCOUNT_CHANGED_CONCURRENTLY_DETAIL = "Your account was changed elsewhere. Please try again.";
+
+    private static final Set<String> REQUIRED_CONSTRAINTS = Set.of("NotNull", "NotBlank", "NotEmpty");
+
     private static final Logger log = LoggerFactory.getLogger(ApiExceptionHandler.class);
+
+    /** Expected errors with a stable code (e.g. 409 USERNAME_UNAVAILABLE, 429 LOGIN_THROTTLED). */
+    @ExceptionHandler(ApiProblemException.class)
+    ResponseEntity<Object> handleApiProblem(ApiProblemException ex, WebRequest request) {
+        ProblemDetail body = ProblemDetail.forStatusAndDetail(ex.status(), ex.detail());
+        body.setProperty(CODE, ex.code());
+        ex.properties().forEach(body::setProperty);
+        return createResponseEntity(body, ex.headers(), ex.status(), request);
+    }
+
+    /** Concurrent update detected by an entity's version column (Constitution VI). */
+    @ExceptionHandler(ObjectOptimisticLockingFailureException.class)
+    ResponseEntity<Object> handleOptimisticLock(ObjectOptimisticLockingFailureException ex, WebRequest request) {
+        ProblemDetail body = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ACCOUNT_CHANGED_CONCURRENTLY_DETAIL);
+        body.setProperty(CODE, ACCOUNT_CHANGED_CONCURRENTLY);
+        return createResponseEntity(body, new HttpHeaders(), HttpStatus.CONFLICT, request);
+    }
+
+    /**
+     * Bean Validation on request DTOs checks shape only (research R14): a missing or blank field
+     * becomes {@code REQUIRED}. Business rules are reported by the capability's policies.
+     */
+    @Override
+    protected ResponseEntity<Object> handleMethodArgumentNotValid(
+            MethodArgumentNotValidException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        Map<String, FieldError> byField = new LinkedHashMap<>();
+        for (org.springframework.validation.FieldError error :
+                ex.getBindingResult().getFieldErrors()) {
+            String code = REQUIRED_CONSTRAINTS.contains(error.getCode()) ? FieldError.REQUIRED : "INVALID";
+            FieldError problem = FieldError.REQUIRED.equals(code)
+                    ? FieldError.required(error.getField())
+                    : new FieldError(error.getField(), code, "This value is not valid.");
+            byField.putIfAbsent(error.getField(), problem);
+        }
+        return createResponseEntity(validationFailed(List.copyOf(byField.values())), headers, status, request);
+    }
+
+    /** Builds the 400 VALIDATION_FAILED body with every field problem listed. */
+    public static ProblemDetail validationFailed(List<FieldError> errors) {
+        ProblemDetail body = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, VALIDATION_FAILED_DETAIL);
+        body.setProperty(CODE, VALIDATION_FAILED);
+        body.setProperty(ERRORS, errors);
+        return body;
+    }
 
     @ExceptionHandler(Exception.class)
     ResponseEntity<Object> handleUnexpected(Exception ex, WebRequest request) {

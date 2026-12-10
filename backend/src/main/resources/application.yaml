@@ -13,11 +13,31 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+  jpa:
+    # Flyway owns the schema; Hibernate only checks that the entities match it (002 research R9).
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  session:
+    jdbc:
+      # Session tables come from Flyway migration V3 (002 research R2).
+      initialize-schema: never
 
-# Single source for the required database password (checked at startup).
 cooknote:
+  # Single source for the required database password (checked at startup).
   database:
     password: ${COOKNOTE_DB_PASSWORD:}
+  session:
+    # Same value Spring Session uses, so the two can be validated together (002 research R4).
+    idle-timeout: ${server.servlet.session.timeout}
+    # Measured from sign-in, regardless of activity.
+    absolute-timeout: ${COOKNOTE_SESSION_ABSOLUTE_TIMEOUT:14d}
+  login-throttle:
+    # 002 research R13.
+    max-failures-per-username: ${COOKNOTE_LOGIN_MAX_FAILURES_PER_USERNAME:5}
+    max-failures-per-client: ${COOKNOTE_LOGIN_MAX_FAILURES_PER_CLIENT:20}
+    failure-window: ${COOKNOTE_LOGIN_FAILURE_WINDOW:15m}
+    block-duration: ${COOKNOTE_LOGIN_BLOCK_DURATION:15m}
 
 springdoc:
   api-docs:
@@ -28,6 +48,16 @@ springdoc:
 
 server:
   port: ${COOKNOTE_BACKEND_PORT:8080}
+  servlet:
+    session:
+      # Idle timeout; Spring Session uses it as the maximum inactive interval (002 research R4).
+      timeout: ${COOKNOTE_SESSION_IDLE_TIMEOUT:24h}
+      cookie:
+        # 002 research R12.
+        name: COOKNOTE_SESSION
+        http-only: true
+        same-site: strict
+        secure: ${COOKNOTE_SESSION_COOKIE_SECURE:true}
   error:
     include-stacktrace: never
     include-message: never

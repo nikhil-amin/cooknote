@@ -2,7 +2,7 @@
 
 **Product:** CookNote
 **Tagline:** Your recipes, your way.
-**Document status:** Approved baseline — 2026-12-06
+**Document status:** Approved baseline — 2026-12-06; amended 2026-12-10 (OD-04, OD-05 resolved)
 **Owner:** Project owner (approval required for any change to this document)
 
 ---
@@ -543,10 +543,17 @@ To be resolved at or before the feature specification that needs them:
 | OD-01 | Real AI provider, model and cost limits | Before any live AI integration |
 | OD-02 | Repository license | Before public release |
 | OD-03 | User retry cooldown duration and maximum attempts | AI submission feature |
-| OD-04 | Session idle and absolute timeout values | Authentication feature |
-| OD-05 | Source of the common-weak-password list | Authentication feature |
+| OD-04 | ~~Session idle and absolute timeout values~~ **Resolved 2026-12-10** (see below) | Authentication feature |
+| OD-05 | ~~Source of the common-weak-password list~~ **Resolved 2026-12-10** (see below) | Authentication feature |
 | OD-06 | Scope of optional follow-up clarification (FR-AI-18) | AI submission feature |
 | OD-07 | Sort options for My Recipes | Recipe management feature |
 | OD-08 | Thumbnail sizes and output format | Photo feature |
 | OD-09 | Whether servings is a number or free text | AI submission feature |
 | OD-10 | Separate admin login screen vs. standard login with role-based redirect | Admin feature |
+
+### Resolved decisions
+
+| # | Decision | Resolved | Recorded in |
+|---|---|---|---|
+| OD-04 | Sessions end after **24 hours** of inactivity (idle timeout) or **14 days** after sign-in (absolute timeout), whichever comes first. Both values are configurable. | 2026-12-10, project owner | `specs/002-accounts-auth/spec.md` (FR-019) |
+| OD-05 | Weak passwords are checked **offline** against a bundled, openly licensed public list of about the **10,000** most common leaked passwords; the list's license must allow redistribution. An online breached-password service was rejected (local-first development, NFR-DEV-01). | 2026-12-10, project owner | `specs/002-accounts-auth/spec.md` (FR-011) |

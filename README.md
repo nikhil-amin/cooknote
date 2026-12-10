@@ -44,8 +44,8 @@ specs/        Spec Kit feature specifications, one folder per feature
 
 ## 🚧 Project Status
 
-Project foundation in place: the backend, frontend, local database, test harnesses and a
-status page run locally. No product features (accounts, recipes, AI) exist yet.
+Project foundation and accounts are in place: you can register, log in and out, change your
+username and password, and delete your account. Recipes and AI analysis do not exist yet.
 Development proceeds feature by feature using [GitHub Spec Kit](https://github.com/github/spec-kit).
 
 ## 🚀 Local Setup
@@ -76,6 +76,22 @@ Copy-Item .env.example .env     # then edit .env and set COOKNOTE_DB_PASSWORD
   `COOKNOTE_DB_PASSWORD` is required; all others have local defaults.
 - Ports (`COOKNOTE_DB_PORT`, `COOKNOTE_BACKEND_PORT`, `COOKNOTE_FRONTEND_PORT`) can be changed
   in `.env` if a default port is already in use.
+- Sessions and login protection have optional settings with safe defaults:
+
+  | Setting | Default | Meaning |
+  |---|---|---|
+  | `COOKNOTE_SESSION_IDLE_TIMEOUT` | `24h` | A session ends after this much inactivity |
+  | `COOKNOTE_SESSION_ABSOLUTE_TIMEOUT` | `14d` | A session ends this long after sign-in (must be ≥ the idle timeout) |
+  | `COOKNOTE_SESSION_COOKIE_SECURE` | `true` | Session cookie sent over HTTPS only |
+  | `COOKNOTE_LOGIN_MAX_FAILURES_PER_USERNAME` | `5` | Failed logins for one username from one client before blocking |
+  | `COOKNOTE_LOGIN_MAX_FAILURES_PER_CLIENT` | `20` | Failed logins from one client before blocking |
+  | `COOKNOTE_LOGIN_FAILURE_WINDOW` | `15m` | Window in which failures are counted |
+  | `COOKNOTE_LOGIN_BLOCK_DURATION` | `15m` | How long a block lasts |
+
+- **Safari:** Chrome, Edge and Firefox accept the secure session cookie on
+  `http://localhost`; Safari does not, so you could not stay logged in. When developing with
+  Safari, set `COOKNOTE_SESSION_COOKIE_SECURE=false` in `.env`. Never do this outside local
+  development.
 
 ### 3. Database
 
@@ -95,7 +111,8 @@ cd backend
 ```
 
 The backend listens on `http://localhost:8080`. Startup logs show the active profile, the
-database host, port and name, and the schema version (never credentials). Stop it with `Ctrl+C`.
+database host, port and name, the schema version and the session timeouts (never
+credentials). Stop it with `Ctrl+C`.
 
 - Status endpoint: `GET http://localhost:8080/api/v1/status`
 - API documentation: `http://localhost:8080/swagger-ui.html` (OpenAPI JSON at `/v3/api-docs`)
@@ -108,9 +125,16 @@ npm ci          # first time, or after dependencies change
 npm run dev
 ```
 
-Open `http://localhost:5173`. The status page should show **Backend: running** and
-**Database: connected**. The dev server forwards `/api` requests to the backend, so the page
-and the API share one origin. Stop it with `Ctrl+C`.
+Open `http://localhost:5173`. You are sent to the **Log in** screen; choose **Create account**
+to register. Usernames are 3–30 letters, digits or underscores; passwords need at least 8
+characters. There is **no password recovery**: if you forget your password, the account
+cannot be recovered. After signing in you see your username, a link to **Account settings**
+(change username or password, delete the account) and **Log out**.
+
+The system status page is at `http://localhost:5173/status` and should show
+**Backend: running** and **Database: connected**. The dev server forwards `/api` requests to
+the backend, so the page and the API share one origin, which the session cookie and CSRF
+protection rely on. Stop it with `Ctrl+C`.
 
 ## 🧪 Tests and Code Style
 
@@ -125,7 +149,7 @@ and the API share one origin. Stop it with `Ctrl+C`.
 | Frontend auto-format | `npm run format` | `frontend/` |
 | Frontend production build | `npm run build` | `frontend/` |
 | Install the e2e browser (once) | `npx playwright install chromium` | `frontend/` |
-| End-to-end smoke test | `npm run test:e2e` | `frontend/` |
+| End-to-end tests (status, account journey, keyboard, accessibility) | `npm run test:e2e` | `frontend/` |
 
 - Backend integration tests (`*IT`) run against a disposable PostgreSQL container started by
   Testcontainers. Docker Desktop must be running; your local database and `.env` are never used.
@@ -149,6 +173,8 @@ and the API share one origin. Stop it with `Ctrl+C`.
 | Status page shows **Backend unreachable** | Start the backend (step 4). |
 | Status page shows **Database: unavailable** | Start the database; the page recovers on its next refresh (every 10 s). |
 | `npm run test:e2e` fails with a browser-not-installed error | Run `npx playwright install chromium`. |
+| Logged out right after logging in (Safari) | Set `COOKNOTE_SESSION_COOKIE_SECURE=false` in `.env` for local development and restart the backend. |
+| Login answers "Too many attempts" | Login protection blocked the username or client after repeated failures. Wait for the block to end (default 15 minutes) or restart the backend, which clears the counters. |
 
 ## 📖 Documentation
 

@@ -1,0 +1,82 @@
+import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
+import { getJson, onNotAuthenticated, SESSION_PATH } from '../api/client';
+import {
+  AuthContext,
+  type AuthContextValue,
+  type AuthStatus,
+  type SignOutReason,
+} from './authContext';
+
+interface SessionBody {
+  authenticated: boolean;
+  account?: { username: string };
+}
+
+interface AuthState {
+  status: AuthStatus;
+  username: string | null;
+  reason: SignOutReason | null;
+}
+
+/**
+ * Holds the sign-in state (research R18). It asks `GET /api/v1/session` once on load, which also
+ * gives the browser its CSRF cookie, and switches to signed-out when any request reports that
+ * the session has ended.
+ */
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [state, setState] = useState<AuthState>({
+    status: 'loading',
+    username: null,
+    reason: null,
+  });
+
+  useEffect(() => {
+    let active = true;
+    void getJson<SessionBody>(SESSION_PATH).then((result) => {
+      if (!active) {
+        return;
+      }
+      const body =
+        result.kind === 'response' && result.ok ? (result.body as SessionBody | null) : null;
+      if (body?.authenticated === true && typeof body.account?.username === 'string') {
+        setState({ status: 'signed-in', username: body.account.username, reason: null });
+      } else {
+        setState((current) =>
+          current.status === 'loading'
+            ? { status: 'signed-out', username: null, reason: null }
+            : current,
+        );
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(
+    () =>
+      onNotAuthenticated(() => {
+        setState((current) =>
+          current.status === 'signed-in'
+            ? { status: 'signed-out', username: null, reason: 'ended' }
+            : current,
+        );
+      }),
+    [],
+  );
+
+  const signedIn = useCallback((username: string) => {
+    setState({ status: 'signed-in', username, reason: null });
+  }, []);
+
+  const signedOut = useCallback((reason: SignOutReason = 'logout') => {
+    setState({ status: 'signed-out', username: null, reason });
+  }, []);
+
+  const value = useMemo<AuthContextValue>(
+    () => ({ ...state, signedIn, signedOut }),
+    [state, signedIn, signedOut],
+  );
+
+  return <AuthContext value={value}>{children}</AuthContext>;
+}
