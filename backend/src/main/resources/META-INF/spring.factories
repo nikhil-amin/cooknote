@@ -1,2 +1,6 @@
+org.springframework.boot.EnvironmentPostProcessor=\
+com.nikhilamin.cooknote.shared.config.RequiredSettingsCheck
+
 org.springframework.boot.diagnostics.FailureAnalyzer=\
-com.nikhilamin.cooknote.shared.config.DatabaseUnavailableFailureAnalyzer
+com.nikhilamin.cooknote.shared.config.DatabaseUnavailableFailureAnalyzer,\
+com.nikhilamin.cooknote.shared.config.MissingRequiredSettingFailureAnalyzer

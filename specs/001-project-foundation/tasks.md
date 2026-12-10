@@ -139,14 +139,14 @@ failure naming the setting; `git status` never shows `.env` (quickstart §1, §8
 
 ### Tests for User Story 3 ⚠️
 
-- [ ] T040 [P] [US3] Unit test `BT/shared/config/RequiredSettingsCheckTest.java`: the post-processor throws `MissingRequiredSettingException` naming `COOKNOTE_DB_PASSWORD` when `cooknote.database.password` is missing or blank, and passes when set; the failure analyzer's description names the setting and `.env.example`, and never contains any configured value (FR-013)
-- [ ] T041 [P] [US3] Test `BT/shared/config/StartupDiagnosticsTest.java` using `OutputCaptureExtension`: the diagnostics output contains host, port, database name and schema version, and does not contain the configured password or username (FR-013, FR-014, NFR-SEC-08)
+- [X] T040 [P] [US3] Unit test `BT/shared/config/RequiredSettingsCheckTest.java`: the post-processor throws `MissingRequiredSettingException` naming `COOKNOTE_DB_PASSWORD` when `cooknote.database.password` is missing or blank, and passes when set; the failure analyzer's description names the setting and `.env.example`, and never contains any configured value (FR-013)
+- [X] T041 [P] [US3] Test `BT/shared/config/StartupDiagnosticsTest.java` using `OutputCaptureExtension`: the diagnostics output contains host, port, database name and schema version, and does not contain the configured password or username (FR-013, FR-014, NFR-SEC-08)
 
 ### Implementation for User Story 3
 
-- [ ] T042 [US3] Create `BJ/shared/config/RequiredSettingsCheck.java` (an `EnvironmentPostProcessor` ordered after config-data loading, so `.env` values are visible) that fails with `MissingRequiredSettingException` when `cooknote.database.password` is blank, and `BJ/shared/config/MissingRequiredSettingFailureAnalyzer.java` with description "Required setting COOKNOTE_DB_PASSWORD is not set." and action "Copy .env.example to .env and set a value."; register both in `BR/META-INF/spring.factories` (FR-013)
-- [ ] T043 [US3] Reconcile `.env.example` with [contracts/configuration.md](contracts/configuration.md) and every `${COOKNOTE_…}` placeholder in `BR/application.yaml`, `compose.yaml`, `frontend/vite.config.ts` and `frontend/playwright.config.ts`: each setting appears exactly once with a description and placeholder (FR-012)
-- [ ] T044 [US3] Manually verify quickstart §1 and §8 (copy example, `.env` ignored, missing password fails startup naming the setting, no secret in output); record the results in the PR description (FR-012, FR-013)
+- [X] T042 [US3] Create `BJ/shared/config/RequiredSettingsCheck.java` (an `EnvironmentPostProcessor` ordered after config-data loading, so `.env` values are visible) that fails with `MissingRequiredSettingException` when `cooknote.database.password` is blank, and `BJ/shared/config/MissingRequiredSettingFailureAnalyzer.java` with description "Required setting COOKNOTE_DB_PASSWORD is not set." and action "Copy .env.example to .env and set a value."; register both in `BR/META-INF/spring.factories` (FR-013)
+- [X] T043 [US3] Reconcile `.env.example` with [contracts/configuration.md](contracts/configuration.md) and every `${COOKNOTE_…}` placeholder in `BR/application.yaml`, `compose.yaml`, `frontend/vite.config.ts` and `frontend/playwright.config.ts`: each setting appears exactly once with a description and placeholder (FR-012)
+- [X] T044 [US3] Manually verify quickstart §1 and §8 (copy example, `.env` ignored, missing password fails startup naming the setting, no secret in output); record the results in the PR description (FR-012, FR-013)
 
 **Checkpoint**: Configuration is complete and safe (SC-006 secrets part).
 
