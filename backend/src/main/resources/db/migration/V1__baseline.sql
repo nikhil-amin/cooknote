@@ -1,0 +1,5 @@
+-- CookNote baseline migration.
+--
+-- Intentionally creates no database objects. It establishes the Flyway schema history so the
+-- schema version is 1. Feature 002 onward adds V2+ migrations. Applied migrations are never
+-- edited (Constitution VI).

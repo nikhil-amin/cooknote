@@ -17,9 +17,36 @@ to the owner; do not quietly work around it.
 
 ## Current state
 
-- Pre-implementation: no application code exists yet. `backend/` and `frontend/` are
-  created by feature `001-project-foundation`.
-- Build, test and run commands will be added here by that feature.
+- Project foundation (feature `001-project-foundation`) in place: Spring Boot 4.2 backend in
+  `backend/` (package `com.nikhilamin.cooknote`), React + Vite frontend in `frontend/`,
+  PostgreSQL 18 via `compose.yaml`, Flyway baseline `V1` (no tables), `GET /api/v1/status`
+  and a status page. No product capability exists yet.
+- API errors use RFC 9457 problem details under `/api/v1` (ADR-0014).
+- Settings come from the root `.env` (git-ignored); every setting is listed in `.env.example`
+  and in `specs/001-project-foundation/contracts/configuration.md`.
+
+## Commands
+
+Run from the directory shown. All commands are non-interactive.
+
+| Purpose | Command | Directory |
+|---|---|---|
+| Start database (waits until healthy) | `docker compose up -d --wait` | root |
+| Stop database (keeps data) | `docker compose stop` | root |
+| Reset database (deletes data) | `docker compose down -v` | root |
+| Run backend (port 8080) | `.\mvnw spring-boot:run` | `backend/` |
+| Backend tests (unit + Testcontainers ITs) + Spotless check | `.\mvnw verify` | `backend/` |
+| Backend format check / apply | `.\mvnw spotless:check` / `.\mvnw spotless:apply` | `backend/` |
+| Install frontend dependencies | `npm ci` | `frontend/` |
+| Run frontend dev server (port 5173, proxies `/api`) | `npm run dev` | `frontend/` |
+| Frontend build | `npm run build` | `frontend/` |
+| Frontend component tests | `npm test` | `frontend/` |
+| Frontend lint / format check / format | `npm run lint` / `npm run format:check` / `npm run format` | `frontend/` |
+| Install Playwright browser (once) | `npx playwright install chromium` | `frontend/` |
+| End-to-end smoke test (app must be running) | `npm run test:e2e` | `frontend/` |
+
+Backend integration tests need Docker Desktop running; they use a Testcontainers database
+and the `test` profile, never the local database or `.env`.
 
 ## Local environment
 
@@ -27,7 +54,7 @@ to the owner; do not quietly work around it.
   (`.specify/scripts/powershell/`).
 - Java: Oracle JDK 25 LTS in `C:\Program Files\Java\jdk-25.0.5.1`. Use the Maven Wrapper
   only; Maven is not installed globally.
-- Node.js 22 / npm 11. The pinned Node version is decided in the foundation plan.
+- Node.js 26 (LTS), pinned in `.nvmrc` and enforced by `engines` + `engine-strict`.
 - Docker Desktop on WSL2. Local PostgreSQL runs through Docker Compose; Testcontainers
   requires Docker Desktop to be running.
 - No cloud services, deployment targets or CI are in scope.

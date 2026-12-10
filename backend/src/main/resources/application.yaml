@@ -1,0 +1,41 @@
+spring:
+  application:
+    name: cooknote
+  datasource:
+    url: jdbc:postgresql://${COOKNOTE_DB_HOST:localhost}:${COOKNOTE_DB_PORT:5432}/${COOKNOTE_DB_NAME:cooknote}
+    username: ${COOKNOTE_DB_USERNAME:cooknote}
+    password: ${cooknote.database.password}
+    hikari:
+      connection-timeout: 2000
+  flyway:
+    # Default ignores "future" migrations; clearing it makes a newer database schema fail validation.
+    ignore-migration-patterns: ""
+  mvc:
+    problemdetails:
+      enabled: true
+
+# Single source for the required database password (checked at startup).
+cooknote:
+  database:
+    password: ${COOKNOTE_DB_PASSWORD:}
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+  paths-to-match: /api/**
+
+server:
+  port: ${COOKNOTE_BACKEND_PORT:8080}
+  error:
+    include-stacktrace: never
+    include-message: never
+
+---
+# Local runs read the root .env file. Tests (profile "test") never do.
+spring:
+  config:
+    activate:
+      on-profile: "!test"
+    import: optional:file:../.env[.properties]

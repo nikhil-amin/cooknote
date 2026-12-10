@@ -34,19 +34,121 @@ Rationale for each choice is recorded in [docs/adr/](docs/adr/README.md).
 CookNote is a monorepo with a React frontend and a single Java backend application.
 
 ```text
-backend/    Spring Boot application (one Maven module)      — not yet created
-frontend/   React + TypeScript + Vite application           — not yet created
-docs/       Product requirements and architecture decisions
-specs/      Spec Kit feature specifications                 — created per feature
-.specify/   Spec Kit configuration, templates and constitution
+backend/      Spring Boot application (one Maven module, Maven Wrapper)
+frontend/     React + TypeScript + Vite application (npm)
+compose.yaml  Local PostgreSQL for development
+docs/         Product requirements and architecture decisions
+specs/        Spec Kit feature specifications, one folder per feature
+.specify/     Spec Kit configuration, templates and constitution
 ```
 
 ## 🚧 Project Status
 
-Pre-implementation. Product requirements and architecture decisions are documented; no application code exists yet.
+Project foundation in place: the backend, frontend, local database, test harnesses and a
+status page run locally. No product features (accounts, recipes, AI) exist yet.
 Development proceeds feature by feature using [GitHub Spec Kit](https://github.com/github/spec-kit).
 
-Local setup instructions will be added with the project foundation feature.
+## 🚀 Local Setup
+
+Commands are shown for PowerShell on Windows; they work the same in a POSIX shell on macOS or
+Linux, with `./mvnw` instead of `.\mvnw`.
+
+### 1. Prerequisites
+
+| Tool | Version | Check |
+|---|---|---|
+| JDK | 25 (LTS) | `java -version`; `JAVA_HOME` must point to the JDK 25 install |
+| Node.js | 26 (LTS), pinned in [.nvmrc](.nvmrc) | `node -v` |
+| Docker Desktop | running (WSL2 backend on Windows) | `docker info` |
+
+Maven is **not** required: the backend uses the Maven Wrapper (`backend/mvnw`), which downloads
+the pinned Maven version on first use.
+
+### 2. Configure
+
+```powershell
+Copy-Item .env.example .env     # then edit .env and set COOKNOTE_DB_PASSWORD
+```
+
+- `.env` lives in the repository root and is read by Docker Compose, the backend and the Vite
+  dev server. It is git-ignored; never commit it.
+- [.env.example](.env.example) lists every setting with a description. Only
+  `COOKNOTE_DB_PASSWORD` is required; all others have local defaults.
+- Ports (`COOKNOTE_DB_PORT`, `COOKNOTE_BACKEND_PORT`, `COOKNOTE_FRONTEND_PORT`) can be changed
+  in `.env` if a default port is already in use.
+
+### 3. Database
+
+| Action | Command (repository root) |
+|---|---|
+| Start (waits until healthy) | `docker compose up -d --wait` |
+| Stop (data is kept) | `docker compose stop` |
+| Reset (**deletes all local data**) | `docker compose down -v` |
+
+The schema is created and migrated by Flyway automatically when the backend starts.
+
+### 4. Backend
+
+```powershell
+cd backend
+.\mvnw spring-boot:run
+```
+
+The backend listens on `http://localhost:8080`. Startup logs show the active profile, the
+database host, port and name, and the schema version (never credentials). Stop it with `Ctrl+C`.
+
+- Status endpoint: `GET http://localhost:8080/api/v1/status`
+- API documentation: `http://localhost:8080/swagger-ui.html` (OpenAPI JSON at `/v3/api-docs`)
+
+### 5. Frontend
+
+```powershell
+cd frontend
+npm ci          # first time, or after dependencies change
+npm run dev
+```
+
+Open `http://localhost:5173`. The status page should show **Backend: running** and
+**Database: connected**. The dev server forwards `/api` requests to the backend, so the page
+and the API share one origin. Stop it with `Ctrl+C`.
+
+## 🧪 Tests and Code Style
+
+| Purpose | Command | Directory |
+|---|---|---|
+| Backend unit + integration tests + style check | `.\mvnw verify` | `backend/` |
+| Backend style check only | `.\mvnw spotless:check` | `backend/` |
+| Backend auto-format | `.\mvnw spotless:apply` | `backend/` |
+| Frontend component tests | `npm test` | `frontend/` |
+| Frontend lint | `npm run lint` | `frontend/` |
+| Frontend format check | `npm run format:check` | `frontend/` |
+| Frontend auto-format | `npm run format` | `frontend/` |
+| Frontend production build | `npm run build` | `frontend/` |
+| Install the e2e browser (once) | `npx playwright install chromium` | `frontend/` |
+| End-to-end smoke test | `npm run test:e2e` | `frontend/` |
+
+- Backend integration tests (`*IT`) run against a disposable PostgreSQL container started by
+  Testcontainers. Docker Desktop must be running; your local database and `.env` are never used.
+- The end-to-end test does not start anything itself: start the database, backend and frontend
+  first (steps 3–5). Set `COOKNOTE_E2E_BASE_URL` to test a different address.
+- All commands are non-interactive and exit non-zero on failure.
+
+## 🩺 Troubleshooting
+
+| Symptom | Cause and fix |
+|---|---|
+| Backend fails: `Required setting COOKNOTE_DB_PASSWORD is not set.` | Copy `.env.example` to `.env` and set a value. |
+| Backend fails: `Cannot reach PostgreSQL at localhost:5432.` | The database is not running. Run `docker compose up -d --wait`. |
+| `docker compose` fails: `Set COOKNOTE_DB_PASSWORD in .env` | Same as above: create `.env` with a password. |
+| `docker compose` or `.\mvnw verify` fails with a Docker connection error / "Could not find a valid Docker environment" | Start Docker Desktop and wait until it is running. |
+| Port already in use (backend `Port 8080 was already in use`, Vite `Port 5173 is already in use`, or Compose `port is already allocated`) | Stop the other process, or change `COOKNOTE_BACKEND_PORT`, `COOKNOTE_FRONTEND_PORT` or `COOKNOTE_DB_PORT` in `.env`. |
+| Backend fails with a Flyway validation error, or reports a migration newer than the code | The local schema does not match the code (e.g. after switching branches). Reset with `docker compose down -v` if the local data is disposable. |
+| Backend fails after changing the database password | PostgreSQL keeps the password it was first created with. Reset with `docker compose down -v`. |
+| `npm ci` fails with `Unsupported engine` | Install Node.js 26 (see [.nvmrc](.nvmrc)). |
+| `.\mvnw` fails with an enforcer error naming Java 25 | Install JDK 25 and point `JAVA_HOME` to it. |
+| Status page shows **Backend unreachable** | Start the backend (step 4). |
+| Status page shows **Database: unavailable** | Start the database; the page recovers on its next refresh (every 10 s). |
+| `npm run test:e2e` fails with a browser-not-installed error | Run `npx playwright install chromium`. |
 
 ## 📖 Documentation
 
