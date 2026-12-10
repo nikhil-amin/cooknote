@@ -27,6 +27,22 @@
   outline-offset: 2px;
 }
 
+.page--wide {
+  max-width: 48rem;
+}
+
+.stack {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.button-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
 .card {
   background: var(--color-surface);
   border-radius: var(--radius-md);
@@ -153,9 +169,9 @@
   gap: var(--space-3);
 }
 
-/* Links used as controls keep a 44 px target (FR-032). */
+/* Links used as controls keep a 44 px target (FR-032). Button links keep their button colours. */
 .nav-link,
-.form__actions a {
+.form__actions a:not(.button) {
   display: inline-flex;
   align-items: center;
   min-height: 2.75rem;

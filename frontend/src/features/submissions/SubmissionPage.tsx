@@ -194,6 +194,18 @@ function StatusView({
       )}
       {status === 'SAVED' && (
         <ul className="link-list">
+          {submission.recipeId !== null && (
+            <li>
+              <Link className="nav-link" to={`/recipes/${submission.recipeId}`}>
+                View recipe
+              </Link>
+            </li>
+          )}
+          <li>
+            <Link className="nav-link" to="/">
+              My Recipes
+            </Link>
+          </li>
           <li>
             <Link className="nav-link" to="/recipes/new">
               Add another recipe

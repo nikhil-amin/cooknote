@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import org.jspecify.annotations.Nullable;
+import tools.jackson.databind.JsonNode;
 
 /**
  * The size and value rules of a recipe (spec FR-022, data-model.md recipe.*, recipe_ingredient.*,
@@ -125,6 +126,22 @@ public final class RecipeContentRules {
                 content.prepMinutes(),
                 content.cookMinutes(),
                 emptyToNull(content.servings()));
+    }
+
+    /**
+     * Reads a minutes member of a request body. A value that is not a whole number is added to
+     * {@code errors} as a field problem.
+     */
+    public static @Nullable Integer parseMinutes(String field, @Nullable JsonNode value, List<FieldError> errors) {
+        if (value == null || value.isNull() || value.isMissingNode()) {
+            return null;
+        }
+        if (!value.isIntegralNumber()) {
+            errors.add(new FieldError(field, INVALID, "Enter a whole number of minutes."));
+            return null;
+        }
+        // Too large for int is out of range; validate() reports it.
+        return value.canConvertToInt() ? value.intValue() : Integer.MAX_VALUE;
     }
 
     /** Length in Unicode code points (research R12). */

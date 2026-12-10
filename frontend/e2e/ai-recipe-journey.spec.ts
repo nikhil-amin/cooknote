@@ -1,12 +1,18 @@
 import { expect, test } from '@playwright/test';
-import { FR_AI_01_EXAMPLE, registerViaUi, uniqueUsername, waitForStatusText } from './helpers';
+import {
+  FR_AI_01_EXAMPLE,
+  navLink,
+  registerViaUi,
+  uniqueUsername,
+  waitForStatusText,
+} from './helpers';
 
 // Journey §7.1 (spec US1): describe a recipe, review the draft and save it (SC-001, SC-002).
 test('describe a recipe, review the draft and save it', async ({ page }) => {
   const start = Date.now();
   await registerViaUi(page, uniqueUsername('Cook'));
 
-  await page.getByRole('link', { name: 'Add Recipe' }).click();
+  await navLink(page, 'Add Recipe').click();
   await expect(page.getByRole('heading', { level: 1, name: 'Add a recipe' })).toBeVisible();
   await page.getByLabel('Recipe description').fill(FR_AI_01_EXAMPLE);
   const analyseClicked = Date.now();
@@ -39,6 +45,12 @@ test('describe a recipe, review the draft and save it', async ({ page }) => {
 
   await expect(page).toHaveURL(submissionUrl);
   await waitForStatusText(page, 'Recipe saved. Only you can see it.');
+
+  // The confirmation links to the saved recipe, which My Recipes lists.
+  await page.getByRole('link', { name: 'View recipe' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Paneer tomato curry' })).toBeVisible();
+  await page.getByRole('link', { name: 'Back to My Recipes' }).click();
+  await expect(page.getByRole('link', { name: 'Paneer tomato curry' })).toBeVisible();
 
   // A saved submission is no longer pending.
   await page.getByRole('link', { name: 'Pending AI submissions' }).click();

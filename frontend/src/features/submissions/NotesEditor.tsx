@@ -1,6 +1,6 @@
 import { TextAreaField } from '../../components/forms/TextAreaField';
-import { newRowKey, useRowFocus } from './rowList';
-import type { TextRow } from './StepListEditor';
+import { newRowKey, useRowFocus } from '../../components/recipe-editor/rowList';
+import type { TextRow } from '../../components/recipe-editor/StepListEditor';
 
 export const NOTES_HINT = 'Notes help you review. They are not saved with the recipe.';
 

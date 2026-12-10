@@ -83,17 +83,35 @@ public class Recipe {
         recipe.id = UUID.randomUUID();
         recipe.ownerId = ownerId;
         recipe.sourceSubmissionId = sourceSubmissionId;
-        recipe.name = content.name();
-        recipe.classification = content.classification();
-        recipe.prepMinutes = content.prepMinutes();
-        recipe.cookMinutes = content.cookMinutes();
-        recipe.servings = content.servings();
-        content.ingredients()
-                .forEach(i -> recipe.ingredients.add(new RecipeIngredient(i.name(), i.quantity(), i.unit())));
-        recipe.steps.addAll(content.steps());
         recipe.createdAt = now;
-        recipe.updatedAt = now;
+        recipe.update(content, now);
         return recipe;
+    }
+
+    /**
+     * Replaces every editable value with validated and normalised content (FR-009). The ID, owner,
+     * source and creation time never change.
+     */
+    void update(RecipeContent content, Instant now) {
+        name = content.name();
+        classification = content.classification();
+        prepMinutes = content.prepMinutes();
+        cookMinutes = content.cookMinutes();
+        servings = content.servings();
+        ingredients.clear();
+        content.ingredients().forEach(i -> ingredients.add(new RecipeIngredient(i.name(), i.quantity(), i.unit())));
+        steps.clear();
+        steps.addAll(content.steps());
+        updatedAt = now;
+    }
+
+    /** Derived, never stored (BR-09): the sum when both times are set, otherwise {@code null}. */
+    public @Nullable Integer totalMinutes() {
+        return totalMinutes(prepMinutes, cookMinutes);
+    }
+
+    static @Nullable Integer totalMinutes(@Nullable Integer prep, @Nullable Integer cook) {
+        return prep == null || cook == null ? null : prep + cook;
     }
 
     public UUID getId() {

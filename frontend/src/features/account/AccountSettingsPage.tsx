@@ -1,5 +1,5 @@
 import { type SyntheticEvent, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { useAuth } from '../../auth/useAuth';
 import { FormErrorSummary } from '../../components/forms/FormErrorSummary';
 import { SubmitButton } from '../../components/forms/SubmitButton';
@@ -10,6 +10,7 @@ import {
   changeUsername,
   checkUsername,
   type FormFailure,
+  logout,
   type UsernameAvailability,
 } from './accountApi';
 
@@ -25,9 +26,12 @@ function availabilityText({ username, available, reason }: UsernameAvailability)
   return `${username} is not available.`;
 }
 
-/** Account settings (FR-008, FR-024; contracts/ui-screens.md): username change and links. */
+/** Account settings (FR-008, FR-024; contracts/ui-screens.md): username change, links, log out. */
 export function AccountSettingsPage() {
-  const { username, signedIn } = useAuth();
+  const { username, signedIn, signedOut } = useAuth();
+  const navigate = useNavigate();
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [logoutMessage, setLogoutMessage] = useState<string | null>(null);
   const [newUsername, setNewUsername] = useState('');
   const [availability, setAvailability] = useState('');
   const [checking, setChecking] = useState(false);
@@ -35,6 +39,19 @@ export function AccountSettingsPage() {
   const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
   const [changedTo, setChangedTo] = useState<string | null>(null);
+
+  async function logOut() {
+    setLoggingOut(true);
+    setLogoutMessage(null);
+    const outcome = await logout();
+    if (outcome.ok) {
+      signedOut('logout');
+      void navigate('/login', { replace: true });
+      return;
+    }
+    setLoggingOut(false);
+    setLogoutMessage(outcome.failure.message ?? null);
+  }
 
   async function check() {
     setChecking(true);
@@ -127,9 +144,25 @@ export function AccountSettingsPage() {
 
       <p>
         <Link className="nav-link" to="/">
-          Back to start
+          Back to My Recipes
         </Link>
       </p>
+
+      {logoutMessage !== null && (
+        <p className="form-summary" role="status">
+          {logoutMessage}
+        </p>
+      )}
+      <div className="form__actions">
+        <button
+          type="button"
+          className="button button--secondary"
+          disabled={loggingOut}
+          onClick={() => void logOut()}
+        >
+          {loggingOut ? 'Logging out…' : 'Log out'}
+        </button>
+      </div>
     </PageShell>
   );
 }

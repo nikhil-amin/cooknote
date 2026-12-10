@@ -28,7 +28,8 @@ public class SubmissionEventLog {
         STALE_RESULT_DISCARDED,
         RETRY_REQUESTED,
         RETRY_REFUSED,
-        RECIPE_SAVED
+        RECIPE_SAVED,
+        SOURCE_SUBMISSION_DELETED
     }
 
     public void record(

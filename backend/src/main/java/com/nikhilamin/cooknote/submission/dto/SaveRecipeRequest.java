@@ -39,21 +39,9 @@ public record SaveRecipeRequest(
                                         : new RecipeContent.Ingredient(i.name(), i.quantity(), i.unit()))
                                 .toList(),
                 steps,
-                minutes("prepMinutes", prepMinutes, errors),
-                minutes("cookMinutes", cookMinutes, errors),
+                RecipeContentRules.parseMinutes("prepMinutes", prepMinutes, errors),
+                RecipeContentRules.parseMinutes("cookMinutes", cookMinutes, errors),
                 servings);
-    }
-
-    private static @Nullable Integer minutes(String field, @Nullable JsonNode value, List<FieldError> errors) {
-        if (value == null || value.isNull() || value.isMissingNode()) {
-            return null;
-        }
-        if (!value.isIntegralNumber()) {
-            errors.add(new FieldError(field, RecipeContentRules.INVALID, "Enter a whole number of minutes."));
-            return null;
-        }
-        // Too large for int is out of range; the rules report it.
-        return value.canConvertToInt() ? value.intValue() : Integer.MAX_VALUE;
     }
 
     @Override

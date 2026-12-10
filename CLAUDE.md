@@ -40,8 +40,17 @@ to the owner; do not quietly work around it.
   Analysis runs in the background (poller + `analysisExecutor`, ADR-0007); the frontend polls.
   Frontend routes `/recipes/new`, `/submissions`, `/submissions/:id`, `/submissions/:id/review`
   (`frontend/src/features/submissions`). `COOKNOTE_FAKE_ANALYZER_FAILURE_SIMULATION=true` makes
-  `#fake:<mode>[-once]` lines in recipe text simulate analyzer failures. No recipe viewing or
-  management screens exist yet.
+  `#fake:<mode>[-once]` lines in recipe text simulate analyzer failures.
+- Recipe management (feature `004-recipe-management`), in the `recipe` package. Endpoints
+  `GET /api/v1/recipes` (`q`, `classification`, `sort`, `page`, `size`) and `GET`/`PUT`/`DELETE`
+  `/api/v1/recipes/{id}` — see `specs/004-recipe-management/contracts/recipes-api.md`. Edits send
+  the recipe `version`; a stale one is answered 409. Deleting a recipe also deletes its source
+  submission and attempts in the same transaction (ADR-0011 note): `recipe` publishes
+  `RecipeDeleted`, which `submission` handles. Migration `V6` (list indexes). My Recipes is the
+  home screen (`/`), with `/recipes/:id` and `/recipes/:id/edit`
+  (`frontend/src/features/recipes`). All signed-in routes share `SignedInLayout` (skip link and
+  main navigation); Log out is on `/account`. The recipe editor shared by draft review and edit
+  is in `frontend/src/components/recipe-editor`.
 - API errors use RFC 9457 problem details under `/api/v1` (ADR-0014).
 - Settings come from the root `.env` (git-ignored); every setting is listed in `.env.example`
   and in `specs/001-project-foundation/contracts/configuration.md`.

@@ -1,5 +1,13 @@
 import { expect, test } from '@playwright/test';
-import { loginViaUi, NEW_PASSWORD, PASSWORD, registerViaUi, uniqueUsername } from './helpers';
+import {
+  loginViaUi,
+  myRecipesHeading,
+  navLink,
+  NEW_PASSWORD,
+  PASSWORD,
+  registerViaUi,
+  uniqueUsername,
+} from './helpers';
 
 // Spec US1–US5 end to end (SC-001, SC-002, FR-016, FR-020).
 test('account journey: register, log out, log in, rename, change password, delete', async ({
@@ -9,7 +17,7 @@ test('account journey: register, log out, log in, rename, change password, delet
   const username = uniqueUsername('Journey');
   const renamed = uniqueUsername('Renamed');
 
-  // Register → landing (SC-001: under 60 s).
+  // Register → My Recipes (SC-001: under 60 s).
   const registerStart = Date.now();
   await registerViaUi(page, username);
   expect(Date.now() - registerStart).toBeLessThan(60_000);
@@ -17,15 +25,14 @@ test('account journey: register, log out, log in, rename, change password, delet
 
   // Log out; Back must not show protected content (US2 scenario 3). Visit a protected page
   // first so it is in the history behind the logout.
-  await page.getByRole('link', { name: 'Account settings' }).click();
+  await navLink(page, 'Account').click();
   await expect(page.getByRole('heading', { level: 1, name: 'Account settings' })).toBeVisible();
-  await page.getByRole('link', { name: 'Back to start' }).click();
   await page.getByRole('button', { name: 'Log out' }).click();
   await expect(page).toHaveURL(/\/login/);
   await page.goBack();
   await expect(page).toHaveURL(/\/login/);
   await expect(page.getByRole('heading', { level: 1, name: 'Log in' })).toBeVisible();
-  await expect(page.getByText('Signed in as')).toHaveCount(0);
+  await expect(myRecipesHeading(page)).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Account settings' })).toHaveCount(0);
 
   // Log in (SC-002: under 15 s); nothing is kept in web storage.
@@ -39,7 +46,7 @@ test('account journey: register, log out, log in, rename, change password, delet
   expect(storage).toEqual({ local: 0, session: 0 });
 
   // Rename.
-  await page.getByRole('link', { name: 'Account settings' }).click();
+  await navLink(page, 'Account').click();
   await page.getByLabel('New username').fill(renamed);
   await page.getByRole('button', { name: 'Check availability' }).click();
   await expect(page.getByText(`${renamed} is available.`)).toBeVisible();
@@ -50,7 +57,7 @@ test('account journey: register, log out, log in, rename, change password, delet
   const otherContext = await browser.newContext();
   const otherPage = await otherContext.newPage();
   await loginViaUi(otherPage, renamed);
-  await otherPage.getByRole('link', { name: 'Account settings' }).click();
+  await navLink(otherPage, 'Account').click();
 
   // Change password: this device continues, the other is signed out (FR-020).
   await page.getByRole('link', { name: 'Change password' }).click();

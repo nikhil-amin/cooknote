@@ -8,23 +8,33 @@ export function uniqueUsername(prefix: string): string {
   return `${prefix}_${Math.random().toString(36).slice(2, 12)}`;
 }
 
-/** Registers through the Registration screen and waits for the landing page. */
+/** The home screen's heading: shown once a user is signed in. */
+export function myRecipesHeading(page: Page) {
+  return page.getByRole('heading', { level: 1, name: 'My Recipes' });
+}
+
+/** A link in the signed-in navigation (screens may repeat it in their content). */
+export function navLink(page: Page, name: 'My Recipes' | 'Add Recipe' | 'Account') {
+  return page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name });
+}
+
+/** Registers through the Registration screen and waits for My Recipes. */
 export async function registerViaUi(page: Page, username: string, password = PASSWORD) {
   await page.goto('/register');
   await page.getByLabel('Username').fill(username);
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByLabel('Confirm password').fill(password);
   await page.getByRole('button', { name: 'Create account' }).click();
-  await expect(page.getByText(`Signed in as ${username}`)).toBeVisible();
+  await expect(myRecipesHeading(page)).toBeVisible();
 }
 
-/** Logs in through the Login screen and waits for the landing page. */
+/** Logs in through the Login screen and waits for My Recipes. */
 export async function loginViaUi(page: Page, username: string, password = PASSWORD) {
   await page.goto('/login');
   await page.getByLabel('Username').fill(username);
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Log in' }).click();
-  await expect(page.getByText(`Signed in as ${username}`)).toBeVisible();
+  await expect(myRecipesHeading(page)).toBeVisible();
 }
 
 /**
@@ -63,6 +73,21 @@ export async function addRecipeViaUi(page: Page, text: string) {
   await page.getByLabel('Recipe description').fill(text);
   await page.getByRole('button', { name: 'Analyse Recipe' }).click();
   await expect(page).toHaveURL(/\/submissions\/[0-9a-f-]{36}$/);
+}
+
+/**
+ * Adds a recipe through AI, reviews the draft with the given name and classification, and saves
+ * it. Returns the submission's URL.
+ */
+export async function saveRecipeViaUi(page: Page, name: string, classification: 'Veg' | 'Non-veg') {
+  await addRecipeViaUi(page, FR_AI_01_EXAMPLE);
+  const submissionUrl = page.url();
+  await page.getByRole('link', { name: 'Review draft' }).click({ timeout: 10_000 });
+  await page.getByLabel('Recipe name').fill(name);
+  await page.getByRole('radio', { name: classification, exact: true }).check();
+  await page.getByRole('button', { name: 'Save Recipe' }).click();
+  await waitForStatusText(page, 'Recipe saved. Only you can see it.');
+  return submissionUrl;
 }
 
 /** Waits until the submission screen's live status line shows `text`. */
