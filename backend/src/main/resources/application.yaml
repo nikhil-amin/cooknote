@@ -38,6 +38,16 @@ cooknote:
     max-failures-per-client: ${COOKNOTE_LOGIN_MAX_FAILURES_PER_CLIENT:20}
     failure-window: ${COOKNOTE_LOGIN_FAILURE_WINDOW:15m}
     block-duration: ${COOKNOTE_LOGIN_BLOCK_DURATION:15m}
+  analysis:
+    # Feature 003 (contracts/configuration.md, research R3, R8, R9, R11).
+    retry-cooldown: ${COOKNOTE_SUBMISSION_RETRY_COOLDOWN:60s}
+    max-retries: ${COOKNOTE_SUBMISSION_MAX_RETRIES:5}
+    timeout: ${COOKNOTE_ANALYSIS_TIMEOUT:30s}
+    lease: ${COOKNOTE_ANALYSIS_LEASE:2m}
+    max-recoveries: ${COOKNOTE_ANALYSIS_MAX_RECOVERIES:3}
+    fake-failure-simulation: ${COOKNOTE_FAKE_ANALYZER_FAILURE_SIMULATION:false}
+    # Test-only switch: integration tests drive the worker step by step (research R3). Not in .env.
+    poller-enabled: true
 
 springdoc:
   api-docs:

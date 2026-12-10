@@ -1,6 +1,7 @@
 package com.nikhilamin.cooknote.shared.config;
 
 import com.nikhilamin.cooknote.shared.security.SessionProperties;
+import com.nikhilamin.cooknote.submission.SubmissionProperties;
 import java.time.Duration;
 import org.flywaydb.core.Flyway;
 import org.flywaydb.core.api.MigrationInfo;
@@ -15,7 +16,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * Logs where the application is running against once it is ready: active profiles, database
- * host, port and name, the current schema version and the session timeouts (FR-019). Never logs
+ * host, port and name, the current schema version, the session timeouts (FR-019) and the
+ * analysis settings (003 contracts/configuration.md). Never logs
  * usernames or passwords (FR-014).
  */
 @Component
@@ -27,16 +29,19 @@ public class StartupDiagnostics {
     private final ObjectProvider<JdbcConnectionDetails> connectionDetails;
     private final ObjectProvider<Flyway> flyway;
     private final SessionProperties sessionProperties;
+    private final SubmissionProperties submissionProperties;
 
     public StartupDiagnostics(
             Environment environment,
             ObjectProvider<JdbcConnectionDetails> connectionDetails,
             ObjectProvider<Flyway> flyway,
-            SessionProperties sessionProperties) {
+            SessionProperties sessionProperties,
+            SubmissionProperties submissionProperties) {
         this.environment = environment;
         this.connectionDetails = connectionDetails;
         this.flyway = flyway;
         this.sessionProperties = sessionProperties;
+        this.submissionProperties = submissionProperties;
     }
 
     @EventListener(ApplicationReadyEvent.class)
@@ -54,6 +59,12 @@ public class StartupDiagnostics {
                 "Session timeouts: idle {}, absolute {}",
                 format(sessionProperties.idleTimeout()),
                 format(sessionProperties.absoluteTimeout()));
+        log.info(
+                "Analysis: fake analyzer, failure simulation {}, timeout {}s, retry cooldown {}s, max retries {}",
+                submissionProperties.fakeFailureSimulation() ? "on" : "off",
+                submissionProperties.timeout().toSeconds(),
+                submissionProperties.retryCooldown().toSeconds(),
+                submissionProperties.maxRetries());
     }
 
     private String schemaVersion() {

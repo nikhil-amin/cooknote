@@ -17,6 +17,18 @@ describe('LandingPage', () => {
     mockedDelete.mockReset();
   });
 
+  it('offers Add Recipe as the primary action and links to pending AI submissions', () => {
+    renderRoute(<LandingPage />, { path: '/' });
+
+    const add = screen.getByRole('link', { name: 'Add Recipe' });
+    expect(add).toHaveAttribute('href', '/recipes/new');
+    expect(add).toHaveClass('button--primary');
+    expect(screen.getByRole('link', { name: 'Pending AI submissions' })).toHaveAttribute(
+      'href',
+      '/submissions',
+    );
+  });
+
   it('greets the signed-in user and links to account settings', () => {
     renderRoute(<LandingPage />, { path: '/' });
 

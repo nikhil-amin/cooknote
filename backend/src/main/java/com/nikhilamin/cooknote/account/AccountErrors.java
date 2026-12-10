@@ -15,22 +15,11 @@ public final class AccountErrors {
 
     private AccountErrors() {}
 
-    /** 400 VALIDATION_FAILED with every field problem listed. */
-    public static final class ValidationFailedException extends ApiProblemException {
-        private final List<FieldError> errors;
-
+    /** 400 VALIDATION_FAILED with every field problem listed (the shared exception, kept here by name). */
+    public static final class ValidationFailedException
+            extends com.nikhilamin.cooknote.shared.web.ValidationFailedException {
         public ValidationFailedException(List<FieldError> errors) {
-            super(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "Some fields need attention.");
-            this.errors = List.copyOf(errors);
-        }
-
-        public List<FieldError> errors() {
-            return errors;
-        }
-
-        @Override
-        public Map<String, Object> properties() {
-            return Map.of("errors", errors);
+            super(errors);
         }
     }
 

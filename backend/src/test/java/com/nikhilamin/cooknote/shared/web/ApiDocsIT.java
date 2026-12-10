@@ -24,18 +24,22 @@ class ApiDocsIT {
     private int port;
 
     @Test
-    void openApiDocumentListsTheNineAccountEndpoints() throws Exception {
+    void openApiDocumentListsTheAccountAndSubmissionEndpoints() throws Exception {
         JsonNode paths =
                 JsonMapper.builder().build().readTree(fetchDocs().body()).path("paths");
 
-        Map<String, List<String>> expected = Map.of(
-                "/api/v1/session", List.of("get", "post", "delete"),
-                "/api/v1/accounts", List.of("post"),
-                "/api/v1/account", List.of("get"),
-                "/api/v1/account/username-availability", List.of("get"),
-                "/api/v1/account/username", List.of("put"),
-                "/api/v1/account/password", List.of("put"),
-                "/api/v1/account/deletion", List.of("post"));
+        Map<String, List<String>> expected = Map.ofEntries(
+                Map.entry("/api/v1/session", List.of("get", "post", "delete")),
+                Map.entry("/api/v1/accounts", List.of("post")),
+                Map.entry("/api/v1/account", List.of("get")),
+                Map.entry("/api/v1/account/username-availability", List.of("get")),
+                Map.entry("/api/v1/account/username", List.of("put")),
+                Map.entry("/api/v1/account/password", List.of("put")),
+                Map.entry("/api/v1/account/deletion", List.of("post")),
+                Map.entry("/api/v1/submissions", List.of("post", "get")),
+                Map.entry("/api/v1/submissions/{id}", List.of("get")),
+                Map.entry("/api/v1/submissions/{id}/retry", List.of("post")),
+                Map.entry("/api/v1/submissions/{id}/recipe", List.of("post")));
         int count = 0;
         for (Map.Entry<String, List<String>> entry : expected.entrySet()) {
             for (String method : entry.getValue()) {
@@ -49,7 +53,7 @@ class ApiDocsIT {
                 count++;
             }
         }
-        assertThat(count).isEqualTo(9);
+        assertThat(count).isEqualTo(14);
     }
 
     private HttpResponse<String> fetchDocs() throws Exception {

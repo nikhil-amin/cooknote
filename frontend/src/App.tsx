@@ -9,6 +9,10 @@ import { LoginPage } from './features/auth/LoginPage';
 import { RegistrationPage } from './features/auth/RegistrationPage';
 import { NotFoundPage } from './features/common/NotFoundPage';
 import { StatusPage } from './features/status/StatusPage';
+import { AddRecipePage } from './features/submissions/AddRecipePage';
+import { ReviewPage } from './features/submissions/ReviewPage';
+import { SubmissionPage } from './features/submissions/SubmissionPage';
+import { SubmissionsPage } from './features/submissions/SubmissionsPage';
 
 /** Routes from contracts/ui-screens.md. */
 export function App() {
@@ -59,6 +63,38 @@ export function App() {
         element={
           <RequireAuth>
             <DeleteAccountPage />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/recipes/new"
+        element={
+          <RequireAuth>
+            <AddRecipePage />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/submissions"
+        element={
+          <RequireAuth>
+            <SubmissionsPage />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/submissions/:id"
+        element={
+          <RequireAuth>
+            <SubmissionPage />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/submissions/:id/review"
+        element={
+          <RequireAuth>
+            <ReviewPage />
           </RequireAuth>
         }
       />

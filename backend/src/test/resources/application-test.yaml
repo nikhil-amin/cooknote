@@ -3,6 +3,10 @@
 cooknote:
   database:
     password: test-only-not-a-secret
+  analysis:
+    # Tests drive analysis through AnalysisWorker.runOnce() (003 research R3).
+    poller-enabled: false
+    fake-failure-simulation: true
 
 # Integration tests use plain-HTTP clients, which would never send a Secure cookie.
 server:
@@ -10,3 +14,10 @@ server:
     session:
       cookie:
         secure: false
+
+# Every cached test context keeps its own pool; keep each one small and let idle connections go.
+spring:
+  datasource:
+    hikari:
+      maximum-pool-size: 6
+      minimum-idle: 1

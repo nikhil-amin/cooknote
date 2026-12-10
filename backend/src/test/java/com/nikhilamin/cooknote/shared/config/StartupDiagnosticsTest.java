@@ -6,6 +6,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import com.nikhilamin.cooknote.shared.security.SessionProperties;
+import com.nikhilamin.cooknote.submission.SubmissionProperties;
 import java.time.Duration;
 import org.flywaydb.core.Flyway;
 import org.flywaydb.core.api.MigrationVersion;
@@ -38,7 +39,8 @@ class StartupDiagnosticsTest {
                         environment,
                         beans.getBeanProvider(JdbcConnectionDetails.class),
                         beans.getBeanProvider(Flyway.class),
-                        new SessionProperties(Duration.ofHours(24), Duration.ofDays(14)))
+                        new SessionProperties(Duration.ofHours(24), Duration.ofDays(14)),
+                        analysis(true))
                 .logDiagnostics();
 
         assertThat(output.getOut())
@@ -48,8 +50,31 @@ class StartupDiagnosticsTest {
                 .contains("name=cooknote_dev")
                 .contains("Schema version: 1")
                 .contains("Session timeouts: idle 24h, absolute 14d")
+                .contains(
+                        "Analysis: fake analyzer, failure simulation on, timeout 30s, retry cooldown 60s, max retries 5")
                 .doesNotContain(USERNAME)
                 .doesNotContain(PASSWORD);
+    }
+
+    @Test
+    void analysisLineShowsWhenFailureSimulationIsOff(CapturedOutput output) {
+        StaticListableBeanFactory beans = new StaticListableBeanFactory();
+        new StartupDiagnostics(
+                        new MockEnvironment(),
+                        beans.getBeanProvider(JdbcConnectionDetails.class),
+                        beans.getBeanProvider(Flyway.class),
+                        new SessionProperties(Duration.ofHours(24), Duration.ofDays(14)),
+                        analysis(false))
+                .logDiagnostics();
+
+        assertThat(output.getOut())
+                .contains(
+                        "Analysis: fake analyzer, failure simulation off, timeout 30s, retry cooldown 60s, max retries 5");
+    }
+
+    private static SubmissionProperties analysis(boolean failureSimulation) {
+        return new SubmissionProperties(
+                Duration.ofSeconds(60), 5, Duration.ofSeconds(30), Duration.ofMinutes(2), 3, failureSimulation, true);
     }
 
     @Test

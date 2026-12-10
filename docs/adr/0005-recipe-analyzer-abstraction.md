@@ -14,6 +14,11 @@ budget has been approved, and paid API calls are not permitted.
 - Business logic depends only on a `RecipeAnalyzer` contract: input is the original
   submission text; output is either a raw structured result or a classified failure
   (invalid output, timeout, rate limited, provider error, empty, partial).
+  *Note (2026-12-10):* approved by the project owner in the AI recipe creation feature plan.
+  The analyzer request also carries the attempt number, so the deterministic fake can fail on
+  a first attempt and succeed on a retry (needed for critical user journey §7.7). Real
+  providers ignore it. See `specs/003-ai-recipe-creation/research.md` (R5, R11) and
+  `contracts/analyzer-contract.md`. The decision in this ADR is otherwise unchanged.
 - The MVP ships a deterministic `FakeRecipeAnalyzer` implementing the same contract:
   - The same input always yields the same output.
   - It can be driven to produce each failure category (for tests and for manual

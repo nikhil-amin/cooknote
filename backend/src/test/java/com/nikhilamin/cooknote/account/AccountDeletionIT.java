@@ -6,6 +6,10 @@ import static org.mockito.Mockito.doAnswer;
 
 import com.nikhilamin.cooknote.PostgresTestcontainer;
 import com.nikhilamin.cooknote.account.ApiClient.Response;
+import com.nikhilamin.cooknote.submission.AnalysisWorker;
+import com.nikhilamin.cooknote.submission.SubmissionRepository.Claimed;
+import com.nikhilamin.cooknote.submission.SubmissionTestSupport;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -29,6 +33,9 @@ class AccountDeletionIT {
 
     @Autowired
     private JdbcTemplate jdbc;
+
+    @Autowired
+    private AnalysisWorker worker;
 
     @MockitoSpyBean
     private AccountSessions accountSessions;
@@ -72,6 +79,71 @@ class AccountDeletionIT {
         try (ApiClient client = new ApiClient(port)) {
             assertThat(client.register(username, PASSWORD).status()).isEqualTo(201);
         }
+    }
+
+    /** SC-009, FR-029: submissions, attempts and recipes go with the account, in the same transaction. */
+    @Test
+    void deletionRemovesEverySubmissionAttemptAndRecipe() {
+        worker.runOnce();
+        try (ApiClient client = signedIn();
+                ApiClient other = SubmissionTestSupport.newUser(port, "Bystander")) {
+            UUID id = idOf(username);
+            UUID saved = SubmissionTestSupport.submit(client, SubmissionTestSupport.RECIPE);
+            UUID ready = SubmissionTestSupport.submit(client, SubmissionTestSupport.RECIPE);
+            UUID failed = SubmissionTestSupport.submit(client, SubmissionTestSupport.RECIPE + "\n#fake:provider-error");
+            UUID othersSubmission = SubmissionTestSupport.submit(other, SubmissionTestSupport.RECIPE);
+            worker.runOnce();
+            assertThat(client.post("/api/v1/submissions/" + saved + "/recipe", SubmissionTestSupport.saveBody("Kept"))
+                            .status())
+                    .isEqualTo(201);
+            UUID othersRecipe = UUID.fromString(other.post(
+                            "/api/v1/submissions/" + othersSubmission + "/recipe",
+                            SubmissionTestSupport.saveBody("Theirs"))
+                    .json()
+                    .path("recipeId")
+                    .asString());
+            UUID pending = SubmissionTestSupport.submit(client, SubmissionTestSupport.RECIPE);
+            UUID inFlight = SubmissionTestSupport.submit(client, SubmissionTestSupport.RECIPE);
+            List<Claimed> claimed = worker.claim(10);
+            assertThat(claimed).extracting(Claimed::id).contains(pending, inFlight);
+            assertThat(ownedRows(id)).allSatisfy(count -> assertThat(count).isPositive());
+
+            assertThat(delete(client, PASSWORD).status()).isEqualTo(204);
+
+            assertThat(ownedRows(id)).containsOnly(0);
+            assertThat(SubmissionTestSupport.status(jdbc, othersSubmission)).isEqualTo("SAVED");
+            assertThat(jdbc.queryForObject(
+                            "SELECT count(*) FROM recipe_step WHERE recipe_id = ?", Integer.class, othersRecipe))
+                    .isPositive();
+            assertThat(List.of(ready, failed))
+                    .allSatisfy(gone -> assertThat(jdbc.queryForObject(
+                                    "SELECT count(*) FROM submission WHERE id = ?", Integer.class, gone))
+                            .isZero());
+
+            // The in-flight analysis finishes after the deletion: discarded without error.
+            claimed.forEach(worker::processClaimed);
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM submission WHERE id = ?", Integer.class, inFlight))
+                    .isZero();
+        }
+    }
+
+    private List<Integer> ownedRows(UUID owner) {
+        return List.of(
+                jdbc.queryForObject("SELECT count(*) FROM submission WHERE owner_id = ?", Integer.class, owner),
+                jdbc.queryForObject(
+                        "SELECT count(*) FROM analysis_attempt a JOIN submission s ON s.id = a.submission_id"
+                                + " WHERE s.owner_id = ?",
+                        Integer.class,
+                        owner),
+                jdbc.queryForObject("SELECT count(*) FROM recipe WHERE owner_id = ?", Integer.class, owner),
+                jdbc.queryForObject(
+                        "SELECT count(*) FROM recipe_ingredient i JOIN recipe r ON r.id = i.recipe_id WHERE r.owner_id = ?",
+                        Integer.class,
+                        owner),
+                jdbc.queryForObject(
+                        "SELECT count(*) FROM recipe_step t JOIN recipe r ON r.id = t.recipe_id WHERE r.owner_id = ?",
+                        Integer.class,
+                        owner));
     }
 
     @Test

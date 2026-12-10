@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.nikhilamin.cooknote.PostgresTestcontainer;
 import com.nikhilamin.cooknote.account.ApiClient;
 import com.nikhilamin.cooknote.account.ApiClient.Response;
+import com.nikhilamin.cooknote.submission.SubmissionTestSupport;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -18,7 +19,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
- * Every state-changing endpoint of contracts/accounts-api.md rejects a missing or wrong CSRF token
+ * Every state-changing endpoint of contracts/accounts-api.md and contracts/submissions-api.md rejects a missing or wrong CSRF token
  * with 403 CSRF_TOKEN_INVALID and changes nothing (FR-026, SC-010).
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
@@ -49,7 +50,7 @@ class CsrfIT {
         }
     }
 
-    private List<Endpoint> stateChangingEndpoints() {
+    private List<Endpoint> stateChangingEndpoints(UUID submission) {
         return List.of(
                 new Endpoint(
                         "POST",
@@ -68,7 +69,10 @@ class CsrfIT {
                                 OTHER_PASSWORD,
                                 "newPasswordConfirmation",
                                 OTHER_PASSWORD)),
-                new Endpoint("POST", "/api/v1/account/deletion", Map.of("password", PASSWORD)));
+                new Endpoint("POST", "/api/v1/account/deletion", Map.of("password", PASSWORD)),
+                new Endpoint("POST", "/api/v1/submissions", Map.of("text", SubmissionTestSupport.RECIPE)),
+                new Endpoint("POST", "/api/v1/submissions/" + submission + "/retry", Map.of()),
+                new Endpoint("POST", "/api/v1/submissions/" + submission + "/recipe", Map.of("name", "Guarded")));
     }
 
     @Test
@@ -92,9 +96,11 @@ class CsrfIT {
             UUID id = idOf(username);
             String hash = hashOf(id);
             int sessions = sessionCount(id);
+            UUID submission = SubmissionTestSupport.submit(client, SubmissionTestSupport.RECIPE);
+            String submissionState = submissionState(id);
             String sessionCookie = client.sessionCookie().orElseThrow();
 
-            for (Endpoint endpoint : stateChangingEndpoints()) {
+            for (Endpoint endpoint : stateChangingEndpoints(submission)) {
                 Response response = send.apply(client, endpoint);
 
                 assertThat(response.status())
@@ -113,6 +119,7 @@ class CsrfIT {
                             Integer.class,
                             newcomer))
                     .isZero();
+            assertThat(submissionState(id)).isEqualTo(submissionState);
             assertThat(client.sessionCookie()).contains(sessionCookie);
             assertThat(client.get("/api/v1/account").json().path("username").asString())
                     .isEqualTo(username);
@@ -121,6 +128,16 @@ class CsrfIT {
 
     private UUID idOf(String name) {
         return jdbc.queryForObject("SELECT id FROM user_account WHERE username = ?", UUID.class, name);
+    }
+
+    /** Every submission of the owner with its status, retries and attempts, plus the owner's recipe count. */
+    private String submissionState(UUID owner) {
+        return jdbc.queryForList(
+                        "SELECT s.id, s.status, s.retry_count, s.attempt_count,"
+                                + " (SELECT count(*) FROM recipe r WHERE r.owner_id = s.owner_id) AS recipes"
+                                + " FROM submission s WHERE s.owner_id = ? ORDER BY s.id",
+                        owner)
+                .toString();
     }
 
     private String hashOf(UUID id) {

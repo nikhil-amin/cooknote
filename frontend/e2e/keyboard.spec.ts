@@ -1,5 +1,13 @@
 import { expect, test } from '@playwright/test';
-import { NEW_PASSWORD, PASSWORD, tabTo, uniqueUsername } from './helpers';
+import {
+  expectVisibleFocus,
+  FR_AI_01_EXAMPLE,
+  NEW_PASSWORD,
+  PASSWORD,
+  registerViaUi,
+  tabTo,
+  uniqueUsername,
+} from './helpers';
 
 // SC-008: the account flows work with the keyboard alone, with visible focus on each step.
 test('register, change password and log out using only the keyboard', async ({ page }) => {
@@ -40,4 +48,47 @@ test('register, change password and log out using only the keyboard', async ({ p
   await tabTo(page, page.getByRole('button', { name: 'Log out' }));
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/login/);
+});
+
+// SC-011: Add Recipe and the review work with the keyboard alone, including reordering.
+test('add a recipe, reorder, remove and save the draft using only the keyboard', async ({
+  page,
+}) => {
+  await registerViaUi(page, uniqueUsername('KeyCook'));
+
+  await tabTo(page, page.getByRole('link', { name: 'Add Recipe' }));
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { level: 1, name: 'Add a recipe' })).toBeVisible();
+  await tabTo(page, page.getByLabel('Recipe description'));
+  await page.keyboard.insertText(FR_AI_01_EXAMPLE);
+  await tabTo(page, page.getByRole('button', { name: 'Analyse Recipe' }));
+  await page.keyboard.press('Enter');
+
+  const review = page.getByRole('link', { name: 'Review draft' });
+  await expect(review).toBeVisible({ timeout: 10_000 });
+  await tabTo(page, review);
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { level: 1, name: 'Review your recipe' })).toBeVisible();
+
+  await tabTo(page, page.getByLabel('Recipe name'));
+  await page.keyboard.press('Control+A');
+  await page.keyboard.type('Keyboard curry');
+
+  const moveTomatoesUp = page.getByRole('button', { name: 'Move up tomatoes' });
+  await tabTo(page, moveTomatoesUp, 80);
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('group', { name: 'Ingredient 1' }).getByLabel('Name')).toHaveValue(
+    'tomatoes',
+  );
+  await expect(moveTomatoesUp).toBeFocused();
+  await expectVisibleFocus(moveTomatoesUp);
+
+  await tabTo(page, page.getByRole('button', { name: 'Remove step 6' }), 120);
+  await page.keyboard.press('Enter');
+  await expect(page.getByLabel('Step 6')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Add step' })).toBeFocused();
+
+  await tabTo(page, page.getByRole('button', { name: 'Save Recipe' }), 80);
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('Recipe saved. Only you can see it.')).toBeVisible();
 });

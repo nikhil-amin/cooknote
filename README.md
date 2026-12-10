@@ -44,8 +44,10 @@ specs/        Spec Kit feature specifications, one folder per feature
 
 ## 🚧 Project Status
 
-Project foundation and accounts are in place: you can register, log in and out, change your
-username and password, and delete your account. Recipes and AI analysis do not exist yet.
+Project foundation, accounts and AI recipe creation are in place: you can register, log in and
+out, change your username and password, delete your account, and add a recipe by describing it
+in your own words, then review the AI draft and save it as a private recipe. Analysis uses a
+local fake analyzer; no real AI service is called. Viewing and managing saved recipes come later.
 Development proceeds feature by feature using [GitHub Spec Kit](https://github.com/github/spec-kit).
 
 ## 🚀 Local Setup
@@ -87,6 +89,12 @@ Copy-Item .env.example .env     # then edit .env and set COOKNOTE_DB_PASSWORD
   | `COOKNOTE_LOGIN_MAX_FAILURES_PER_CLIENT` | `20` | Failed logins from one client before blocking |
   | `COOKNOTE_LOGIN_FAILURE_WINDOW` | `15m` | Window in which failures are counted |
   | `COOKNOTE_LOGIN_BLOCK_DURATION` | `15m` | How long a block lasts |
+  | `COOKNOTE_SUBMISSION_RETRY_COOLDOWN` | `60s` | Wait after a failed analysis before you can retry |
+  | `COOKNOTE_SUBMISSION_MAX_RETRIES` | `5` | Retries allowed per submission |
+  | `COOKNOTE_ANALYSIS_TIMEOUT` | `30s` | An analysis taking longer fails as timed out |
+  | `COOKNOTE_ANALYSIS_LEASE` | `2m` | How long an analysis may run before it is treated as interrupted and started again (longer than the timeout) |
+  | `COOKNOTE_ANALYSIS_MAX_RECOVERIES` | `3` | Automatic restarts per submission before it fails |
+  | `COOKNOTE_FAKE_ANALYZER_FAILURE_SIMULATION` | `false` (`true` in `.env.example`) | Honour `#fake:` lines in recipe text to simulate analyzer failures; local development only |
 
 - **Safari:** Chrome, Edge and Firefox accept the secure session cookie on
   `http://localhost`; Safari does not, so you could not stay logged in. When developing with
@@ -128,8 +136,21 @@ npm run dev
 Open `http://localhost:5173`. You are sent to the **Log in** screen; choose **Create account**
 to register. Usernames are 3–30 letters, digits or underscores; passwords need at least 8
 characters. There is **no password recovery**: if you forget your password, the account
-cannot be recovered. After signing in you see your username, a link to **Account settings**
-(change username or password, delete the account) and **Log out**.
+cannot be recovered. After signing in you see your username, an **Add Recipe** button, links to
+**Pending AI submissions** and **Account settings** (change username or password, delete the
+account) and **Log out**.
+
+**Adding a recipe:** choose **Add Recipe**, describe the recipe in your own words (up to 10,000
+characters) and choose **Analyse Recipe**. The screen shows the progress; when the draft is ready,
+choose **Review draft**, correct anything (ingredients and steps can be added, removed and
+reordered) and choose **Save Recipe**. If the analysis fails, your text is kept and you can retry
+after a short wait. **Pending AI submissions** lists everything not yet saved.
+
+**Simulating analyzer failures** (with `COOKNOTE_FAKE_ANALYZER_FAILURE_SIMULATION=true`): add a
+line `#fake:<mode>` to the recipe text, where `<mode>` is one of `empty`, `malformed`,
+`wrong-format`, `missing-fields`, `partial`, `rule-violation`, `provider-error`,
+`rate-limited` or `timeout`. Every attempt then fails that way; append `-once` (for example
+`#fake:provider-error-once`) to fail only the first attempt, so a retry succeeds.
 
 The system status page is at `http://localhost:5173/status` and should show
 **Backend: running** and **Database: connected**. The dev server forwards `/api` requests to
@@ -149,12 +170,14 @@ protection rely on. Stop it with `Ctrl+C`.
 | Frontend auto-format | `npm run format` | `frontend/` |
 | Frontend production build | `npm run build` | `frontend/` |
 | Install the e2e browser (once) | `npx playwright install chromium` | `frontend/` |
-| End-to-end tests (status, account journey, keyboard, accessibility) | `npm run test:e2e` | `frontend/` |
+| End-to-end tests (status, account and recipe journeys, failure and retry, keyboard, accessibility) | `npm run test:e2e` | `frontend/` |
 
 - Backend integration tests (`*IT`) run against a disposable PostgreSQL container started by
   Testcontainers. Docker Desktop must be running; your local database and `.env` are never used.
 - The end-to-end test does not start anything itself: start the database, backend and frontend
   first (steps 3–5). Set `COOKNOTE_E2E_BASE_URL` to test a different address.
+- The failure-and-retry and accessibility end-to-end tests need the backend to run with
+  `COOKNOTE_FAKE_ANALYZER_FAILURE_SIMULATION=true`; the retry test waits out the real 60 s cooldown.
 - All commands are non-interactive and exit non-zero on failure.
 
 ## 🩺 Troubleshooting

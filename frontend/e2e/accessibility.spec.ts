@@ -1,6 +1,12 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
-import { registerViaUi, uniqueUsername } from './helpers';
+import {
+  addRecipeViaUi,
+  FR_AI_01_EXAMPLE,
+  registerViaUi,
+  uniqueUsername,
+  waitForStatusText,
+} from './helpers';
 
 // SC-008 (WCAG 2.2 AA), FR-031 (no horizontal scrolling, primary action visible), FR-032 (44 px).
 const VIEWPORTS = [
@@ -13,6 +19,8 @@ const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 interface Screen {
   path: string;
   primary: string;
+  /** The primary action is a button unless stated. */
+  primaryRole?: 'button' | 'link';
   /** Submits the form empty, to scan the screen with errors shown. */
   errorState?: boolean;
 }
@@ -29,8 +37,14 @@ const SIGNED_IN: Screen[] = [
   { path: '/account/delete', primary: 'Delete my account', errorState: true },
 ];
 
+// Feature 003 screens that need no data (SC-011).
+const RECIPE_SCREENS: Screen[] = [
+  { path: '/recipes/new', primary: 'Analyse Recipe', errorState: true },
+  { path: '/submissions', primary: 'Add Recipe', primaryRole: 'link' },
+];
+
 async function checkScreen(page: Page, screen: Screen, label: string) {
-  const primary = page.getByRole('button', { name: screen.primary });
+  const primary = page.getByRole(screen.primaryRole ?? 'button', { name: screen.primary });
   await expect(primary).toBeVisible();
   await expectAccessible(page, label);
 
@@ -77,6 +91,69 @@ for (const viewport of VIEWPORTS) {
         await page.goto(screen.path);
         await checkScreen(page, screen, `${screen.path} (${viewport.name})`);
       }
+    });
+  });
+}
+
+// SC-011: every 003 screen and submission state. The failed state needs the backend to run with
+// COOKNOTE_FAKE_ANALYZER_FAILURE_SIMULATION=true.
+for (const viewport of VIEWPORTS) {
+  test.describe(`AI recipe screens, ${viewport.name}`, () => {
+    test.use({ viewport: { width: viewport.width, height: viewport.height } });
+
+    test('add recipe, submission states, review and pending list', async ({ page }) => {
+      test.setTimeout(60_000);
+      await registerViaUi(page, uniqueUsername('AxeCook'));
+      const label = (name: string) => `${name} (${viewport.name})`;
+
+      for (const screen of RECIPE_SCREENS) {
+        await page.goto(screen.path);
+        await checkScreen(page, screen, label(`${screen.path} empty`));
+      }
+
+      await addRecipeViaUi(page, `${FR_AI_01_EXAMPLE}\n#fake:rule-violation`);
+      await waitForStatusText(page, 'We couldn’t analyse this recipe.');
+      await checkScreen(page, { path: '', primary: 'Copy text' }, label('failed submission'));
+
+      await addRecipeViaUi(page, FR_AI_01_EXAMPLE);
+      await waitForStatusText(page, 'Your recipe draft is ready.');
+      await checkScreen(
+        page,
+        { path: '', primary: 'Review draft', primaryRole: 'link' },
+        label('ready submission'),
+      );
+
+      await page.goto('/submissions');
+      await expect(page.getByRole('link', { name: 'Review draft' })).toBeVisible();
+      await checkScreen(
+        page,
+        { path: '', primary: 'Review draft', primaryRole: 'link' },
+        label('pending list filled'),
+      );
+
+      // The card opens the submission screen; Review draft there opens the review.
+      await page.getByRole('link', { name: 'Review draft' }).click();
+      await expect(
+        page.getByRole('heading', { level: 1, name: 'Recipe submission' }),
+      ).toBeVisible();
+      await page.getByRole('link', { name: 'Review draft' }).click();
+      await expect(
+        page.getByRole('heading', { level: 1, name: 'Review your recipe' }),
+      ).toBeVisible();
+      await checkScreen(page, { path: '', primary: 'Save Recipe' }, label('review'));
+      await page.getByLabel('Recipe name').fill('');
+      await page.getByRole('button', { name: 'Save Recipe' }).click();
+      await expect(page.locator('.form-summary')).toBeVisible();
+      await expectAccessible(page, label('review with errors'));
+
+      await page.getByLabel('Recipe name').fill('Paneer curry');
+      await page.getByRole('button', { name: 'Save Recipe' }).click();
+      await waitForStatusText(page, 'Recipe saved. Only you can see it.');
+      await checkScreen(
+        page,
+        { path: '', primary: 'Add another recipe', primaryRole: 'link' },
+        label('saved submission'),
+      );
     });
   });
 }

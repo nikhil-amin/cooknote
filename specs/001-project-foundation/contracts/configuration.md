@@ -21,6 +21,12 @@ the Vite dev server all read.
 | `COOKNOTE_LOGIN_MAX_FAILURES_PER_CLIENT` | no | `20` | no | backend | Failed logins from one client across all usernames before blocking (feature 002) |
 | `COOKNOTE_LOGIN_FAILURE_WINDOW` | no | `15m` | no | backend | Window in which failed logins are counted (feature 002) |
 | `COOKNOTE_LOGIN_BLOCK_DURATION` | no | `15m` | no | backend | How long a blocked key is refused (feature 002) |
+| `COOKNOTE_SUBMISSION_RETRY_COOLDOWN` | no | `60s` | no | backend | Wait after a failed analysis before the owner can retry (feature 003) |
+| `COOKNOTE_SUBMISSION_MAX_RETRIES` | no | `5` | no | backend | Owner retries allowed per submission (feature 003) |
+| `COOKNOTE_ANALYSIS_TIMEOUT` | no | `30s` | no | backend | An analysis taking longer fails as timed out (feature 003) |
+| `COOKNOTE_ANALYSIS_LEASE` | no | `2m` | no | backend | How long a claimed analysis may run before recovery treats it as interrupted; must be longer than the timeout (feature 003) |
+| `COOKNOTE_ANALYSIS_MAX_RECOVERIES` | no | `3` | no | backend | Automatic recoveries per submission before it becomes FAILED (feature 003) |
+| `COOKNOTE_FAKE_ANALYZER_FAILURE_SIMULATION` | no | `false` (`.env.example`: `true`) | no | backend | Honour `#fake:<mode>` lines to simulate analyzer failures; local development and tests only (feature 003) |
 
 ## Rules
 

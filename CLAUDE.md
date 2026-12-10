@@ -29,7 +29,19 @@ to the owner; do not quietly work around it.
   Spring Session JDBC (cookie `COOKNOTE_SESSION`, ADR-0006), SPA CSRF with the `XSRF-TOKEN`
   cookie and `X-XSRF-TOKEN` header, Argon2id password hashes, migrations `V2` (`user_account`)
   and `V3` (Spring Session tables). Frontend routes: `/`, `/login`, `/register`, `/account`,
-  `/account/password`, `/account/delete`, `/status`. No recipe capability exists yet.
+  `/account/password`, `/account/delete`, `/status`.
+- AI recipe creation (feature `003-ai-recipe-creation`): packages
+  `com.nikhilamin.cooknote.submission` (submission job, worker, poller, recovery, retry; analyzer
+  contract, `DraftValidator` and `FakeRecipeAnalyzer` in `submission.analysis`) and
+  `com.nikhilamin.cooknote.recipe` (JPA `Recipe`, saved only from a reviewed draft). Endpoints
+  `/api/v1/submissions` (POST, GET list), `/{id}` (GET), `/{id}/retry` and `/{id}/recipe` (POST)
+  — see `specs/003-ai-recipe-creation/contracts/submissions-api.md`. Migrations `V4`
+  (`submission`, `analysis_attempt`) and `V5` (`recipe`, `recipe_ingredient`, `recipe_step`).
+  Analysis runs in the background (poller + `analysisExecutor`, ADR-0007); the frontend polls.
+  Frontend routes `/recipes/new`, `/submissions`, `/submissions/:id`, `/submissions/:id/review`
+  (`frontend/src/features/submissions`). `COOKNOTE_FAKE_ANALYZER_FAILURE_SIMULATION=true` makes
+  `#fake:<mode>[-once]` lines in recipe text simulate analyzer failures. No recipe viewing or
+  management screens exist yet.
 - API errors use RFC 9457 problem details under `/api/v1` (ADR-0014).
 - Settings come from the root `.env` (git-ignored); every setting is listed in `.env.example`
   and in `specs/001-project-foundation/contracts/configuration.md`.
