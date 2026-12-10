@@ -115,15 +115,15 @@ components, and end-to-end smoke; integration tests are isolated from local data
 
 ### Tests for User Story 2 ⚠️
 
-- [ ] T034 [P] [US2] Create `frontend/playwright.config.ts`: Chromium project only, `baseURL` from `COOKNOTE_E2E_BASE_URL` (default `http://localhost:5173`), no `webServer`, `reporter: 'list'` in the terminal plus an HTML report written without auto-opening (`open: 'never'`), `testDir: 'e2e'` (FR-020, research R15)
-- [ ] T035 [US2] Create `frontend/e2e/status.spec.ts`: open `/`, expect the heading "CookNote", "Backend: running" and "Database: connected" to be visible (FR-020; depends on T034)
-- [ ] T036 [P] [US2] Add `BT/shared/config/TestIsolationIT.java` asserting the integration-test `DataSource` URL points to the Testcontainers host/port and not to the `COOKNOTE_DB_PORT` local database, that the `test` profile is active, and that no `.env`-sourced property source is present (Story 2, scenario 2)
+- [X] T034 [P] [US2] Create `frontend/playwright.config.ts`: Chromium project only, `baseURL` from `COOKNOTE_E2E_BASE_URL` (default `http://localhost:5173`), no `webServer`, `reporter: 'list'` in the terminal plus an HTML report written without auto-opening (`open: 'never'`), `testDir: 'e2e'` (FR-020, research R15)
+- [X] T035 [US2] Create `frontend/e2e/status.spec.ts`: open `/`, expect the heading "CookNote", "Backend: running" and "Database: connected" to be visible (FR-020; depends on T034)
+- [X] T036 [P] [US2] Add `BT/shared/config/TestIsolationIT.java` asserting the integration-test `DataSource` URL points to the Testcontainers host/port and not to the `COOKNOTE_DB_PORT` local database, that the `test` profile is active, and that no `.env`-sourced property source is present (Story 2, scenario 2)
 
 ### Implementation for User Story 2
 
-- [ ] T037 [US2] Exclude `e2e/**` from Vitest in `frontend/vitest.config.ts` and from the app `tsconfig.app.json`; add `frontend/tsconfig.e2e.json` for Playwright files (FR-019, FR-020)
-- [ ] T038 [US2] Verify non-interactive behaviour: run `.\mvnw -B verify` and `npm test` with stdin closed (`$null | …`) and confirm both exit with the correct status on pass and on a deliberately failing temporary test (revert afterwards); confirm `mvnw verify` with Docker Desktop stopped fails fast with a Docker-not-found message (FR-018, FR-019, SC-002, spec edge case)
-- [ ] T039 [US2] Run `npx playwright install chromium` and `npm run test:e2e` against the running app from Phase 3; the smoke test passes (FR-020)
+- [X] T037 [US2] Exclude `e2e/**` from Vitest in `frontend/vitest.config.ts` and from the app `tsconfig.app.json`; add `frontend/tsconfig.e2e.json` for Playwright files (FR-019, FR-020)
+- [X] T038 [US2] Verify non-interactive behaviour: run `.\mvnw -B verify` and `npm test` with stdin closed (`$null | …`) and confirm both exit with the correct status on pass and on a deliberately failing temporary test (revert afterwards); confirm `mvnw verify` with Docker Desktop stopped fails fast with a Docker-not-found message (FR-018, FR-019, SC-002, spec edge case)
+- [X] T039 [US2] Run `npx playwright install chromium` and `npm run test:e2e` against the running app from Phase 3; the smoke test passes (FR-020)
 
 **Checkpoint**: All three test commands work independently (SC-002, SC-003).
 
