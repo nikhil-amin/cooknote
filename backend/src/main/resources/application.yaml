@@ -19,6 +19,13 @@ cooknote:
   database:
     password: ${COOKNOTE_DB_PASSWORD:}
 
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+  paths-to-match: /api/**
+
 server:
   port: ${COOKNOTE_BACKEND_PORT:8080}
   error:
