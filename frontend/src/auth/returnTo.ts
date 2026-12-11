@@ -1,4 +1,4 @@
-/** Routes a user may be sent back to after login (002–004 contracts/ui-screens.md). */
+/** Routes a user may be sent back to after login (002–006 contracts/ui-screens.md). */
 const ALLOWED = new Set([
   '/',
   '/account',
@@ -7,6 +7,7 @@ const ALLOWED = new Set([
   '/status',
   '/recipes/new',
   '/submissions',
+  '/saved',
 ]);
 
 /** Routes with a submission ID, matched by shape only: a lower-case or upper-case UUID. */

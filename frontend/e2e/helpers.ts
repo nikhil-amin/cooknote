@@ -20,8 +20,17 @@ export function myRecipesHeading(page: Page) {
 }
 
 /** A link in the signed-in navigation (screens may repeat it in their content). */
-export function navLink(page: Page, name: 'My Recipes' | 'Add Recipe' | 'Explore' | 'Account') {
-  return page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name });
+export function navLink(
+  page: Page,
+  name: 'My Recipes' | 'Add Recipe' | 'Explore' | 'Saved' | 'Account',
+) {
+  return page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name, exact: true });
+}
+
+/** Saves the other user's recipe whose page is open. */
+export async function bookmarkRecipeViaUi(page: Page) {
+  await page.getByRole('button', { name: /^Save / }).click();
+  await expect(page.getByRole('button', { name: 'Remove from Saved', exact: true })).toBeVisible();
 }
 
 /** Registers through the Registration screen and waits for My Recipes. */

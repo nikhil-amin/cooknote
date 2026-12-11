@@ -40,7 +40,7 @@ public final class RecipeContentRules {
     public static final String TOO_LONG = "TOO_LONG";
     public static final String TOO_FEW = "TOO_FEW";
     public static final String TOO_MANY = "TOO_MANY";
-    public static final String INVALID = "INVALID";
+    public static final String INVALID = FieldError.INVALID;
     public static final String OUT_OF_RANGE = "OUT_OF_RANGE";
 
     private RecipeContentRules() {}

@@ -78,7 +78,7 @@ test('publish a recipe, share it, find it in Explore, and make it private again'
   await expect(
     visitor.getByRole('heading', { level: 1, name: 'Recipe not available' }),
   ).toBeVisible();
-  await visitor.getByRole('link', { name: 'Browse Explore' }).click();
+  await visitor.getByRole('link', { name: 'Back to Explore' }).click();
   await visitor.getByLabel('Search recipes').fill(name);
   await expect(visitor.getByText('No recipes match your search.')).toBeVisible();
 

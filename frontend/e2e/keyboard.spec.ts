@@ -1,12 +1,15 @@
 import { expect, test } from '@playwright/test';
 import {
+  bookmarkRecipeViaUi,
   expectVisibleFocus,
   FR_AI_01_EXAMPLE,
   myRecipesHeading,
   navLink,
   NEW_PASSWORD,
   openAnonymousPage,
+  openMyRecipeViaUi,
   PASSWORD,
+  publishRecipeViaUi,
   registerViaUi,
   saveRecipeViaUi,
   tabTo,
@@ -254,4 +257,58 @@ test('manage recipes using only the keyboard', async ({ page }) => {
   await page.keyboard.press('Enter');
   await expect(page.getByText('Recipe deleted.')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Dal fry' })).toHaveCount(0);
+});
+
+// 006 SC-008: save, open Saved, open a recipe and remove it using only the keyboard.
+test('save a recipe and remove it from Saved using only the keyboard', async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(90_000);
+  const cook = uniqueUsername('KeyCreator');
+  const older = `Keyboard dal ${cook}`;
+  const newer = `Keyboard rice ${cook}`;
+  await registerViaUi(page, cook);
+  await saveRecipeViaUi(page, older, 'Veg');
+  await saveRecipeViaUi(page, newer, 'Veg');
+  const olderUrl = await openMyRecipeViaUi(page, older);
+  await publishRecipeViaUi(page);
+  const newerUrl = await openMyRecipeViaUi(page, newer);
+  await publishRecipeViaUi(page);
+
+  const saver = await openAnonymousPage(browser);
+  await registerViaUi(saver, uniqueUsername('KeyFan'));
+  await saver.goto(olderUrl);
+  await bookmarkRecipeViaUi(saver);
+
+  // Save the second one with the keyboard; focus stays on the button.
+  await saver.goto(newerUrl);
+  const save = saver.getByRole('button', { name: `Save ${newer}` });
+  await expect(save).toBeVisible();
+  await tabTo(saver, save);
+  await saver.keyboard.press('Enter');
+  const unsave = saver.getByRole('button', { name: 'Remove from Saved', exact: true });
+  await expect(unsave).toBeFocused();
+  await expectVisibleFocus(unsave);
+
+  await saver.goto('/saved');
+  await expect(saver.getByRole('link', { name: newer })).toBeVisible();
+  await tabTo(saver, saver.getByRole('link', { name: newer }));
+  await saver.keyboard.press('Enter');
+  await expect(saver.getByRole('heading', { level: 1, name: newer })).toBeFocused();
+  await tabTo(saver, saver.getByRole('link', { name: 'Back to Saved' }));
+  await saver.keyboard.press('Enter');
+  await expect(saver.getByRole('heading', { level: 1, name: 'Saved recipes' })).toBeFocused();
+
+  // Removing the newest moves focus to the next card; removing that one, to the empty state.
+  await expect(saver.getByRole('link', { name: newer })).toBeVisible();
+  await tabTo(saver, saver.getByRole('button', { name: `Remove from Saved: ${newer}` }));
+  await saver.keyboard.press('Enter');
+  const next = saver.getByRole('link', { name: older });
+  await expect(next).toBeFocused();
+  await expectVisibleFocus(next);
+  await tabTo(saver, saver.getByRole('button', { name: `Remove from Saved: ${older}` }));
+  await saver.keyboard.press('Enter');
+  await expect(saver.getByRole('heading', { name: 'No saved recipes yet' })).toBeFocused();
+  await saver.context().close();
 });

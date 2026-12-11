@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 import {
   addRecipeViaUi,
+  bookmarkRecipeViaUi,
   FR_AI_01_EXAMPLE,
   openAnonymousPage,
   openMyRecipeViaUi,
@@ -291,6 +292,47 @@ for (const viewport of VIEWPORTS) {
       await page.getByRole('button', { name: 'Save changes' }).click();
       await expect(page.locator('.form-summary')).toBeVisible();
       await expectAccessible(page, label('edit recipe with errors'));
+    });
+  });
+}
+
+// 006 SC-008: the save control in both states, and Saved with cards and empty.
+for (const viewport of VIEWPORTS) {
+  test.describe(`saved recipes screens, ${viewport.name}`, () => {
+    const size = { width: viewport.width, height: viewport.height };
+    test.use({ viewport: size });
+
+    test('save control and Saved', async ({ page, browser }) => {
+      test.setTimeout(90_000);
+      const cook = uniqueUsername('AxeCreator');
+      const name = `Axe saved curry ${cook}`;
+      const label = (screen: string) => `${screen} (${viewport.name})`;
+      await registerViaUi(page, cook);
+      await saveRecipeViaUi(page, name, 'Veg');
+      const recipeUrl = await openMyRecipeViaUi(page, name);
+      await publishRecipeViaUi(page);
+
+      const saver = await openAnonymousPage(browser, { viewport: size });
+      await registerViaUi(saver, uniqueUsername('AxeFan'));
+      await saver.goto('/saved');
+      await expect(saver.getByRole('heading', { name: 'No saved recipes yet' })).toBeVisible();
+      await expectAccessible(saver, label('Saved, empty'));
+
+      await saver.goto(recipeUrl);
+      await expect(saver.getByRole('button', { name: `Save ${name}` })).toBeVisible();
+      await expectAccessible(saver, label('public recipe, not saved'));
+      await bookmarkRecipeViaUi(saver);
+      await expectAccessible(saver, label('public recipe, saved'));
+
+      await saver.goto('/saved');
+      await expect(saver.getByRole('link', { name })).toBeVisible();
+      await expectAccessible(saver, label('Saved with a recipe'));
+      if (viewport.name === 'mobile') {
+        // Five destinations still fit the narrowest phones.
+        await saver.setViewportSize({ width: 320, height: viewport.height });
+        await expectAccessible(saver, 'Saved at 320 px');
+      }
+      await saver.context().close();
     });
   });
 }

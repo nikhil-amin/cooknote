@@ -151,6 +151,32 @@ class AccountDeletionIT {
         }
     }
 
+    /** 006 FR-013: the account's own bookmarks go, and so do others' bookmarks to its recipes. */
+    @Test
+    void deletionRemovesBookmarksInBothDirections() {
+        try (ApiClient client = signedIn();
+                RecipeTestSupport.User other = RecipeTestSupport.newUser(port, jdbc, "Bystander")) {
+            UUID id = idOf(username);
+            UUID mine = RecipeTestSupport.insertPublicRecipe(jdbc, id, "Mine", "VEG", Instant.now());
+            UUID theirs = RecipeTestSupport.insertPublicRecipe(jdbc, other.id(), "Theirs", "VEG", Instant.now());
+            assertThat(client.put("/api/v1/bookmarks/" + theirs, null).status()).isEqualTo(200);
+            assertThat(other.client().put("/api/v1/bookmarks/" + mine, null).status())
+                    .isEqualTo(200);
+
+            assertThat(delete(client, PASSWORD).status()).isEqualTo(204);
+
+            assertThat(jdbc.queryForObject(
+                            "SELECT count(*) FROM bookmark WHERE user_id IN (?, ?) OR recipe_id IN (?, ?)",
+                            Integer.class,
+                            id,
+                            other.id(),
+                            mine,
+                            theirs))
+                    .isZero();
+            assertThat(other.client().get("/api/v1/recipes/" + theirs).status()).isEqualTo(200);
+        }
+    }
+
     private List<Integer> ownedRows(UUID owner) {
         return List.of(
                 jdbc.queryForObject("SELECT count(*) FROM submission WHERE owner_id = ?", Integer.class, owner),

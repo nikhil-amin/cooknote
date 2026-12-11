@@ -122,7 +122,7 @@ public class Recipe {
         return totalMinutes(prepMinutes, cookMinutes);
     }
 
-    static @Nullable Integer totalMinutes(@Nullable Integer prep, @Nullable Integer cook) {
+    public static @Nullable Integer totalMinutes(@Nullable Integer prep, @Nullable Integer cook) {
         return prep == null || cook == null ? null : prep + cook;
     }
 

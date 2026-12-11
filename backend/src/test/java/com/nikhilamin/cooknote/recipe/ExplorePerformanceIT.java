@@ -7,6 +7,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.nikhilamin.cooknote.PostgresTestcontainer;
 import com.nikhilamin.cooknote.account.ApiClient;
 import com.nikhilamin.cooknote.account.ApiClient.Response;
+import com.nikhilamin.cooknote.shared.web.KeysetCursor;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -76,7 +77,7 @@ class ExplorePerformanceIT {
         return jdbc.queryForObject(
                 "SELECT published_at, id FROM recipe WHERE visibility = 'PUBLIC'" + condition
                         + " ORDER BY published_at DESC, id DESC OFFSET ? LIMIT 1",
-                (rs, n) -> new ExploreCursor(
+                (rs, n) -> new KeysetCursor(
                                 rs.getObject("published_at", Timestamp.class).toInstant(),
                                 rs.getObject("id", UUID.class))
                         .encode(),

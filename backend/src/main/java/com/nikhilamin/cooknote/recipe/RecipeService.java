@@ -153,6 +153,10 @@ public class RecipeService {
         boolean publishing = requested == RecipeVisibility.PUBLIC;
         Instant publishedAt = publishing ? clock.instant().truncatedTo(ChronoUnit.MICROS) : null;
         queries.setVisibility(id, ownerId, requested, publishedAt);
+        if (!publishing) {
+            // Listeners remove what other users kept of it, in this transaction (006 FR-011).
+            publisher.publishEvent(new RecipeMadePrivate(id, ownerId));
+        }
         return new VisibilityChange(
                 new RecipeVisibilityResponse(id, requested, publishedAt),
                 publishing ? RecipeEventLog.Event.RECIPE_PUBLISHED : RecipeEventLog.Event.RECIPE_MADE_PRIVATE);

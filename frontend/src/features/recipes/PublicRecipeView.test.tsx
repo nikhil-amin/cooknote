@@ -1,19 +1,74 @@
 import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { getJson, putJson } from '../../api/client';
+import { AuthContext } from '../../auth/authContext';
+import { makeAuth } from '../../test/renderRoute';
 import { publicRecipe } from '../explore/testData';
+import { savedState } from '../saved/testData';
+import { okResult, problem } from '../submissions/testData';
 import { PublicRecipeView } from './PublicRecipeView';
 import { RECIPE_ID } from './testData';
 
-function show(state: unknown = null) {
+vi.mock('../../api/client', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../api/client')>();
+  return { ...actual, getJson: vi.fn(), putJson: vi.fn() };
+});
+
+function show(state: unknown = null, auth = makeAuth()) {
   return render(
-    <MemoryRouter initialEntries={[{ pathname: `/recipes/${RECIPE_ID}`, state }]}>
-      <PublicRecipeView recipe={publicRecipe()} />
-    </MemoryRouter>,
+    <AuthContext value={auth}>
+      <MemoryRouter initialEntries={[{ pathname: `/recipes/${RECIPE_ID}`, state }]}>
+        <PublicRecipeView recipe={publicRecipe()} />
+      </MemoryRouter>
+    </AuthContext>,
   );
 }
 
 describe('PublicRecipeView', () => {
+  beforeEach(() => {
+    vi.mocked(getJson).mockResolvedValue(okResult(savedState(false)));
+  });
+
+  afterEach(() => {
+    vi.resetAllMocks();
+  });
+
+  it('lets a signed-in viewer save it', async () => {
+    show();
+
+    expect(await screen.findByRole('button', { name: 'Save Paneer Butter Masala' })).toBeVisible();
+    expect(screen.queryByRole('link', { name: 'Log in to save' })).not.toBeInTheDocument();
+  });
+
+  it('asks a visitor to log in to save', () => {
+    show(null, makeAuth({ status: 'signed-out', username: null }));
+
+    expect(screen.getByRole('link', { name: 'Log in to save' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: /^Save/ })).not.toBeInTheDocument();
+  });
+
+  it('goes back to Saved when opened from there', () => {
+    show({ from: 'saved' });
+
+    expect(screen.getByRole('link', { name: 'Back to Saved' })).toHaveAttribute('href', '/saved');
+    expect(screen.queryByRole('link', { name: 'Back to Explore' })).not.toBeInTheDocument();
+  });
+
+  it('says the recipe is unavailable if it has gone when Save is pressed', async () => {
+    vi.mocked(putJson).mockResolvedValue(problem(404, 'RECIPE_NOT_FOUND'));
+    const user = userEvent.setup();
+    show({ from: 'saved' });
+
+    await user.click(await screen.findByRole('button', { name: 'Save Paneer Butter Masala' }));
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Recipe not available' }),
+    ).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Back to Saved' })).toBeVisible();
+  });
+
   it('shows the recipe with its creator and published date', () => {
     show();
 

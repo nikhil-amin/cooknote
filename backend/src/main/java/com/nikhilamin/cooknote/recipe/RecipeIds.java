@@ -4,12 +4,12 @@ import com.nikhilamin.cooknote.recipe.RecipeErrors.RecipeNotFoundException;
 import java.util.UUID;
 
 /** Recipe IDs as they arrive in a URL. */
-final class RecipeIds {
+public final class RecipeIds {
 
     private RecipeIds() {}
 
     /** A malformed ID cannot name a recipe: 404 like an unknown one. */
-    static UUID parse(String id) {
+    public static UUID parse(String id) {
         try {
             UUID uuid = UUID.fromString(id);
             if (!uuid.toString().equalsIgnoreCase(id)) {

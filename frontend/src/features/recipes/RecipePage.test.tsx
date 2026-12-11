@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { getJson } from '../../api/client';
 import { makeAuth, renderRoute } from '../../test/renderRoute';
 import { publicRecipe } from '../explore/testData';
+import { savedState } from '../saved/testData';
 import { okResult, problem } from '../submissions/testData';
 import { RecipePage } from './RecipePage';
 import { recipe, RECIPE_ID } from './testData';
@@ -16,12 +17,19 @@ const mockedGet = vi.mocked(getJson);
 
 const OWNER_PATH = `/api/v1/recipes/${RECIPE_ID}`;
 const PUBLIC_PATH = `/api/v1/public/recipes/${RECIPE_ID}`;
+const SAVED_PATH = `/api/v1/bookmarks/${RECIPE_ID}`;
 const NOT_FOUND = problem(404, 'RECIPE_NOT_FOUND');
 
 /** What each endpoint answers. */
 function answer(owner: unknown, open: unknown) {
   mockedGet.mockImplementation((path) =>
-    Promise.resolve((path === OWNER_PATH ? owner : open) as never),
+    Promise.resolve(
+      (path === OWNER_PATH
+        ? owner
+        : path === SAVED_PATH
+          ? okResult(savedState(false))
+          : open) as never,
+    ),
   );
 }
 
@@ -44,6 +52,8 @@ describe('RecipePage', () => {
 
     expect(await screen.findByRole('link', { name: 'Edit' })).toBeVisible();
     expect(screen.getByRole('button', { name: 'Delete' })).toBeVisible();
+    // The owner is never offered Save (006 FR-005).
+    expect(screen.queryByRole('button', { name: /^Save/ })).not.toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Visibility' })).toBeVisible();
     expect(asked()).toEqual([OWNER_PATH]);
   });
@@ -54,7 +64,8 @@ describe('RecipePage', () => {
 
     expect(await screen.findByText(/^by/)).toHaveTextContent('by asha_cooks');
     expect(screen.queryByRole('link', { name: 'Edit' })).not.toBeInTheDocument();
-    expect(asked()).toEqual([OWNER_PATH, PUBLIC_PATH]);
+    expect(await screen.findByRole('button', { name: /^Save/ })).toBeVisible();
+    expect(asked()).toEqual([OWNER_PATH, PUBLIC_PATH, SAVED_PATH]);
   });
 
   it('asks only the public endpoint when signed out', async () => {
@@ -76,7 +87,7 @@ describe('RecipePage', () => {
       await screen.findByRole('heading', { level: 1, name: 'Recipe not available' }),
     ).toBeVisible();
     expect(screen.getByText(/It may have been made private or deleted\./)).toBeVisible();
-    expect(screen.getByRole('link', { name: 'Browse Explore' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Back to Explore' })).toHaveAttribute(
       'href',
       '/explore',
     );

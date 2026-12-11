@@ -13,6 +13,7 @@ import { ExplorePage } from './features/explore/ExplorePage';
 import { EditRecipePage } from './features/recipes/EditRecipePage';
 import { MyRecipesPage } from './features/recipes/MyRecipesPage';
 import { RecipePage } from './features/recipes/RecipePage';
+import { SavedPage } from './features/saved/SavedPage';
 import { StatusPage } from './features/status/StatusPage';
 import { AddRecipePage } from './features/submissions/AddRecipePage';
 import { ReviewPage } from './features/submissions/ReviewPage';
@@ -32,6 +33,7 @@ export function App() {
         }
       >
         <Route path="/" element={<MyRecipesPage />} />
+        <Route path="/saved" element={<SavedPage />} />
         <Route path="/recipes/new" element={<AddRecipePage />} />
         <Route path="/recipes/:id/edit" element={<EditRecipePage />} />
         <Route path="/submissions" element={<SubmissionsPage />} />

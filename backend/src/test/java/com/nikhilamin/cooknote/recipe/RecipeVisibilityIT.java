@@ -306,4 +306,23 @@ class RecipeVisibilityIT {
             assertThat(snapshot(jdbc, id)).isEqualTo(before);
         }
     }
+
+    /** 006 FR-011: making a recipe private removes its bookmarks; the answer is as before. */
+    @Test
+    void makingPrivateRemovesTheBookmarks() {
+        try (User owner = newUser(port, jdbc, "Saved");
+                User saver = newUser(port, jdbc, "Saver")) {
+            UUID id = insertRecipe(jdbc, owner.id(), "Dal");
+            assertThat(change(owner.client(), id, "PUBLIC").status()).isEqualTo(200);
+            assertThat(saver.client().put("/api/v1/bookmarks/" + id, null).status())
+                    .isEqualTo(200);
+
+            Response response = change(owner.client(), id, "PRIVATE");
+
+            assertThat(response.status()).as(response.body()).isEqualTo(200);
+            assertThat(response.json().propertyNames()).containsExactlyInAnyOrder("id", "visibility", "publishedAt");
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM bookmark WHERE recipe_id = ?", Integer.class, id))
+                    .isZero();
+        }
+    }
 }

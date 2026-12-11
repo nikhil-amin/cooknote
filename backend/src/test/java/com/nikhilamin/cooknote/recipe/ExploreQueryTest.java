@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 
 import com.nikhilamin.cooknote.shared.web.FieldError;
+import com.nikhilamin.cooknote.shared.web.KeysetCursor;
 import com.nikhilamin.cooknote.shared.web.ValidationFailedException;
 import java.time.Instant;
 import java.util.UUID;
@@ -46,7 +47,7 @@ class ExploreQueryTest {
 
     @Test
     void decodesTheCursor() {
-        ExploreCursor cursor = new ExploreCursor(Instant.parse("2026-12-11T08:00:00Z"), UUID.randomUUID());
+        KeysetCursor cursor = new KeysetCursor(Instant.parse("2026-12-11T08:00:00Z"), UUID.randomUUID());
 
         assertThat(ExploreQuery.of(null, null, cursor.encode(), null).cursor()).isEqualTo(cursor);
     }

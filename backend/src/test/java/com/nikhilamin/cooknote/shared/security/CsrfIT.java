@@ -7,6 +7,7 @@ import com.nikhilamin.cooknote.account.ApiClient;
 import com.nikhilamin.cooknote.account.ApiClient.Response;
 import com.nikhilamin.cooknote.recipe.RecipeTestSupport;
 import com.nikhilamin.cooknote.submission.SubmissionTestSupport;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -51,7 +52,7 @@ class CsrfIT {
         }
     }
 
-    private List<Endpoint> stateChangingEndpoints(UUID submission, UUID recipe) {
+    private List<Endpoint> stateChangingEndpoints(UUID submission, UUID recipe, UUID othersRecipe, UUID savedRecipe) {
         return List.of(
                 new Endpoint(
                         "POST",
@@ -76,7 +77,9 @@ class CsrfIT {
                 new Endpoint("POST", "/api/v1/submissions/" + submission + "/recipe", Map.of("name", "Guarded")),
                 new Endpoint("PUT", "/api/v1/recipes/" + recipe, Map.of("name", "Guarded")),
                 new Endpoint("DELETE", "/api/v1/recipes/" + recipe, Map.of()),
-                new Endpoint("PUT", "/api/v1/recipes/" + recipe + "/visibility", Map.of("visibility", "PUBLIC")));
+                new Endpoint("PUT", "/api/v1/recipes/" + recipe + "/visibility", Map.of("visibility", "PUBLIC")),
+                new Endpoint("PUT", "/api/v1/bookmarks/" + othersRecipe, Map.of()),
+                new Endpoint("DELETE", "/api/v1/bookmarks/" + savedRecipe, Map.of()));
     }
 
     @Test
@@ -95,7 +98,8 @@ class CsrfIT {
     }
 
     private void assertEveryEndpointRejects(BiFunction<ApiClient, Endpoint, Response> send) {
-        try (ApiClient client = new ApiClient(port)) {
+        try (ApiClient client = new ApiClient(port);
+                RecipeTestSupport.User other = RecipeTestSupport.newUser(port, jdbc, "Publisher")) {
             assertThat(client.login(username, PASSWORD).status()).isEqualTo(200);
             UUID id = idOf(username);
             String hash = hashOf(id);
@@ -104,9 +108,12 @@ class CsrfIT {
             UUID recipe = RecipeTestSupport.insertRecipe(jdbc, id, "Guarded");
             String recipeState = RecipeTestSupport.snapshot(jdbc, recipe);
             String submissionState = submissionState(id);
+            UUID unsaved = RecipeTestSupport.insertPublicRecipe(jdbc, other.id(), "Not saved", "VEG", Instant.now());
+            UUID saved = RecipeTestSupport.insertPublicRecipe(jdbc, other.id(), "Saved", "VEG", Instant.now());
+            assertThat(client.put("/api/v1/bookmarks/" + saved, null).status()).isEqualTo(200);
             String sessionCookie = client.sessionCookie().orElseThrow();
 
-            for (Endpoint endpoint : stateChangingEndpoints(submission, recipe)) {
+            for (Endpoint endpoint : stateChangingEndpoints(submission, recipe, unsaved, saved)) {
                 Response response = send.apply(client, endpoint);
 
                 assertThat(response.status())
@@ -127,6 +134,8 @@ class CsrfIT {
                     .isZero();
             assertThat(submissionState(id)).isEqualTo(submissionState);
             assertThat(RecipeTestSupport.snapshot(jdbc, recipe)).isEqualTo(recipeState);
+            assertThat(jdbc.queryForList("SELECT recipe_id FROM bookmark WHERE user_id = ?", UUID.class, id))
+                    .containsExactly(saved);
             assertThat(client.sessionCookie()).contains(sessionCookie);
             assertThat(client.get("/api/v1/account").json().path("username").asString())
                     .isEqualTo(username);

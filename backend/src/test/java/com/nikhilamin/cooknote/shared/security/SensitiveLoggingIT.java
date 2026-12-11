@@ -10,6 +10,7 @@ import com.nikhilamin.cooknote.recipe.RecipeTestSupport;
 import com.nikhilamin.cooknote.submission.AnalysisWorker;
 import com.nikhilamin.cooknote.submission.SubmissionTestSupport;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -244,6 +245,38 @@ class SensitiveLoggingIT {
                 .contains("event=RECIPE_PUBLISHED recipeId=" + recipe + " userId=")
                 .contains("event=RECIPE_VISIBILITY_UNCHANGED recipeId=" + recipe + " userId=")
                 .contains("event=RECIPE_MADE_PRIVATE recipeId=" + recipe + " userId=");
+    }
+
+    /** 006 SC-007, FR-017: saving, listing and removing bookmarks log IDs only. */
+    @Test
+    void savedRecipeContentNeverReachesTheLog(CapturedOutput output) {
+        String marker = "Bq" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+        UUID recipe;
+        try (RecipeTestSupport.User owner = RecipeTestSupport.newUser(port, jdbc, "SavedLog");
+                RecipeTestSupport.User saver = RecipeTestSupport.newUser(port, jdbc, "SaverLog")) {
+            recipe = RecipeTestSupport.insertPublicRecipe(jdbc, owner.id(), "Name " + marker, "VEG", Instant.now());
+            String bookmark = "/api/v1/bookmarks/" + recipe;
+
+            assertThat(saver.client().put(bookmark, null).status()).isEqualTo(200);
+            assertThat(saver.client().get(bookmark).status()).isEqualTo(200);
+            assertThat(saver.client().get("/api/v1/bookmarks").body()).contains(marker);
+            assertThat(saver.client().get("/api/v1/bookmarks?cursor=" + marker).status())
+                    .isEqualTo(400);
+            assertThat(owner.client().put(bookmark, null).status()).isEqualTo(409);
+            assertThat(saver.client().delete(bookmark).status()).isEqualTo(204);
+            assertThat(saver.client().put(bookmark, null).status()).isEqualTo(200);
+            assertThat(owner.client()
+                            .put("/api/v1/recipes/" + recipe + "/visibility", Map.of("visibility", "PRIVATE"))
+                            .status())
+                    .isEqualTo(200);
+        }
+
+        assertThat(output.getAll())
+                .doesNotContain(marker)
+                .contains("cooknote.bookmark")
+                .contains("event=BOOKMARK_SAVED recipeId=" + recipe + " userId=")
+                .contains("event=BOOKMARK_REMOVED recipeId=" + recipe + " userId=")
+                .contains("event=BOOKMARKS_REMOVED_RECIPE_PRIVATE recipeId=" + recipe + " userId=");
     }
 
     private static void collectTokens(ApiClient client, Set<String> secrets) {
