@@ -6,9 +6,11 @@ import static org.mockito.Mockito.doAnswer;
 
 import com.nikhilamin.cooknote.PostgresTestcontainer;
 import com.nikhilamin.cooknote.account.ApiClient.Response;
+import com.nikhilamin.cooknote.recipe.RecipeTestSupport;
 import com.nikhilamin.cooknote.submission.AnalysisWorker;
 import com.nikhilamin.cooknote.submission.SubmissionRepository.Claimed;
 import com.nikhilamin.cooknote.submission.SubmissionTestSupport;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -124,6 +126,28 @@ class AccountDeletionIT {
             claimed.forEach(worker::processClaimed);
             assertThat(jdbc.queryForObject("SELECT count(*) FROM submission WHERE id = ?", Integer.class, inFlight))
                     .isZero();
+        }
+    }
+
+    /** 005 FR-009: a deleted account's public recipes leave Explore and their links stop working. */
+    @Test
+    void deletionRemovesPublicRecipesFromExploreAndTheirLinks() {
+        String marker = "Dq" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+        try (ApiClient client = signedIn();
+                ApiClient visitor = RecipeTestSupport.anonymous(port)) {
+            UUID recipe =
+                    RecipeTestSupport.insertPublicRecipe(jdbc, idOf(username), "Soup " + marker, "VEG", Instant.now());
+            String link = "/api/v1/public/recipes/" + recipe;
+            String search = "/api/v1/public/recipes?q=" + marker;
+            assertThat(visitor.get(link).status()).isEqualTo(200);
+            assertThat(visitor.get(search).json().path("items").size()).isEqualTo(1);
+
+            assertThat(delete(client, PASSWORD).status()).isEqualTo(204);
+
+            assertThat(visitor.get(link).status()).isEqualTo(404);
+            Response explore = visitor.get(search);
+            assertThat(explore.status()).isEqualTo(200);
+            assertThat(explore.json().path("items").size()).isZero();
         }
     }
 

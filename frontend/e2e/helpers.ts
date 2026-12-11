@@ -1,4 +1,10 @@
-import { expect, type Locator, type Page } from '@playwright/test';
+import {
+  type Browser,
+  type BrowserContextOptions,
+  expect,
+  type Locator,
+  type Page,
+} from '@playwright/test';
 
 export const PASSWORD = 'simmering-tomatoes-42';
 export const NEW_PASSWORD = 'roasted-peppers-and-garlic';
@@ -14,7 +20,7 @@ export function myRecipesHeading(page: Page) {
 }
 
 /** A link in the signed-in navigation (screens may repeat it in their content). */
-export function navLink(page: Page, name: 'My Recipes' | 'Add Recipe' | 'Account') {
+export function navLink(page: Page, name: 'My Recipes' | 'Add Recipe' | 'Explore' | 'Account') {
   return page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name });
 }
 
@@ -88,6 +94,26 @@ export async function saveRecipeViaUi(page: Page, name: string, classification: 
   await page.getByRole('button', { name: 'Save Recipe' }).click();
   await waitForStatusText(page, 'Recipe saved. Only you can see it.');
   return submissionUrl;
+}
+
+/** Opens a saved recipe from My Recipes. Returns its URL, which is also its shareable link. */
+export async function openMyRecipeViaUi(page: Page, name: string) {
+  await page.goto('/');
+  await page.getByRole('link', { name }).click();
+  await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+  return page.url();
+}
+
+/** Makes the recipe whose details screen is open public. */
+export async function publishRecipeViaUi(page: Page) {
+  await page.getByRole('button', { name: 'Make public' }).click();
+  await expect(page.getByText('This recipe is now public.', { exact: false })).toBeVisible();
+}
+
+/** A page in a new browser context with no session: a visitor. Close it with its context. */
+export async function openAnonymousPage(browser: Browser, options?: BrowserContextOptions) {
+  const context = await browser.newContext(options);
+  return context.newPage();
 }
 
 /** Waits until the submission screen's live status line shows `text`. */

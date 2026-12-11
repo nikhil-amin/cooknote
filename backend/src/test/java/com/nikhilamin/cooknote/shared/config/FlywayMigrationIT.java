@@ -9,10 +9,12 @@ import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.jdbc.autoconfigure.JdbcConnectionDetails;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
 @SpringBootTest
 @Import(PostgresTestcontainer.class)
@@ -29,6 +31,9 @@ class FlywayMigrationIT {
     @Autowired
     private JdbcTemplate jdbcTemplate;
 
+    @Autowired
+    private JdbcConnectionDetails connection;
+
     @AfterEach
     void cleanUp() {
         jdbcTemplate.update(
@@ -36,19 +41,19 @@ class FlywayMigrationIT {
     }
 
     @Test
-    void schemaIsAtVersion6() {
+    void schemaIsAtVersion7() {
         assertThat(flyway.info().current()).isNotNull();
-        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("6");
+        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("7");
     }
 
     @Test
-    void historyHasSixSuccessfulMigrations() {
+    void historyHasSevenSuccessfulMigrations() {
         Integer total = jdbcTemplate.queryForObject("SELECT count(*) FROM flyway_schema_history", Integer.class);
         Integer successful =
                 jdbcTemplate.queryForObject("SELECT count(*) FROM flyway_schema_history WHERE success", Integer.class);
 
-        assertThat(total).isEqualTo(6);
-        assertThat(successful).isEqualTo(6);
+        assertThat(total).isEqualTo(7);
+        assertThat(successful).isEqualTo(7);
     }
 
     @Test
@@ -88,6 +93,102 @@ class FlywayMigrationIT {
                                 + " (owner_id, lower((name)::text), created_at, id)",
                         "CREATE INDEX recipe_owner_updated_idx ON public.recipe USING btree"
                                 + " (owner_id, updated_at DESC, id DESC)");
+    }
+
+    // --- Feature 005: visibility, published time and Explore indexes (data-model.md V7) ---------
+
+    @Test
+    void recipeVisibilityColumnsHaveTheirDefaultAndNullability() {
+        List<String> columns = jdbcTemplate.queryForList("""
+                SELECT column_name || ' ' || data_type || ' ' || is_nullable || ' ' || coalesce(column_default, '-')
+                  FROM information_schema.columns
+                 WHERE table_name = 'recipe' AND column_name IN ('visibility', 'published_at')
+                 ORDER BY column_name
+                """, String.class);
+
+        assertThat(columns)
+                .containsExactly(
+                        "published_at timestamp with time zone YES -",
+                        "visibility character varying NO 'PRIVATE'::character varying");
+    }
+
+    @Test
+    void visibilityAndPublishedTimeAreCheckedTogether() {
+        java.util.UUID owner = schemaUser();
+        java.util.UUID submission = insertSubmission(owner, "Chop onions.");
+        java.util.UUID recipe = java.util.UUID.randomUUID();
+        jdbcTemplate.update("""
+                INSERT INTO recipe (id, owner_id, source_submission_id, name, classification, created_at, updated_at)
+                VALUES (?, ?, ?, 'Dal', 'VEG', now(), now())
+                """, recipe, owner, submission);
+
+        assertThatThrownBy(() -> jdbcTemplate.update("UPDATE recipe SET visibility = 'HIDDEN' WHERE id = ?", recipe))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("recipe_visibility_ck");
+        assertThatThrownBy(() -> jdbcTemplate.update("UPDATE recipe SET visibility = 'PUBLIC' WHERE id = ?", recipe))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("recipe_published_at_ck");
+        assertThatThrownBy(() -> jdbcTemplate.update("UPDATE recipe SET published_at = now() WHERE id = ?", recipe))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("recipe_published_at_ck");
+        assertThat(jdbcTemplate.update(
+                        "UPDATE recipe SET visibility = 'PUBLIC', published_at = now() WHERE id = ?", recipe))
+                .isEqualTo(1);
+    }
+
+    /** FR-001: a recipe saved before V7 becomes Private. Runs in a database of its own. */
+    @Test
+    void recipesSavedBeforeVersion7BecomePrivate() {
+        String current = jdbcTemplate.queryForObject("SELECT current_database()", String.class);
+        jdbcTemplate.execute("CREATE DATABASE before_v7");
+        try {
+            String url = connection.getJdbcUrl().replace("/" + current, "/before_v7");
+            var dataSource = new DriverManagerDataSource(url, connection.getUsername(), connection.getPassword());
+            Flyway.configure().dataSource(dataSource).target("6").load().migrate();
+            var old = new JdbcTemplate(dataSource);
+            old.update(INSERT_ACCOUNT, "Early_Cook", "USER");
+            old.update("""
+                    INSERT INTO submission (id, owner_id, original_text, status, created_at, status_changed_at,
+                                            next_attempt_trigger)
+                    SELECT gen_random_uuid(), id, 'Chop onions.', 'PENDING_ANALYSIS', now(), now(), 'SUBMISSION'
+                      FROM user_account
+                    """);
+            old.update("""
+                    INSERT INTO recipe (id, owner_id, source_submission_id, name, classification, created_at,
+                                        updated_at)
+                    SELECT gen_random_uuid(), owner_id, id, 'Dal', 'VEG', now(), now() FROM submission
+                    """);
+
+            Flyway.configure().dataSource(dataSource).load().migrate();
+
+            assertThat(old.queryForMap("SELECT visibility, published_at FROM recipe"))
+                    .containsEntry("visibility", "PRIVATE")
+                    .containsEntry("published_at", null);
+        } finally {
+            jdbcTemplate.execute("DROP DATABASE before_v7 WITH (FORCE)");
+        }
+    }
+
+    @Test
+    void trigramSearchAndPartialExploreIndexesExist() {
+        assertThat(jdbcTemplate.queryForObject(
+                        "SELECT count(*) FROM pg_extension WHERE extname = 'pg_trgm'", Integer.class))
+                .isEqualTo(1);
+        List<String> indexes = jdbcTemplate.queryForList("""
+                SELECT indexdef FROM pg_indexes
+                WHERE tablename = 'recipe' AND indexname LIKE 'recipe\\_public%'
+                ORDER BY indexname
+                """, String.class);
+
+        assertThat(indexes).hasSize(2);
+        assertThat(indexes.get(0))
+                .startsWith("CREATE INDEX recipe_public_name_trgm_idx ON public.recipe USING gin")
+                .contains("lower((name)::text) gin_trgm_ops")
+                .contains("WHERE ((visibility)::text = 'PUBLIC'::text)");
+        assertThat(indexes.get(1))
+                .startsWith("CREATE INDEX recipe_public_published_idx ON public.recipe USING btree"
+                        + " (published_at DESC, id DESC)")
+                .contains("WHERE ((visibility)::text = 'PUBLIC'::text)");
     }
 
     @Test

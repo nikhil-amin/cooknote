@@ -22,6 +22,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -228,6 +229,44 @@ class RecipeApiIT {
             }
             assertThat(found).as("%s %s in %s", field, code, response.body()).isTrue();
             assertThat(snapshot(jdbc, id)).isEqualTo(before);
+        }
+    }
+
+    /** 005 FR-001: a saved recipe starts Private. */
+    @Test
+    void detailsShowThatARecipeIsPrivateByDefault() {
+        try (User user = newUser(port, jdbc, "Quiet")) {
+            UUID id = insertRecipe(jdbc, user.id(), "Paneer");
+
+            JsonNode recipe = user.client().get("/api/v1/recipes/" + id).json();
+
+            assertThat(recipe.path("visibility").asString()).isEqualTo("PRIVATE");
+            assertThat(recipe.has("publishedAt")).isTrue();
+            assertThat(recipe.path("publishedAt").isNull()).isTrue();
+        }
+    }
+
+    /** 005 FR-004: an edit never changes visibility or the published time (research R3). */
+    @ParameterizedTest(name = "body names visibility: {0}")
+    @ValueSource(booleans = {false, true})
+    void editingAPublicRecipeKeepsItsVisibilityAndPublishedTime(boolean bodyNamesVisibility) {
+        try (User user = newUser(port, jdbc, "PublicEdit")) {
+            UUID id = insertRecipe(jdbc, user.id(), "Paneer");
+            Instant published = Instant.parse("2026-12-01T10:00:00.123456Z");
+            RecipeTestSupport.setVisibility(jdbc, id, "PUBLIC", published);
+            String body = editBody("Chicken curry", 0);
+            if (bodyNamesVisibility) {
+                body = body.replace(
+                        "\"version\": 0", "\"visibility\": \"PRIVATE\", \"publishedAt\": null, \"version\": 0");
+            }
+
+            Response response = put(user, id, body);
+
+            assertThat(response.status()).as(response.body()).isEqualTo(200);
+            JsonNode after = user.client().get("/api/v1/recipes/" + id).json();
+            assertThat(after.path("name").asString()).isEqualTo("Chicken curry");
+            assertThat(after.path("visibility").asString()).isEqualTo("PUBLIC");
+            assertThat(Instant.parse(after.path("publishedAt").asString())).isEqualTo(published);
         }
     }
 

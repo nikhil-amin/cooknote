@@ -1,14 +1,14 @@
+import { type ReactNode, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router';
 import { PageShell } from '../../components/PageShell';
 import { useNavigationNotice } from '../../components/useNavigationNotice';
 import { DeleteRecipeDialog } from './DeleteRecipeDialog';
-import { formatMinutes } from './formatMinutes';
-import type { Recipe } from './recipesApi';
-import { RecipeNotFound } from './RecipeNotFound';
+import { formatDate } from './formatDate';
+import { RecipeBody } from './RecipeBody';
+import type { Recipe, VisibilityState } from './recipesApi';
 import { useRecipe } from './useRecipe';
+import { VisibilitySection } from './VisibilitySection';
 import './recipes.css';
-
-const DATE = new Intl.DateTimeFormat('en', { dateStyle: 'long' });
 
 /** The list query the user came from, kept in the navigation state. */
 export function listSearchOf(state: unknown): string | undefined {
@@ -16,35 +16,46 @@ export function listSearchOf(state: unknown): string | undefined {
   return typeof value === 'string' && value.startsWith('?') ? value : undefined;
 }
 
-/** Recipe details (004 FR-007, FR-008; contracts/ui-screens.md). */
-export function RecipeDetailsPage() {
+/**
+ * The owner's recipe details (004 FR-007, FR-008; 005 FR-005, FR-007). `notFound` is shown when
+ * the signed-in user has no recipe with this ID.
+ */
+export function RecipeDetailsPage({ notFound }: { notFound: ReactNode }) {
   const { id = '' } = useParams();
   const load = useRecipe(id);
   const saved = useNavigationNotice('saved') === true;
   const listSearch = listSearchOf(useLocation().state);
+  // What this screen has changed since the recipe was loaded.
+  const [visibility, setVisibility] = useState<VisibilityState | null>(null);
+
+  if (load.state === 'not-found') {
+    return notFound;
+  }
+  const recipe = load.state === 'loaded' ? { ...load.recipe, ...visibility } : null;
 
   return (
-    <PageShell title={load.state === 'loaded' ? load.recipe.name : 'Recipe'} wide>
+    <PageShell title={recipe?.name ?? 'Recipe'} wide>
       {load.state === 'loading' && <p role="status">Loading…</p>}
-      {load.state === 'not-found' && <RecipeNotFound />}
       {load.state === 'error' && <p className="notice notice--warning">{load.message}</p>}
-      {load.state === 'loaded' && (
+      {recipe !== null && (
         <div className="stack">
           {saved && (
             <p className="confirmation" role="status">
               Changes saved.
             </p>
           )}
-          <RecipeView recipe={load.recipe} />
+          <RecipeBody recipe={recipe} />
+          <RecipeDates recipe={recipe} />
+          <VisibilitySection recipe={recipe} onChange={setVisibility} />
           <div className="form__actions">
             <Link
               className="button button--primary button-link"
-              to={`/recipes/${load.recipe.id}/edit`}
+              to={`/recipes/${recipe.id}/edit`}
               state={listSearch === undefined ? null : { listSearch }}
             >
               Edit
             </Link>
-            <DeleteRecipeDialog recipeId={load.recipe.id} />
+            <DeleteRecipeDialog recipeId={recipe.id} />
           </div>
           <p>
             <Link className="nav-link" to={`/${listSearch ?? ''}`}>
@@ -57,59 +68,20 @@ export function RecipeDetailsPage() {
   );
 }
 
-function RecipeView({ recipe }: { recipe: Recipe }) {
+function RecipeDates({ recipe }: { recipe: Recipe }) {
   return (
-    <>
-      <dl className="recipe-facts">
-        <div>
-          <dt>Classification</dt>
-          <dd>{recipe.classification === 'VEG' ? 'Veg' : 'Non-veg'}</dd>
-        </div>
-        <div>
-          <dt>Preparation time</dt>
-          <dd>{formatMinutes(recipe.prepMinutes)}</dd>
-        </div>
-        <div>
-          <dt>Cooking time</dt>
-          <dd>{formatMinutes(recipe.cookMinutes)}</dd>
-        </div>
-        <div>
-          <dt>Total time</dt>
-          <dd>{formatMinutes(recipe.totalMinutes)}</dd>
-        </div>
-        {recipe.servings !== null && (
-          <div>
-            <dt>Servings</dt>
-            <dd>{recipe.servings}</dd>
-          </div>
-        )}
-      </dl>
-      <section>
-        <h2 id="ingredients-title">Ingredients</h2>
-        <ul className="recipe-lines" aria-labelledby="ingredients-title">
-          {recipe.ingredients.map((item, index) => (
-            // The list never changes while shown, so the position is a stable key.
-            <li key={index}>{[item.quantity, item.unit, item.name].filter(Boolean).join(' ')}</li>
-          ))}
-        </ul>
-      </section>
-      <section>
-        <h2 id="steps-title">Steps</h2>
-        <ol className="recipe-lines" aria-labelledby="steps-title">
-          {recipe.steps.map((step, index) => (
-            <li key={index}>{step}</li>
-          ))}
-        </ol>
-      </section>
-      <div className="recipe-dates">
+    <div className="recipe-dates">
+      <p>
+        Created <time dateTime={recipe.createdAt}>{formatDate(recipe.createdAt)}</time>
+      </p>
+      <p>
+        Last updated <time dateTime={recipe.updatedAt}>{formatDate(recipe.updatedAt)}</time>
+      </p>
+      {recipe.publishedAt !== null && (
         <p>
-          Created <time dateTime={recipe.createdAt}>{DATE.format(new Date(recipe.createdAt))}</time>
+          Published <time dateTime={recipe.publishedAt}>{formatDate(recipe.publishedAt)}</time>
         </p>
-        <p>
-          Last updated{' '}
-          <time dateTime={recipe.updatedAt}>{DATE.format(new Date(recipe.updatedAt))}</time>
-        </p>
-      </div>
-    </>
+      )}
+    </div>
   );
 }

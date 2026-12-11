@@ -25,7 +25,7 @@ function show(state: unknown = null) {
           path="/recipes/:id"
           element={
             <>
-              <RecipeDetailsPage />
+              <RecipeDetailsPage notFound={<p>Not the owner’s recipe</p>} />
               <State />
             </>
           }
@@ -105,12 +105,32 @@ describe('RecipeDetailsPage', () => {
     expect(fact('Servings')).toBeUndefined();
   });
 
-  it('shows the not-found view for an unknown recipe', async () => {
+  it('hands over when the user has no recipe with this ID', async () => {
     mockedGet.mockResolvedValue(problem(404, 'RECIPE_NOT_FOUND'));
     show();
 
-    expect(await screen.findByText('This recipe could not be found.')).toBeVisible();
-    expect(screen.getByRole('link', { name: 'My Recipes' })).toHaveAttribute('href', '/');
+    expect(await screen.findByText('Not the owner’s recipe')).toBeVisible();
+  });
+
+  it('shows when a public recipe was published', async () => {
+    mockedGet.mockResolvedValue(
+      okResult(recipe({ visibility: 'PUBLIC', publishedAt: '2026-12-11T08:00:00Z' })),
+    );
+    show();
+    await screen.findByRole('heading', { level: 1, name: 'Paneer Butter Masala' });
+
+    expect(screen.getByText(/^Published/).querySelector('time')).toHaveAttribute(
+      'datetime',
+      '2026-12-11T08:00:00Z',
+    );
+  });
+
+  it('shows no published date for a private recipe', async () => {
+    mockedGet.mockResolvedValue(okResult(recipe()));
+    show();
+    await screen.findByRole('heading', { level: 1, name: 'Paneer Butter Masala' });
+
+    expect(screen.queryByText(/^Published/)).not.toBeInTheDocument();
   });
 
   it('explains when the recipe cannot be loaded', async () => {

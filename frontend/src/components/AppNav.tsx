@@ -3,7 +3,7 @@ import './AppNav.css';
 
 /**
  * The signed-in navigation (FR-NAV-01, 004 FR-021): a bottom bar on phones, a top bar on wider
- * screens. Explore, Saved and Profile arrive with their own features.
+ * screens. Saved and Profile arrive with their own features.
  */
 export function AppNav() {
   return (
@@ -15,6 +15,14 @@ export function AppNav() {
               ☰
             </span>
             My Recipes
+          </NavLink>
+        </li>
+        <li>
+          <NavLink className="app-nav__link" to="/explore">
+            <span className="app-nav__icon" aria-hidden="true">
+              ⌕
+            </span>
+            Explore
           </NavLink>
         </li>
         <li>

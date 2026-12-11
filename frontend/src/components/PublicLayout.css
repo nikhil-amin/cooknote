@@ -1,0 +1,46 @@
+/* The visitor's top bar, one bar at every width (005 contracts/ui-screens.md). */
+
+.public-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-surface);
+}
+
+.public-header__brand {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: var(--color-brand);
+  font-size: 1.25rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.public-header__links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The header already names the app. */
+.public-shell .page__brand {
+  display: none;
+}
+
+/* The signed-in bar moves to the bottom on phones; these links stay in the header. */
+@media (max-width: 640px) {
+  .public-header .app-nav__link {
+    flex-direction: row;
+    margin-top: 0;
+    padding: var(--space-2) var(--space-3);
+    font-size: 1rem;
+  }
+}

@@ -5,6 +5,7 @@ import {
   myRecipesHeading,
   navLink,
   NEW_PASSWORD,
+  openAnonymousPage,
   PASSWORD,
   registerViaUi,
   saveRecipeViaUi,
@@ -94,6 +95,106 @@ test('add a recipe, reorder, remove and save the draft using only the keyboard',
   await tabTo(page, page.getByRole('button', { name: 'Save Recipe' }), 80);
   await page.keyboard.press('Enter');
   await expect(page.getByText('Recipe saved. Only you can see it.')).toBeVisible();
+});
+
+// 005 SC-009: publish and share, browse, search and filter, and make private, keyboard only.
+test('publish, browse, search and make private using only the keyboard', async ({
+  page,
+  context,
+  browser,
+}) => {
+  test.setTimeout(90_000);
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  const username = uniqueUsername('KeyShare');
+  const name = `Keyboard soup ${username}`;
+  await registerViaUi(page, username);
+  await saveRecipeViaUi(page, name, 'Veg');
+  await page.goto('/');
+  await expect(page.getByRole('link', { name })).toBeVisible();
+  await tabTo(page, page.getByRole('link', { name }));
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { level: 1, name })).toBeFocused();
+
+  // US1: publish and copy the link. Focus moves to the line that says what changed.
+  await tabTo(page, page.getByRole('button', { name: 'Make public' }));
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('visibility-status')).toBeFocused();
+  await expect(page.getByTestId('visibility-status')).toContainText('Public');
+  await tabTo(page, page.getByRole('button', { name: 'Copy link' }));
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('Link copied.')).toBeVisible();
+
+  // US2: a visitor skips the header and opens the recipe from Explore.
+  const visitor = await openAnonymousPage(browser);
+  await visitor.goto('/explore');
+  await expect(visitor.getByRole('link', { name })).toBeVisible();
+  const skip = visitor.getByRole('link', { name: 'Skip to content' });
+  await tabTo(visitor, skip);
+  await visitor.keyboard.press('Enter');
+  await expect(visitor.getByRole('main')).toBeFocused();
+
+  // US4: search, then filter with the arrow keys.
+  await tabTo(visitor, visitor.getByLabel('Search recipes'));
+  await visitor.keyboard.type(name);
+  await expect(visitor.getByTestId('explore-announcement')).toHaveText('1 recipe shown');
+  await tabTo(visitor, visitor.getByRole('radio', { name: 'All' }));
+  await visitor.keyboard.press('ArrowRight');
+  await expect(visitor.getByRole('radio', { name: 'Veg', exact: true })).toBeChecked();
+  await visitor.keyboard.press('ArrowRight');
+  await expect(visitor.getByText('No recipes match your search.')).toBeVisible();
+  await visitor.keyboard.press('ArrowLeft');
+  await expect(visitor.getByRole('link', { name })).toBeVisible();
+  await tabTo(visitor, visitor.getByRole('link', { name }));
+  await visitor.keyboard.press('Enter');
+  await expect(visitor.getByRole('heading', { level: 1, name })).toBeFocused();
+  await visitor.context().close();
+
+  // US3: Escape keeps the recipe public and returns focus; confirming makes it private.
+  const makePrivate = page.getByRole('button', { name: 'Make private' });
+  await page.keyboard.press('Shift+Tab');
+  await expect(makePrivate).toBeFocused();
+  await page.keyboard.press('Enter');
+  const dialog = page.getByRole('dialog', { name: 'Make this recipe private?' });
+  await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(makePrivate).toBeFocused();
+  await expectVisibleFocus(makePrivate);
+  await page.keyboard.press('Enter');
+  await tabTo(page, dialog.getByRole('button', { name: 'Make private' }), 4);
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('This recipe is now private.')).toBeVisible();
+  await expect(page.getByTestId('visibility-status')).toContainText('Private');
+});
+
+// 005 FR-016: Load more by keyboard. The pages are answered by the test, so there are always two.
+test('load more of Explore using only the keyboard', async ({ page }) => {
+  const recipe = (n: number) => ({
+    id: `00000000-0000-0000-0000-${String(n).padStart(12, '0')}`,
+    name: `Recipe ${String(n)}`,
+    classification: 'VEG',
+    totalMinutes: 30,
+    creatorUsername: 'someone',
+  });
+  await page.route(
+    (url) => url.pathname === '/api/v1/public/recipes',
+    (route) => {
+      const first = !new URL(route.request().url()).searchParams.has('cursor');
+      return route.fulfill({
+        json: first
+          ? { items: [recipe(1), recipe(2)], nextCursor: 'next' }
+          : { items: [recipe(3)], nextCursor: null },
+      });
+    },
+  );
+  await page.goto('/explore');
+  await expect(page.getByRole('link', { name: 'Recipe 2' })).toBeVisible();
+
+  await tabTo(page, page.getByRole('button', { name: 'Load more' }));
+  await page.keyboard.press('Enter');
+
+  await expect(page.getByRole('link', { name: 'Recipe 3' })).toBeVisible();
+  await expect(page.getByTestId('explore-end')).toBeFocused();
 });
 
 // 004 SC-010: find, open, edit and delete a recipe using only the keyboard.

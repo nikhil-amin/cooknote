@@ -90,6 +90,71 @@ public final class RecipeTestSupport {
         return id;
     }
 
+    /** Sets visibility directly; {@code publishedAt} must be null exactly when Private. */
+    public static void setVisibility(JdbcTemplate jdbc, UUID recipeId, String visibility, Instant publishedAt) {
+        jdbc.update(
+                "UPDATE recipe SET visibility = ?, published_at = ? WHERE id = ?",
+                visibility,
+                publishedAt == null ? null : Timestamp.from(publishedAt),
+                recipeId);
+    }
+
+    /** A recipe published at the given time. */
+    public static UUID insertPublicRecipe(
+            JdbcTemplate jdbc, UUID owner, String name, String classification, Instant publishedAt) {
+        UUID id = insertRecipe(jdbc, owner, name, classification, 10, 20, publishedAt, publishedAt);
+        setVisibility(jdbc, id, "PUBLIC", publishedAt);
+        return id;
+    }
+
+    /**
+     * Many recipes in one statement, each with one ingredient, one step and its source submission.
+     * Recipe {@code n} (from 1) is named {@code namePattern} with "{n}" replaced by its number, and
+     * a public one is published {@code n} seconds after {@code publishedFrom}.
+     */
+    public static void seedRecipes(
+            JdbcTemplate jdbc,
+            UUID owner,
+            int count,
+            String visibility,
+            Instant publishedFrom,
+            String classification,
+            String namePattern) {
+        jdbc.update(
+                """
+                WITH ids AS (
+                    SELECT gen_random_uuid() AS submission_id, gen_random_uuid() AS recipe_id, n
+                      FROM generate_series(1, ?) AS n
+                ), submissions AS (
+                    INSERT INTO submission (id, owner_id, original_text, status, created_at, status_changed_at,
+                                            next_attempt_trigger, draft)
+                    SELECT submission_id, ?, 'Chop onions.', 'SAVED', now(), now(), 'SUBMISSION', '{}'::jsonb FROM ids
+                ), recipes AS (
+                    INSERT INTO recipe (id, owner_id, source_submission_id, name, classification, prep_minutes,
+                                        cook_minutes, created_at, updated_at, visibility, published_at)
+                    SELECT recipe_id, ?, submission_id, replace(?, '{n}', n::text), ?, 10, 20, now(), now(), ?,
+                           CASE WHEN ? = 'PUBLIC' THEN ?::timestamptz + make_interval(secs => n) END
+                      FROM ids
+                ), ingredients AS (
+                    INSERT INTO recipe_ingredient (recipe_id, position, name) SELECT recipe_id, 0, 'salt' FROM ids
+                )
+                INSERT INTO recipe_step (recipe_id, position, text) SELECT recipe_id, 0, 'Cook.' FROM ids
+                """,
+                count,
+                owner,
+                owner,
+                namePattern,
+                classification,
+                visibility,
+                visibility,
+                Timestamp.from(publishedFrom));
+    }
+
+    /** A visitor: no session and no CSRF token. */
+    public static ApiClient anonymous(int port) {
+        return new ApiClient(port);
+    }
+
     public static UUID sourceSubmission(JdbcTemplate jdbc, UUID recipeId) {
         return jdbc.queryForObject("SELECT source_submission_id FROM recipe WHERE id = ?", UUID.class, recipeId);
     }

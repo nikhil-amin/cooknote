@@ -29,9 +29,10 @@ test('account journey: register, log out, log in, rename, change password, delet
   await expect(page.getByRole('heading', { level: 1, name: 'Account settings' })).toBeVisible();
   await page.getByRole('button', { name: 'Log out' }).click();
   await expect(page).toHaveURL(/\/login/);
+  // The page behind is the home address, which shows a signed-out visitor Explore (005 FR-025).
   await page.goBack();
-  await expect(page).toHaveURL(/\/login/);
-  await expect(page.getByRole('heading', { level: 1, name: 'Log in' })).toBeVisible();
+  await expect(page).toHaveURL(/\/explore$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Explore' })).toBeVisible();
   await expect(myRecipesHeading(page)).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Account settings' })).toHaveCount(0);
 

@@ -53,6 +53,18 @@ describe('RegistrationPage', () => {
     mockedGet.mockReset();
   });
 
+  it('lets a visitor browse public recipes without registering', () => {
+    renderRoute(<RegistrationPage />, {
+      path: '/register',
+      auth: makeAuth({ status: 'signed-out', username: null }),
+    });
+
+    expect(screen.getByRole('link', { name: 'Browse public recipes' })).toHaveAttribute(
+      'href',
+      '/explore',
+    );
+  });
+
   it('shows the no-recovery notice above the fields', () => {
     renderPage();
 

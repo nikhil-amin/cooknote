@@ -19,7 +19,7 @@ function show(url: string) {
 const nav = () => screen.getByRole('navigation', { name: 'Main' });
 
 describe('signed-in layout and navigation', () => {
-  it('links to My Recipes, Add Recipe and Account', () => {
+  it('links to My Recipes, Explore, Add Recipe and Account, in that order', () => {
     show('/');
 
     expect(
@@ -28,6 +28,7 @@ describe('signed-in layout and navigation', () => {
         .map((link) => [link.textContent, link.getAttribute('href')]),
     ).toEqual([
       [expect.stringContaining('My Recipes'), '/'],
+      [expect.stringContaining('Explore'), '/explore'],
       [expect.stringContaining('Add Recipe'), '/recipes/new'],
       [expect.stringContaining('Account'), '/account'],
     ]);
@@ -35,6 +36,7 @@ describe('signed-in layout and navigation', () => {
 
   it.each([
     ['/', 'My Recipes'],
+    ['/explore', 'Explore'],
     ['/recipes/new', 'Add Recipe'],
     ['/account', 'Account'],
   ])('marks only the current destination on %s', (url, name) => {

@@ -103,7 +103,7 @@ test('add recipes, find one, edit it, see the conflict, and delete it', async ({
 
   // SC-008: the old links show not-found.
   await page.goto(recipeUrl);
-  await expect(page.getByText('This recipe could not be found.')).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Recipe not available' })).toBeVisible();
   await page.goto(submissionUrl);
   await expect(page.getByText('This submission could not be found.')).toBeVisible();
 });

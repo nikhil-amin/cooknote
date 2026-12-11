@@ -17,6 +17,9 @@ const SUBMISSION_ROUTE =
 const RECIPE_ROUTE =
   /^\/recipes\/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}(\/edit)?$/;
 
+/** Explore, with or without its search and filter. */
+const EXPLORE_ROUTE = /^\/explore(\?[^#]*)?$/;
+
 /**
  * Returns `value` only if it is one of the app's own routes; anything else (other sites,
  * protocol-relative URLs, unknown paths) becomes `/`, which prevents open redirects (FR-030).
@@ -25,7 +28,10 @@ export function safeReturnTo(value: string | null | undefined): string {
   if (value === null || value === undefined) {
     return '/';
   }
-  return ALLOWED.has(value) || SUBMISSION_ROUTE.test(value) || RECIPE_ROUTE.test(value)
-    ? value
-    : '/';
+  const allowed =
+    ALLOWED.has(value) ||
+    SUBMISSION_ROUTE.test(value) ||
+    RECIPE_ROUTE.test(value) ||
+    EXPLORE_ROUTE.test(value);
+  return allowed ? value : '/';
 }

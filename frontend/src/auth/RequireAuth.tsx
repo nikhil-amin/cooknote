@@ -2,7 +2,11 @@ import type { ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router';
 import { useAuth } from './useAuth';
 
-/** Shows its children only when signed in; otherwise goes to Login with a return path (FR-030). */
+/**
+ * Shows its children only when signed in; otherwise goes to Login with a return path (FR-030). A
+ * visitor at the home address goes to Explore instead, unless their session just ended (005
+ * FR-025).
+ */
 export function RequireAuth({ children }: { children: ReactNode }) {
   const auth = useAuth();
   const location = useLocation();
@@ -11,6 +15,9 @@ export function RequireAuth({ children }: { children: ReactNode }) {
     return <LoadingSession />;
   }
   if (auth.status === 'signed-out') {
+    if (location.pathname === '/' && auth.reason !== 'ended') {
+      return <Navigate to="/explore" replace />;
+    }
     const params = new URLSearchParams();
     if (auth.reason === 'ended') {
       params.set('ended', '1');

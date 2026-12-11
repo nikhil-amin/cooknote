@@ -32,6 +32,24 @@ describe('RequireAuth', () => {
     );
   });
 
+  it('sends a visitor at the home address to Explore', () => {
+    renderRoute(<RequireAuth>Secret recipes</RequireAuth>, {
+      path: '/',
+      auth: makeAuth({ status: 'signed-out', username: null }),
+    });
+
+    expect(screen.getByTestId('location')).toHaveTextContent(/^\/explore$/);
+  });
+
+  it('still sends an ended session at the home address to Login', () => {
+    renderRoute(<RequireAuth>Secret recipes</RequireAuth>, {
+      path: '/',
+      auth: makeAuth({ status: 'signed-out', username: null, reason: 'ended' }),
+    });
+
+    expect(screen.getByTestId('location')).toHaveTextContent('/login?ended=1&returnTo=%2F');
+  });
+
   it('shows nothing protected while the session is loading', () => {
     renderRoute(<RequireAuth>Secret recipes</RequireAuth>, {
       path: '/account',

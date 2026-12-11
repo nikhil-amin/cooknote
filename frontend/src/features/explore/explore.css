@@ -1,0 +1,11 @@
+/* Explore (005 contracts/ui-screens.md). Cards and search use the recipe styles. */
+
+/* Watched to load more on phones; it takes no visible space. */
+.explore-sentinel {
+  height: 1px;
+}
+
+.explore-end {
+  text-align: center;
+  font-weight: 600;
+}

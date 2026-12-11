@@ -50,6 +50,15 @@ describe('LoginPage', () => {
     mockedPost.mockReset();
   });
 
+  it('lets a visitor browse public recipes without logging in', () => {
+    renderLogin();
+
+    expect(screen.getByRole('link', { name: 'Browse public recipes' })).toHaveAttribute(
+      'href',
+      '/explore',
+    );
+  });
+
   it('logs in and goes to the landing page', async () => {
     const user = userEvent.setup();
     mockedPost.mockResolvedValue({
