@@ -80,6 +80,16 @@ describe('MyRecipesPage', () => {
     expect(await screen.findByRole('link', { name: PANEER.name })).toBeVisible();
   });
 
+  it('says in words whether each recipe is Public or Private', async () => {
+    mockedGet.mockResolvedValue(okResult(page([{ ...PANEER, visibility: 'PUBLIC' }, CHICKEN])));
+    show();
+    await screen.findByRole('link', { name: PANEER.name });
+
+    const [first, second] = screen.getAllByRole('listitem') as [HTMLElement, HTMLElement];
+    expect(within(first).getByText('Public')).toBeVisible();
+    expect(within(second).getByText('Private')).toBeVisible();
+  });
+
   it('shows loading, then a card per recipe', async () => {
     mockedGet.mockResolvedValue(okResult(page([PANEER, CHICKEN])));
     show();

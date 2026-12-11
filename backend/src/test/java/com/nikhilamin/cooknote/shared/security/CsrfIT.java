@@ -75,7 +75,8 @@ class CsrfIT {
                 new Endpoint("POST", "/api/v1/submissions/" + submission + "/retry", Map.of()),
                 new Endpoint("POST", "/api/v1/submissions/" + submission + "/recipe", Map.of("name", "Guarded")),
                 new Endpoint("PUT", "/api/v1/recipes/" + recipe, Map.of("name", "Guarded")),
-                new Endpoint("DELETE", "/api/v1/recipes/" + recipe, Map.of()));
+                new Endpoint("DELETE", "/api/v1/recipes/" + recipe, Map.of()),
+                new Endpoint("PUT", "/api/v1/recipes/" + recipe + "/visibility", Map.of("visibility", "PUBLIC")));
     }
 
     @Test

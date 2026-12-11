@@ -51,6 +51,15 @@ to the owner; do not quietly work around it.
   (`frontend/src/features/recipes`). All signed-in routes share `SignedInLayout` (skip link and
   main navigation); Log out is on `/account`. The recipe editor shared by draft review and edit
   is in `frontend/src/components/recipe-editor`.
+- Publishing and Explore (feature `005-publishing-explore`), in the `recipe` package.
+  `PUT /api/v1/recipes/{id}/visibility` (owner only) switches `PRIVATE`/`PUBLIC` without changing
+  the recipe `version`. Anonymous `GET /api/v1/public/recipes` (`q`, `classification`, `cursor`,
+  `size`; keyset paging, newest published first) and `GET /api/v1/public/recipes/{id}` return only
+  public recipes, never owner or submission data — see
+  `specs/005-publishing-explore/contracts/`. Migration `V7` (`visibility`, `published_at`,
+  `pg_trgm`, two partial indexes). Frontend routes `/explore` and `/recipes/:id` are open to
+  everyone (`OpenLayout` picks `SignedInLayout` or `PublicLayout`); signed-out `/` goes to
+  `/explore`; the main navigation has an Explore entry (`frontend/src/features/explore`).
 - API errors use RFC 9457 problem details under `/api/v1` (ADR-0014).
 - Settings come from the root `.env` (git-ignored); every setting is listed in `.env.example`
   and in `specs/001-project-foundation/contracts/configuration.md`.

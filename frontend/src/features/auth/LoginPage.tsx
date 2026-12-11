@@ -86,6 +86,11 @@ export function LoginPage() {
           Create an account
         </Link>
       </p>
+      <p>
+        <Link className="nav-link" to="/explore">
+          Browse public recipes
+        </Link>
+      </p>
     </PageShell>
   );
 }

@@ -1,6 +1,7 @@
 package com.nikhilamin.cooknote.recipe.dto;
 
 import com.nikhilamin.cooknote.recipe.Recipe;
+import com.nikhilamin.cooknote.recipe.RecipeVisibility;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -19,7 +20,9 @@ public record RecipeResponse(
         @Nullable String servings,
         Instant createdAt,
         Instant updatedAt,
-        long version) {
+        long version,
+        RecipeVisibility visibility,
+        @Nullable Instant publishedAt) {
 
     public record Ingredient(
             String name,
@@ -42,7 +45,9 @@ public record RecipeResponse(
                 recipe.getServings(),
                 recipe.getCreatedAt(),
                 recipe.getUpdatedAt(),
-                recipe.getVersion());
+                recipe.getVersion(),
+                recipe.getVisibility(),
+                recipe.getPublishedAt());
     }
 
     @Override

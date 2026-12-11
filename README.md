@@ -44,11 +44,12 @@ specs/        Spec Kit feature specifications, one folder per feature
 
 ## 🚧 Project Status
 
-Project foundation, accounts, AI recipe creation and recipe management are in place: you can
-register, log in and out, change your username and password, delete your account, add a recipe
-by describing it in your own words, review the AI draft and save it as a private recipe, and
-then find, view, edit and delete your saved recipes. Analysis uses a local fake analyzer; no real
-AI service is called. Publishing, photos and bookmarks come later.
+Project foundation, accounts, AI recipe creation, recipe management, and publishing with Explore
+are in place: you can register, log in and out, change your username and password, delete your
+account, add a recipe by describing it in your own words, review the AI draft and save it as a
+private recipe, then find, view, edit and delete your saved recipes, make one public and share its
+link. Anyone, signed in or not, can browse and search public recipes in Explore. Analysis uses a
+local fake analyzer; no real AI service is called. Photos, bookmarks and profiles come later.
 Development proceeds feature by feature using [GitHub Spec Kit](https://github.com/github/spec-kit).
 
 ## 🚀 Local Setup
@@ -134,12 +135,12 @@ npm ci          # first time, or after dependencies change
 npm run dev
 ```
 
-Open `http://localhost:5173`. You are sent to the **Log in** screen; choose **Create account**
-to register. Usernames are 3–30 letters, digits or underscores; passwords need at least 8
+Open `http://localhost:5173`. Signed out, you see **Explore**; choose **Register** (or **Log in**,
+then **Create account**). Usernames are 3–30 letters, digits or underscores; passwords need at least 8
 characters. There is **no password recovery**: if you forget your password, the account
 cannot be recovered. After signing in you see **My Recipes**. The navigation (a bottom bar on a
-phone) leads to **My Recipes**, **Add Recipe** and **Account**, where you can change your
-username or password, delete the account and **Log out**.
+phone) leads to **My Recipes**, **Add Recipe**, **Explore** and **Account**, where you can change
+your username or password, delete the account and **Log out**.
 
 **Adding a recipe:** choose **Add Recipe**, describe the recipe in your own words (up to 10,000
 characters) and choose **Analyse Recipe**. The screen shows the progress; when the draft is ready,
@@ -156,6 +157,15 @@ or name. Open a recipe to see it, then:
   is refused and you can reload the latest version.
 - **Delete** removes the recipe permanently after a confirmation, together with the original text
   you submitted for it.
+
+**Publishing and sharing:** every recipe starts **Private**. On its page, **Make public** shows it
+to anyone who has the link and lists it in Explore; **Copy link** (or **Share…**, where the browser
+offers it) shares it. **Make private** takes it back after a confirmation: it leaves Explore and
+the link stops working for everyone but you.
+
+**Explore** (`/explore`) lists everyone's public recipes, most recently published first, with the
+creator's username. Search by part of a name and show only **Veg** or **Non-veg**. More recipes
+load with **Load more** (on a phone, also as you scroll). No account is needed.
 
 **Simulating analyzer failures** (with `COOKNOTE_FAKE_ANALYZER_FAILURE_SIMULATION=true`): add a
 line `#fake:<mode>` to the recipe text, where `<mode>` is one of `empty`, `malformed`,
@@ -181,7 +191,7 @@ protection rely on. Stop it with `Ctrl+C`.
 | Frontend auto-format | `npm run format` | `frontend/` |
 | Frontend production build | `npm run build` | `frontend/` |
 | Install the e2e browser (once) | `npx playwright install chromium` | `frontend/` |
-| End-to-end tests (status, account, recipe creation and management journeys, failure and retry, keyboard, accessibility) | `npm run test:e2e` | `frontend/` |
+| End-to-end tests (status, account, recipe creation, management, publishing and Explore journeys, failure and retry, keyboard, accessibility) | `npm run test:e2e` | `frontend/` |
 
 - Backend integration tests (`*IT`) run against a disposable PostgreSQL container started by
   Testcontainers. Docker Desktop must be running; your local database and `.env` are never used.

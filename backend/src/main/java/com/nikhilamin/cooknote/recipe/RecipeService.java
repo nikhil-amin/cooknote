@@ -6,6 +6,8 @@ import com.nikhilamin.cooknote.recipe.dto.RecipePage;
 import com.nikhilamin.cooknote.recipe.dto.RecipeResponse;
 import com.nikhilamin.cooknote.recipe.dto.RecipeSummary;
 import com.nikhilamin.cooknote.recipe.dto.RecipeUpdateRequest;
+import com.nikhilamin.cooknote.recipe.dto.RecipeVisibilityRequest;
+import com.nikhilamin.cooknote.recipe.dto.RecipeVisibilityResponse;
 import com.nikhilamin.cooknote.shared.web.FieldError;
 import com.nikhilamin.cooknote.shared.web.ValidationFailedException;
 import java.time.Clock;
@@ -24,8 +26,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Recipe use cases. A recipe is created only by the owner's save of a reviewed draft (003 FR-023);
- * its owner can then find, view, edit and delete it. Every lookup includes the owner (004 research
- * R7).
+ * its owner can then find, view, edit, publish and delete it. Every lookup includes the owner (004
+ * research R7).
  */
 @Service
 public class RecipeService {
@@ -121,6 +123,39 @@ public class RecipeService {
     private RecipeVersionConflictException conflict(UUID ownerId, UUID id) {
         events.record(RecipeEventLog.Event.RECIPE_UPDATE_CONFLICT, id, ownerId);
         return new RecipeVersionConflictException();
+    }
+
+    /**
+     * Makes the owner's recipe public or private (005 FR-002–FR-004, research R3). One transaction
+     * under a row lock (ADR-0011) writes only the visibility and published time, so the content,
+     * version and updated time stay. Asking for the current visibility changes nothing.
+     */
+    public RecipeVisibilityResponse changeVisibility(UUID ownerId, UUID id, RecipeVisibilityRequest request) {
+        List<FieldError> errors = new ArrayList<>();
+        RecipeVisibility requested = RecipeVisibility.parse(request.visibility(), errors);
+        if (requested == null) {
+            throw new ValidationFailedException(errors);
+        }
+        VisibilityChange change = transaction.execute(status -> applyVisibility(ownerId, id, requested));
+        events.record(change.event(), id, ownerId);
+        return change.response();
+    }
+
+    private record VisibilityChange(RecipeVisibilityResponse response, RecipeEventLog.Event event) {}
+
+    private VisibilityChange applyVisibility(UUID ownerId, UUID id, RecipeVisibility requested) {
+        Recipe recipe = recipes.findByIdAndOwnerIdForUpdate(id, ownerId).orElseThrow(RecipeNotFoundException::new);
+        if (recipe.getVisibility() == requested) {
+            return new VisibilityChange(
+                    new RecipeVisibilityResponse(id, requested, recipe.getPublishedAt()),
+                    RecipeEventLog.Event.RECIPE_VISIBILITY_UNCHANGED);
+        }
+        boolean publishing = requested == RecipeVisibility.PUBLIC;
+        Instant publishedAt = publishing ? clock.instant().truncatedTo(ChronoUnit.MICROS) : null;
+        queries.setVisibility(id, ownerId, requested, publishedAt);
+        return new VisibilityChange(
+                new RecipeVisibilityResponse(id, requested, publishedAt),
+                publishing ? RecipeEventLog.Event.RECIPE_PUBLISHED : RecipeEventLog.Event.RECIPE_MADE_PRIVATE);
     }
 
     /**

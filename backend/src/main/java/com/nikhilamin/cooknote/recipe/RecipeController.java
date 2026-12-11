@@ -1,14 +1,14 @@
 package com.nikhilamin.cooknote.recipe;
 
 import com.nikhilamin.cooknote.account.AccountPrincipal;
-import com.nikhilamin.cooknote.recipe.RecipeErrors.RecipeNotFoundException;
 import com.nikhilamin.cooknote.recipe.dto.RecipePage;
 import com.nikhilamin.cooknote.recipe.dto.RecipeResponse;
 import com.nikhilamin.cooknote.recipe.dto.RecipeUpdateRequest;
+import com.nikhilamin.cooknote.recipe.dto.RecipeVisibilityRequest;
+import com.nikhilamin.cooknote.recipe.dto.RecipeVisibilityResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.CacheControl;
 import org.springframework.http.MediaType;
@@ -57,7 +57,7 @@ public class RecipeController {
     public ResponseEntity<RecipeResponse> get(
             @PathVariable("id") String id,
             @Parameter(hidden = true) @AuthenticationPrincipal AccountPrincipal principal) {
-        return noStore(service.get(principal.id(), parse(id)));
+        return noStore(service.get(principal.id(), RecipeIds.parse(id)));
     }
 
     @PutMapping(
@@ -72,7 +72,22 @@ public class RecipeController {
             @PathVariable("id") String id,
             @RequestBody RecipeUpdateRequest body,
             @Parameter(hidden = true) @AuthenticationPrincipal AccountPrincipal principal) {
-        return noStore(service.update(principal.id(), parse(id), body));
+        return noStore(service.update(principal.id(), RecipeIds.parse(id), body));
+    }
+
+    @PutMapping(
+            path = "/{id}/visibility",
+            consumes = MediaType.APPLICATION_JSON_VALUE,
+            produces = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(
+            summary = "Make a recipe public or private",
+            description = "A public recipe appears in Explore and anyone with its link can see it. This is not"
+                    + " an edit: the version and updated time stay (005 FR-002–FR-006).")
+    public ResponseEntity<RecipeVisibilityResponse> changeVisibility(
+            @PathVariable("id") String id,
+            @RequestBody RecipeVisibilityRequest body,
+            @Parameter(hidden = true) @AuthenticationPrincipal AccountPrincipal principal) {
+        return noStore(service.changeVisibility(principal.id(), RecipeIds.parse(id), body));
     }
 
     @DeleteMapping(path = "/{id}")
@@ -82,21 +97,8 @@ public class RecipeController {
     public ResponseEntity<Void> delete(
             @PathVariable("id") String id,
             @Parameter(hidden = true) @AuthenticationPrincipal AccountPrincipal principal) {
-        service.delete(principal.id(), parse(id));
+        service.delete(principal.id(), RecipeIds.parse(id));
         return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
-    }
-
-    /** A malformed ID cannot name a recipe: 404 like an unknown one. */
-    private static UUID parse(String id) {
-        try {
-            UUID uuid = UUID.fromString(id);
-            if (!uuid.toString().equalsIgnoreCase(id)) {
-                throw new RecipeNotFoundException();
-            }
-            return uuid;
-        } catch (IllegalArgumentException ex) {
-            throw new RecipeNotFoundException();
-        }
     }
 
     private static <T> ResponseEntity<T> noStore(T body) {

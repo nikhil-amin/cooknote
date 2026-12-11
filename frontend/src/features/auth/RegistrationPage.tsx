@@ -99,6 +99,11 @@ export function RegistrationPage() {
           Log in
         </Link>
       </p>
+      <p>
+        <Link className="nav-link" to="/explore">
+          Browse public recipes
+        </Link>
+      </p>
     </PageShell>
   );
 }

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { deleteJson, getJson, putJson } from '../../api/client';
 import { okResult, problem } from '../submissions/testData';
-import { deleteRecipe, getRecipe, listRecipes, updateRecipe } from './recipesApi';
+import { deleteRecipe, getRecipe, listRecipes, setVisibility, updateRecipe } from './recipesApi';
 import { page, recipe, RECIPE_ID, summary } from './testData';
 
 vi.mock('../../api/client', async (importOriginal) => {
@@ -19,6 +19,28 @@ describe('recipesApi', () => {
     mockedGet.mockReset();
     mockedPut.mockReset();
     mockedDelete.mockReset();
+  });
+
+  it('changes visibility with a PUT, which carries the CSRF header', async () => {
+    const changed = { id: RECIPE_ID, visibility: 'PUBLIC', publishedAt: '2026-12-11T08:00:00Z' };
+    mockedPut.mockResolvedValue(okResult(changed));
+
+    await expect(setVisibility(RECIPE_ID, 'PUBLIC')).resolves.toEqual({ ok: true, value: changed });
+    expect(mockedPut).toHaveBeenCalledWith(`/api/v1/recipes/${RECIPE_ID}/visibility`, {
+      visibility: 'PUBLIC',
+    });
+  });
+
+  it.each([
+    [400, 'VALIDATION_FAILED'],
+    [404, 'RECIPE_NOT_FOUND'],
+  ])('reports %i %s from a visibility change', async (status, code) => {
+    mockedPut.mockResolvedValue(problem(status, code));
+
+    await expect(setVisibility(RECIPE_ID, 'PRIVATE')).resolves.toMatchObject({
+      ok: false,
+      failure: { code },
+    });
   });
 
   it('reads one recipe', async () => {

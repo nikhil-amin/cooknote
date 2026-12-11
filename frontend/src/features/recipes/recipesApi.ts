@@ -6,6 +6,8 @@ import {
   toSubmissionFailure,
 } from '../submissions/submissionsApi';
 
+export type RecipeVisibility = 'PRIVATE' | 'PUBLIC';
+
 /** contracts/recipes-api.md. */
 export interface Recipe extends RecipeContent {
   id: string;
@@ -15,7 +17,13 @@ export interface Recipe extends RecipeContent {
   updatedAt: string;
   /** Sent back on edit, so a stale edit is refused. */
   version: number;
+  visibility: RecipeVisibility;
+  /** When the recipe last became Public; null while Private. */
+  publishedAt: string | null;
 }
+
+/** The part of a recipe a visibility change can alter. */
+export type VisibilityState = Pick<Recipe, 'visibility' | 'publishedAt'>;
 
 export interface RecipeSummary {
   id: string;
@@ -23,6 +31,7 @@ export interface RecipeSummary {
   classification: Classification;
   totalMinutes: number | null;
   updatedAt: string;
+  visibility: RecipeVisibility;
 }
 
 export interface RecipePage {
@@ -50,7 +59,8 @@ const BASE = '/api/v1/recipes';
 
 const path = (id: string) => `${BASE}/${encodeURIComponent(id)}`;
 
-function outcome<T>(
+/** A response body that looks as expected, or the reason there is none. */
+export function recipeOutcome<T>(
   result: ApiResult<T>,
   isValue: (body: Record<string, unknown>) => boolean,
 ): RecipeOutcome<T> {
@@ -86,14 +96,14 @@ export async function listRecipes(
   }
   query.set('page', String(page));
   query.set('size', String(RECIPE_PAGE_SIZE));
-  return outcome(await getJson<RecipePage>(`${BASE}?${query.toString()}`), (body) =>
+  return recipeOutcome(await getJson<RecipePage>(`${BASE}?${query.toString()}`), (body) =>
     Array.isArray(body.items),
   );
 }
 
 /** GET /api/v1/recipes/{id}. */
 export async function getRecipe(id: string): Promise<RecipeOutcome<Recipe>> {
-  return outcome(await getJson<Recipe>(path(id)), isRecipe);
+  return recipeOutcome(await getJson<Recipe>(path(id)), isRecipe);
 }
 
 /** PUT /api/v1/recipes/{id}: replaces the content if the recipe is still at `version`. */
@@ -102,7 +112,18 @@ export async function updateRecipe(
   content: RecipeContent,
   version: number,
 ): Promise<RecipeOutcome<Recipe>> {
-  return outcome(await putJson<Recipe>(path(id), { ...content, version }), isRecipe);
+  return recipeOutcome(await putJson<Recipe>(path(id), { ...content, version }), isRecipe);
+}
+
+/** PUT /api/v1/recipes/{id}/visibility: not an edit, so no version is sent. */
+export async function setVisibility(
+  id: string,
+  visibility: RecipeVisibility,
+): Promise<RecipeOutcome<VisibilityState>> {
+  return recipeOutcome(
+    await putJson<VisibilityState>(`${path(id)}/visibility`, { visibility }),
+    (body) => typeof body.visibility === 'string',
+  );
 }
 
 /** DELETE /api/v1/recipes/{id}: permanent. */

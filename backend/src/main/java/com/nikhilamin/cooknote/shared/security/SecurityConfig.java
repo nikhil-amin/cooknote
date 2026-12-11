@@ -77,6 +77,10 @@ public class SecurityConfig {
                                 // Logout is idempotent: without a session it still answers 204.
                                 .requestMatchers(HttpMethod.DELETE, "/api/v1/session")
                                 .permitAll()
+                                // Explore and shared recipe links work without an account. Every
+                                // query behind these returns public recipes only (005 research R5).
+                                .requestMatchers(HttpMethod.GET, "/api/v1/public/**")
+                                .permitAll()
                                 .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html", "/error")
                                 .permitAll()
                                 .anyRequest()

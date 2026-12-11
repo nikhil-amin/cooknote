@@ -16,8 +16,8 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
 /**
- * A saved recipe (requirements §5, data-model.md recipe.*). Private by construction: nothing can
- * publish yet, so there is no visibility (spec Assumptions). Never serialized to the API.
+ * A saved recipe (requirements §5, data-model.md recipe.*). It starts Private and only its owner
+ * can publish it (005 FR-001, FR-002). Never serialized to the API.
  */
 @Entity
 @Table(name = "recipe")
@@ -70,6 +70,17 @@ public class Recipe {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
+    /**
+     * PRIVATE or PUBLIC. Never written by an entity update, so an edit cannot revert a visibility
+     * change; {@link RecipeQueryRepository#setVisibility} is the only writer (005 research R3).
+     */
+    @Column(name = "visibility", nullable = false, updatable = false, length = 10)
+    private String visibility;
+
+    /** When the recipe last became Public; null while Private (005 FR-003). */
+    @Column(name = "published_at", updatable = false)
+    private @Nullable Instant publishedAt;
+
     /** Optimistic lock (ADR-0011); null until first persisted, so Spring Data sees a new entity. */
     @Version
     @Column(name = "version", nullable = false)
@@ -84,6 +95,7 @@ public class Recipe {
         recipe.ownerId = ownerId;
         recipe.sourceSubmissionId = sourceSubmissionId;
         recipe.createdAt = now;
+        recipe.visibility = RecipeVisibility.PRIVATE.name();
         recipe.update(content, now);
         return recipe;
     }
@@ -160,6 +172,14 @@ public class Recipe {
 
     public Instant getUpdatedAt() {
         return updatedAt;
+    }
+
+    public RecipeVisibility getVisibility() {
+        return RecipeVisibility.valueOf(visibility);
+    }
+
+    public @Nullable Instant getPublishedAt() {
+        return publishedAt;
     }
 
     public Long getVersion() {

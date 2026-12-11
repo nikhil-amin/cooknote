@@ -78,6 +78,21 @@ class RecipeListIT {
         throw new AssertionError("hasMore never became false");
     }
 
+    /** 005 FR-007: each card says whether the recipe is Public or Private. */
+    @Test
+    void summariesCarryVisibility() {
+        try (User user = newUser(port, jdbc, "Labels")) {
+            Seeded shared = seed(user, "Shared", "VEG", 1, 2);
+            seed(user, "Hidden", "VEG", 1, 1);
+            RecipeTestSupport.setVisibility(jdbc, shared.id(), "PUBLIC", BASE);
+
+            JsonNode items = list(user, "").json().path("items");
+
+            assertThat(items.get(0).path("visibility").asString()).isEqualTo("PUBLIC");
+            assertThat(items.get(1).path("visibility").asString()).isEqualTo("PRIVATE");
+        }
+    }
+
     @Test
     void aNewUserHasAnEmptyList() {
         try (User user = newUser(port, jdbc, "Empty")) {

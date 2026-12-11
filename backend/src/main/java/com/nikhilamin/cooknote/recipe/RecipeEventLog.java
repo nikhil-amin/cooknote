@@ -20,7 +20,11 @@ public class RecipeEventLog {
     public enum Event {
         RECIPE_UPDATED,
         RECIPE_UPDATE_CONFLICT,
-        RECIPE_DELETED
+        RECIPE_DELETED,
+        RECIPE_PUBLISHED,
+        RECIPE_MADE_PRIVATE,
+        /** A request for the visibility the recipe already had. */
+        RECIPE_VISIBILITY_UNCHANGED
     }
 
     public void record(Event event, UUID recipeId, UUID userId) {

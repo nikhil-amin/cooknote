@@ -1,5 +1,6 @@
 package com.nikhilamin.cooknote.recipe.dto;
 
+import com.nikhilamin.cooknote.recipe.RecipeVisibility;
 import java.time.Instant;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -10,7 +11,8 @@ public record RecipeSummary(
         String name,
         String classification,
         @Nullable Integer totalMinutes,
-        Instant updatedAt) {
+        Instant updatedAt,
+        RecipeVisibility visibility) {
 
     @Override
     public String toString() {

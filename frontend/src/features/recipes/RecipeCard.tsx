@@ -15,6 +15,9 @@ export function RecipeCard({ recipe, listSearch }: { recipe: RecipeSummary; list
         </Link>
       </h2>
       <ClassificationBadge classification={recipe.classification} />
+      <p className="recipe-card__visibility">
+        {recipe.visibility === 'PUBLIC' ? 'Public' : 'Private'}
+      </p>
       <p>
         {recipe.totalMinutes === null
           ? 'Total time not specified'

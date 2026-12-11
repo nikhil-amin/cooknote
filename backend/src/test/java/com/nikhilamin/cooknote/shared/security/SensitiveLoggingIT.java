@@ -205,6 +205,47 @@ class SensitiveLoggingIT {
                 .contains("event=SOURCE_SUBMISSION_DELETED submissionId=");
     }
 
+    /** 005 SC-008, FR-023: publishing and Explore log IDs only, never names or search text. */
+    @Test
+    void publishedContentAndExploreSearchTextNeverReachTheLog(CapturedOutput output) {
+        String marker = "Pq" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+        UUID recipe;
+        try (RecipeTestSupport.User user = RecipeTestSupport.newUser(port, jdbc, "PublishLog");
+                ApiClient visitor = RecipeTestSupport.anonymous(port)) {
+            recipe = RecipeTestSupport.insertRecipe(jdbc, user.id(), "Name " + marker);
+            String visibility = "/api/v1/recipes/" + recipe + "/visibility";
+
+            assertThat(user.client()
+                            .put(visibility, Map.of("visibility", "PUBLIC"))
+                            .status())
+                    .isEqualTo(200);
+            assertThat(user.client()
+                            .put(visibility, Map.of("visibility", "PUBLIC"))
+                            .status())
+                    .isEqualTo(200);
+            assertThat(visitor.get("/api/v1/public/recipes/" + recipe).status()).isEqualTo(200);
+            assertThat(visitor.get("/api/v1/public/recipes?q=" + marker).status())
+                    .isEqualTo(200);
+            assertThat(visitor.get("/api/v1/public/recipes?cursor=bad&q=" + marker)
+                            .status())
+                    .isEqualTo(400);
+            assertThat(user.client()
+                            .put(visibility, Map.of("visibility", marker))
+                            .status())
+                    .isEqualTo(400);
+            assertThat(user.client()
+                            .put(visibility, Map.of("visibility", "PRIVATE"))
+                            .status())
+                    .isEqualTo(200);
+        }
+
+        assertThat(output.getAll())
+                .doesNotContain(marker)
+                .contains("event=RECIPE_PUBLISHED recipeId=" + recipe + " userId=")
+                .contains("event=RECIPE_VISIBILITY_UNCHANGED recipeId=" + recipe + " userId=")
+                .contains("event=RECIPE_MADE_PRIVATE recipeId=" + recipe + " userId=");
+    }
+
     private static void collectTokens(ApiClient client, Set<String> secrets) {
         client.get("/api/v1/session");
         client.sessionCookie().ifPresent(secrets::add);

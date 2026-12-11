@@ -3,6 +3,9 @@ import { expect, type Page, test } from '@playwright/test';
 import {
   addRecipeViaUi,
   FR_AI_01_EXAMPLE,
+  openAnonymousPage,
+  openMyRecipeViaUi,
+  publishRecipeViaUi,
   registerViaUi,
   saveRecipeViaUi,
   uniqueUsername,
@@ -157,6 +160,84 @@ for (const viewport of VIEWPORTS) {
         { path: '', primary: 'Add another recipe', primaryRole: 'link' },
         label('saved submission'),
       );
+    });
+  });
+}
+
+// 005 SC-009: visibility on the details screen, the make-private dialog, Explore in each of its
+// states and the public view.
+for (const viewport of VIEWPORTS) {
+  test.describe(`publishing and Explore screens, ${viewport.name}`, () => {
+    const size = { width: viewport.width, height: viewport.height };
+    test.use({ viewport: size });
+
+    test('visibility, dialog, Explore states and public view', async ({ page, browser }) => {
+      test.setTimeout(90_000);
+      const username = uniqueUsername('AxeShare');
+      const name = `Axe curry ${username}`;
+      const label = (screen: string) => `${screen} (${viewport.name})`;
+      await registerViaUi(page, username);
+      await saveRecipeViaUi(page, name, 'Veg');
+      const recipeUrl = await openMyRecipeViaUi(page, name);
+      await expect(page.getByRole('button', { name: 'Make public' })).toBeVisible();
+      await expectAccessible(page, label('private recipe details'));
+
+      await publishRecipeViaUi(page);
+      await expect(page.getByRole('button', { name: 'Copy link' })).toBeVisible();
+      await expectAccessible(page, label('public recipe details'));
+
+      await page.getByRole('button', { name: 'Make private' }).click();
+      const dialog = page.getByRole('dialog', { name: 'Make this recipe private?' });
+      await expect(dialog).toBeVisible();
+      await expectAccessible(page, label('make-private dialog'));
+      // axe reports text in its own background colour as "incomplete", not as a violation.
+      await expect(dialog.getByRole('button', { name: 'Make private' })).toHaveCSS(
+        'color',
+        'rgb(255, 255, 255)',
+      );
+      await page.keyboard.press('Escape');
+
+      await page.goto('/explore');
+      await expect(page.getByRole('link', { name })).toBeVisible();
+      await expectAccessible(page, label('Explore, signed in'));
+
+      const visitor = await openAnonymousPage(browser, { viewport: size });
+      await visitor.goto('/explore');
+      await expect(visitor.getByRole('link', { name })).toBeVisible();
+      await expectAccessible(visitor, label('Explore with results'));
+      await expect(visitor.getByRole('link', { name: 'Register' })).toHaveCSS(
+        'color',
+        'rgb(255, 255, 255)',
+      );
+
+      await visitor.getByLabel('Search recipes').fill(name);
+      await expect(visitor.getByTestId('explore-end')).toBeVisible();
+      await expect(visitor.getByRole('link', { name })).toBeVisible();
+      await expectAccessible(visitor, label('Explore at the end'));
+
+      await visitor.getByLabel('Search recipes').fill(`nothing ${username}`);
+      await expect(visitor.getByText('No recipes match your search.')).toBeVisible();
+      await expectAccessible(visitor, label('Explore with no results'));
+
+      // The database is shared between runs, so "nothing shared" is answered by the test.
+      await visitor.route(
+        (url) => url.pathname === '/api/v1/public/recipes',
+        (route) => route.fulfill({ json: { items: [], nextCursor: null } }),
+      );
+      await visitor.goto('/explore');
+      await expect(visitor.getByText('No recipes have been shared yet.')).toBeVisible();
+      await expectAccessible(visitor, label('Explore with nothing shared'));
+
+      await visitor.goto(recipeUrl);
+      await expect(visitor.getByRole('heading', { level: 1, name })).toBeVisible();
+      await expectAccessible(visitor, label('public recipe view'));
+
+      await visitor.goto('/recipes/00000000-0000-0000-0000-000000000000');
+      await expect(
+        visitor.getByRole('heading', { level: 1, name: 'Recipe not available' }),
+      ).toBeVisible();
+      await expectAccessible(visitor, label('recipe not available'));
+      await visitor.context().close();
     });
   });
 }

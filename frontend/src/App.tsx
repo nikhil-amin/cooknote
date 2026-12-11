@@ -1,6 +1,7 @@
 import { Route, Routes } from 'react-router';
 import { RequireAnonymous } from './auth/RequireAnonymous';
 import { RequireAuth } from './auth/RequireAuth';
+import { OpenLayout } from './components/OpenLayout';
 import { SignedInLayout } from './components/SignedInLayout';
 import { AccountSettingsPage } from './features/account/AccountSettingsPage';
 import { ChangePasswordPage } from './features/account/ChangePasswordPage';
@@ -8,9 +9,10 @@ import { DeleteAccountPage } from './features/account/DeleteAccountPage';
 import { LoginPage } from './features/auth/LoginPage';
 import { RegistrationPage } from './features/auth/RegistrationPage';
 import { NotFoundPage } from './features/common/NotFoundPage';
+import { ExplorePage } from './features/explore/ExplorePage';
 import { EditRecipePage } from './features/recipes/EditRecipePage';
 import { MyRecipesPage } from './features/recipes/MyRecipesPage';
-import { RecipeDetailsPage } from './features/recipes/RecipeDetailsPage';
+import { RecipePage } from './features/recipes/RecipePage';
 import { StatusPage } from './features/status/StatusPage';
 import { AddRecipePage } from './features/submissions/AddRecipePage';
 import { ReviewPage } from './features/submissions/ReviewPage';
@@ -31,7 +33,6 @@ export function App() {
       >
         <Route path="/" element={<MyRecipesPage />} />
         <Route path="/recipes/new" element={<AddRecipePage />} />
-        <Route path="/recipes/:id" element={<RecipeDetailsPage />} />
         <Route path="/recipes/:id/edit" element={<EditRecipePage />} />
         <Route path="/submissions" element={<SubmissionsPage />} />
         <Route path="/submissions/:id" element={<SubmissionPage />} />
@@ -39,6 +40,11 @@ export function App() {
         <Route path="/account" element={<AccountSettingsPage />} />
         <Route path="/account/password" element={<ChangePasswordPage />} />
         <Route path="/account/delete" element={<DeleteAccountPage />} />
+      </Route>
+      {/* Open to everyone; the frame depends on who is looking. */}
+      <Route element={<OpenLayout />}>
+        <Route path="/explore" element={<ExplorePage />} />
+        <Route path="/recipes/:id" element={<RecipePage />} />
       </Route>
       <Route
         path="/login"
