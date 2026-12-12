@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import { PageShell } from '../../components/PageShell';
 import type { PublicRecipe } from '../explore/exploreApi';
+import { CreatorLink } from '../profile/CreatorLink';
+import { openedFromProfile } from '../profile/fromProfile';
 import { openedFromSaved } from '../saved/fromSaved';
 import { SaveRecipeButton } from '../saved/SaveRecipeButton';
 import { formatDate } from './formatDate';
@@ -24,6 +26,13 @@ export function PublicRecipeView({ recipe }: { recipe: PublicRecipe }) {
   const state: unknown = useLocation().state;
   const exploreSearch = exploreSearchOf(state);
   const fromSaved = openedFromSaved(state);
+  const profile = openedFromProfile(state);
+  const back =
+    profile !== null
+      ? { to: `/cooks/${profile}`, label: `Back to ${profile}’s profile` }
+      : fromSaved
+        ? { to: '/saved', label: 'Back to Saved' }
+        : { to: `/explore${exploreSearch}`, label: 'Back to Explore' };
   // Set when saving finds the recipe has been made private or deleted since it was shown.
   const [unavailable, setUnavailable] = useState(false);
 
@@ -36,7 +45,7 @@ export function PublicRecipeView({ recipe }: { recipe: PublicRecipe }) {
       <div className="stack">
         <div>
           <p className="recipe-creator">
-            by <strong>{recipe.creatorUsername}</strong>
+            <CreatorLink username={recipe.creatorUsername} />
           </p>
           <p className="recipe-dates">
             Published <time dateTime={recipe.publishedAt}>{formatDate(recipe.publishedAt)}</time>
@@ -52,8 +61,8 @@ export function PublicRecipeView({ recipe }: { recipe: PublicRecipe }) {
         <RecipeBody recipe={recipe} />
         <ShareRecipe recipeId={recipe.id} name={recipe.name} />
         <p>
-          <Link className="nav-link" to={fromSaved ? '/saved' : `/explore${exploreSearch}`}>
-            {fromSaved ? 'Back to Saved' : 'Back to Explore'}
+          <Link className="nav-link" to={back.to}>
+            {back.label}
           </Link>
         </p>
       </div>

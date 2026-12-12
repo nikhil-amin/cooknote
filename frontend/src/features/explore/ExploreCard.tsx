@@ -1,4 +1,5 @@
 import { Link } from 'react-router';
+import { CreatorLink } from '../profile/CreatorLink';
 import { ClassificationBadge } from '../recipes/ClassificationBadge';
 import type { PublicRecipeSummary } from './exploreApi';
 import '../recipes/recipes.css';
@@ -24,7 +25,9 @@ export function ExploreCard({
           ? 'Total time not specified'
           : `Total ${String(recipe.totalMinutes)} min`}
       </p>
-      <p>by {recipe.creatorUsername}</p>
+      <p>
+        <CreatorLink username={recipe.creatorUsername} />
+      </p>
     </li>
   );
 }

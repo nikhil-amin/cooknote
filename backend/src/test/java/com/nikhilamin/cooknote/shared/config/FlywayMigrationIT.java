@@ -41,19 +41,19 @@ class FlywayMigrationIT {
     }
 
     @Test
-    void schemaIsAtVersion8() {
+    void schemaIsAtVersion9() {
         assertThat(flyway.info().current()).isNotNull();
-        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("8");
+        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("9");
     }
 
     @Test
-    void historyHasEightSuccessfulMigrations() {
+    void historyHasNineSuccessfulMigrations() {
         Integer total = jdbcTemplate.queryForObject("SELECT count(*) FROM flyway_schema_history", Integer.class);
         Integer successful =
                 jdbcTemplate.queryForObject("SELECT count(*) FROM flyway_schema_history WHERE success", Integer.class);
 
-        assertThat(total).isEqualTo(8);
-        assertThat(successful).isEqualTo(8);
+        assertThat(total).isEqualTo(9);
+        assertThat(successful).isEqualTo(9);
     }
 
     @Test
@@ -77,7 +77,10 @@ class FlywayMigrationIT {
                         "user_account");
     }
 
-    /** Feature 004: one owner-leading index per sort order of My Recipes (data-model.md V6). */
+    /**
+     * Feature 004: one owner-leading index per sort order of My Recipes (data-model.md V6). Feature
+     * 007 adds the partial index for a profile's list and count (data-model.md V9).
+     */
     @Test
     void recipeListIndexesReplaceTheOwnerIndex() {
         List<String> indexes = jdbcTemplate.queryForList("""
@@ -92,6 +95,9 @@ class FlywayMigrationIT {
                                 + " (owner_id, created_at, id)",
                         "CREATE INDEX recipe_owner_name_idx ON public.recipe USING btree"
                                 + " (owner_id, lower((name)::text), created_at, id)",
+                        "CREATE INDEX recipe_owner_public_published_idx ON public.recipe USING btree"
+                                + " (owner_id, published_at DESC, id DESC)"
+                                + " WHERE ((visibility)::text = 'PUBLIC'::text)",
                         "CREATE INDEX recipe_owner_updated_idx ON public.recipe USING btree"
                                 + " (owner_id, updated_at DESC, id DESC)");
     }

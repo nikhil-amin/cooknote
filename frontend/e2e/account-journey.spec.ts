@@ -2,8 +2,8 @@ import { expect, test } from '@playwright/test';
 import {
   loginViaUi,
   myRecipesHeading,
-  navLink,
   NEW_PASSWORD,
+  openAccountSettings,
   PASSWORD,
   registerViaUi,
   uniqueUsername,
@@ -25,11 +25,14 @@ test('account journey: register, log out, log in, rename, change password, delet
 
   // Log out; Back must not show protected content (US2 scenario 3). Visit a protected page
   // first so it is in the history behind the logout.
-  await navLink(page, 'Account').click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Account settings' })).toBeVisible();
+  await openAccountSettings(page);
   await page.getByRole('button', { name: 'Log out' }).click();
   await expect(page).toHaveURL(/\/login/);
-  // The page behind is the home address, which shows a signed-out visitor Explore (005 FR-025).
+  // Behind are the personal profile, which asks for a login, and then the home address, which
+  // shows a signed-out visitor Explore (005 FR-025).
+  await page.goBack();
+  await expect(page).toHaveURL(/\/login\?returnTo=%2Fprofile$/);
+  await expect(page.getByRole('button', { name: 'Log out' })).toHaveCount(0);
   await page.goBack();
   await expect(page).toHaveURL(/\/explore$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Explore' })).toBeVisible();
@@ -47,7 +50,7 @@ test('account journey: register, log out, log in, rename, change password, delet
   expect(storage).toEqual({ local: 0, session: 0 });
 
   // Rename.
-  await navLink(page, 'Account').click();
+  await openAccountSettings(page);
   await page.getByLabel('New username').fill(renamed);
   await page.getByRole('button', { name: 'Check availability' }).click();
   await expect(page.getByText(`${renamed} is available.`)).toBeVisible();
@@ -58,7 +61,7 @@ test('account journey: register, log out, log in, rename, change password, delet
   const otherContext = await browser.newContext();
   const otherPage = await otherContext.newPage();
   await loginViaUi(otherPage, renamed);
-  await navLink(otherPage, 'Account').click();
+  await openAccountSettings(otherPage);
 
   // Change password: this device continues, the other is signed out (FR-020).
   await page.getByRole('link', { name: 'Change password' }).click();

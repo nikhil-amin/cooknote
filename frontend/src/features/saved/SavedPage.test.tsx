@@ -33,7 +33,8 @@ function show() {
   renderRoute(<SavedPage />, { path: '/saved' });
 }
 
-const names = () => screen.queryAllByRole('link').map((link) => link.textContent);
+// The recipe names: each card also links to its creator.
+const names = () => screen.queryAllByRole('heading', { level: 2 }).map((h) => h.textContent);
 const remove = (name: string) => screen.getByRole('button', { name: `Remove from Saved: ${name}` });
 const loadMore = () => screen.getByRole('button', { name: 'Load more' });
 const announcement = () => screen.getByTestId('saved-announcement');
@@ -66,7 +67,14 @@ describe('SavedPage', () => {
     await screen.findByRole('link', { name: PANEER.name });
 
     const [first, second] = screen.getAllByRole('listitem') as [HTMLElement, HTMLElement];
-    expect(within(first).getByRole('link')).toHaveAttribute('href', '/recipes/a');
+    expect(within(first).getByRole('link', { name: PANEER.name })).toHaveAttribute(
+      'href',
+      '/recipes/a',
+    );
+    expect(within(second).getByRole('link', { name: 'ravi, view profile' })).toHaveAttribute(
+      'href',
+      '/cooks/ravi',
+    );
     expect(first).toHaveTextContent('by asha_cooks');
     expect(second).toHaveTextContent('Non-veg');
     expect(second).toHaveTextContent('Total time not specified');

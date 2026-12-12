@@ -24,6 +24,16 @@ describe('RecipeUnavailable', () => {
     expect(screen.queryByRole('link', { name: 'Back to Explore' })).not.toBeInTheDocument();
   });
 
+  it('goes back to the profile the recipe was opened from', () => {
+    show({ fromProfile: 'asha_k' });
+
+    expect(screen.getByRole('link', { name: 'Back to asha_k’s profile' })).toHaveAttribute(
+      'href',
+      '/cooks/asha_k',
+    );
+    expect(screen.queryByRole('link', { name: 'Back to Explore' })).not.toBeInTheDocument();
+  });
+
   it.each([null, { from: 'elsewhere' }, { exploreSearch: '?q=dal' }])(
     'otherwise goes back to Explore (%j)',
     (state) => {

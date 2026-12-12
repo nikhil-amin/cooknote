@@ -243,6 +243,52 @@ for (const viewport of VIEWPORTS) {
   });
 }
 
+// 007 SC-007: a profile with recipes, an empty one, not found and the personal profile.
+for (const viewport of VIEWPORTS) {
+  test.describe(`profile screens, ${viewport.name}`, () => {
+    const size = { width: viewport.width, height: viewport.height };
+    test.use({ viewport: size });
+
+    test('public profile, its states and the personal profile', async ({ page, browser }) => {
+      test.setTimeout(90_000);
+      const cook = uniqueUsername('AxeProfile');
+      const name = `Axe korma ${cook}`;
+      const label = (screen: string) => `${screen} (${viewport.name})`;
+      await registerViaUi(page, cook);
+      await page.goto('/profile');
+      await expect(page.getByText('You haven’t published any recipes yet.')).toBeVisible();
+      await expectAccessible(page, label('personal profile, empty'));
+
+      const visitor = await openAnonymousPage(browser, { viewport: size });
+      await visitor.goto(`/cooks/${cook}`);
+      await expect(visitor.getByText(`${cook} hasn’t published any recipes yet.`)).toBeVisible();
+      await expectAccessible(visitor, label('empty profile'));
+
+      await saveRecipeViaUi(page, name, 'Veg');
+      await openMyRecipeViaUi(page, name);
+      await publishRecipeViaUi(page);
+      await page.goto('/profile');
+      await expect(page.getByRole('link', { name })).toBeVisible();
+      await expectAccessible(page, label('personal profile with a recipe'));
+
+      await visitor.reload();
+      await expect(visitor.getByRole('link', { name })).toBeVisible();
+      await expectAccessible(visitor, label('profile with a recipe'));
+      if (viewport.name === 'mobile') {
+        await visitor.setViewportSize({ width: 320, height: viewport.height });
+        await expectAccessible(visitor, 'profile at 320 px');
+      }
+
+      await visitor.goto('/cooks/nobody_at_all_here');
+      await expect(
+        visitor.getByRole('heading', { level: 1, name: 'Profile not found' }),
+      ).toBeVisible();
+      await expectAccessible(visitor, label('profile not found'));
+      await visitor.context().close();
+    });
+  });
+}
+
 // 004 SC-010: My Recipes, details, the delete dialog and Edit, including the phone bottom bar.
 for (const viewport of VIEWPORTS) {
   test.describe(`recipe management screens, ${viewport.name}`, () => {

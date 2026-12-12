@@ -22,9 +22,22 @@ export function myRecipesHeading(page: Page) {
 /** A link in the signed-in navigation (screens may repeat it in their content). */
 export function navLink(
   page: Page,
-  name: 'My Recipes' | 'Add Recipe' | 'Explore' | 'Saved' | 'Account',
+  name: 'My Recipes' | 'Add Recipe' | 'Explore' | 'Saved' | 'Profile',
 ) {
   return page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name, exact: true });
+}
+
+/** Account settings, reached the way a user does: Profile, then the link. */
+export async function openAccountSettings(page: Page) {
+  await navLink(page, 'Profile').click();
+  await page.getByRole('link', { name: 'Account settings' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Account settings' })).toBeVisible();
+}
+
+/** Opens a user's public profile by its address. */
+export async function openProfile(page: Page, username: string) {
+  await page.goto(`/cooks/${username}`);
+  await expect(page.getByRole('heading', { level: 1, name: username })).toBeVisible();
 }
 
 /** Saves the other user's recipe whose page is open. */

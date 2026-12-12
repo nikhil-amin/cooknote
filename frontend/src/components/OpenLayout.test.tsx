@@ -46,7 +46,7 @@ describe('OpenLayout', () => {
       expect.stringContaining('Explore'),
       expect.stringContaining('Saved'),
       expect.stringContaining('Add Recipe'),
-      expect.stringContaining('Account'),
+      expect.stringContaining('Profile'),
     ]);
   });
 

@@ -279,6 +279,25 @@ class SensitiveLoggingIT {
                 .contains("event=BOOKMARKS_REMOVED_RECIPE_PRIVATE recipeId=" + recipe + " userId=");
     }
 
+    /** 007 FR-017: reading a profile logs no recipe content. */
+    @Test
+    void profileReadsNeverLogRecipeContent(CapturedOutput output) {
+        String marker = "Fq" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+        try (RecipeTestSupport.User owner = RecipeTestSupport.newUser(port, jdbc, "ProfileLog");
+                ApiClient visitor = RecipeTestSupport.anonymous(port)) {
+            RecipeTestSupport.insertPublicRecipe(jdbc, owner.id(), "Name " + marker, "VEG", Instant.now());
+            String profile = "/api/v1/public/profiles/"
+                    + jdbc.queryForObject("SELECT username FROM user_account WHERE id = ?", String.class, owner.id());
+
+            assertThat(visitor.get(profile).status()).isEqualTo(200);
+            assertThat(visitor.get(profile + "/recipes").body()).contains(marker);
+            assertThat(visitor.get(profile + "/recipes?cursor=" + marker).status())
+                    .isEqualTo(400);
+        }
+
+        assertThat(output.getAll()).doesNotContain(marker);
+    }
+
     private static void collectTokens(ApiClient client, Set<String> secrets) {
         client.get("/api/v1/session");
         client.sessionCookie().ifPresent(secrets::add);

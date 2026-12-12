@@ -1,5 +1,5 @@
 import { type SyntheticEvent, useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link } from 'react-router';
 import { useAuth } from '../../auth/useAuth';
 import { FormErrorSummary } from '../../components/forms/FormErrorSummary';
 import { SubmitButton } from '../../components/forms/SubmitButton';
@@ -10,9 +10,9 @@ import {
   changeUsername,
   checkUsername,
   type FormFailure,
-  logout,
   type UsernameAvailability,
 } from './accountApi';
+import { useLogOut } from './useLogOut';
 
 const USERNAME_RULE = '3 to 30 letters, digits or underscores.';
 
@@ -28,10 +28,8 @@ function availabilityText({ username, available, reason }: UsernameAvailability)
 
 /** Account settings (FR-008, FR-024; contracts/ui-screens.md): username change, links, log out. */
 export function AccountSettingsPage() {
-  const { username, signedIn, signedOut } = useAuth();
-  const navigate = useNavigate();
-  const [loggingOut, setLoggingOut] = useState(false);
-  const [logoutMessage, setLogoutMessage] = useState<string | null>(null);
+  const { username, signedIn } = useAuth();
+  const { logOut, loggingOut, logoutMessage } = useLogOut();
   const [newUsername, setNewUsername] = useState('');
   const [availability, setAvailability] = useState('');
   const [checking, setChecking] = useState(false);
@@ -39,19 +37,6 @@ export function AccountSettingsPage() {
   const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
   const [changedTo, setChangedTo] = useState<string | null>(null);
-
-  async function logOut() {
-    setLoggingOut(true);
-    setLogoutMessage(null);
-    const outcome = await logout();
-    if (outcome.ok) {
-      signedOut('logout');
-      void navigate('/login', { replace: true });
-      return;
-    }
-    setLoggingOut(false);
-    setLogoutMessage(outcome.failure.message ?? null);
-  }
 
   async function check() {
     setChecking(true);
