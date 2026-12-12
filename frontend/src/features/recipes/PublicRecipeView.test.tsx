@@ -49,6 +49,25 @@ describe('PublicRecipeView', () => {
     expect(screen.queryByRole('button', { name: /^Save/ })).not.toBeInTheDocument();
   });
 
+  it('links the creator’s username to their profile', () => {
+    show();
+
+    expect(screen.getByRole('link', { name: 'asha_cooks, view profile' })).toHaveAttribute(
+      'href',
+      '/cooks/asha_cooks',
+    );
+  });
+
+  it('goes back to the profile it was opened from', () => {
+    show({ fromProfile: 'asha' });
+
+    expect(screen.getByRole('link', { name: 'Back to asha’s profile' })).toHaveAttribute(
+      'href',
+      '/cooks/asha',
+    );
+    expect(screen.queryByRole('link', { name: 'Back to Explore' })).not.toBeInTheDocument();
+  });
+
   it('goes back to Saved when opened from there', () => {
     show({ from: 'saved' });
 

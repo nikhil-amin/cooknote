@@ -177,6 +177,34 @@ class AccountDeletionIT {
         }
     }
 
+    /** 007 FR-012, SC-004: the profile is gone, and looks like one that never existed. */
+    @Test
+    void deletionRemovesThePublicProfile() {
+        try (ApiClient client = signedIn();
+                ApiClient visitor = RecipeTestSupport.anonymous(port)) {
+            RecipeTestSupport.insertPublicRecipe(jdbc, idOf(username), "Soup", "VEG", Instant.now());
+            String profile = "/api/v1/public/profiles/" + username;
+            String never = "/api/v1/public/profiles/" + ApiClient.uniqueUsername("Never");
+            assertThat(visitor.get(profile).status()).isEqualTo(200);
+
+            assertThat(delete(client, PASSWORD).status()).isEqualTo(204);
+
+            for (String suffix : List.of("", "/recipes")) {
+                Response gone = visitor.get(profile + suffix);
+                Response unknown = visitor.get(never + suffix);
+                assertThat(gone.status()).isEqualTo(404);
+                assertThat(unknown.status()).isEqualTo(404);
+                assertThat(gone.code()).isEqualTo("PROFILE_NOT_FOUND");
+                assertThat(gone.json().propertyNames())
+                        .containsExactlyInAnyOrderElementsOf(unknown.json().propertyNames());
+                for (String member : List.of("status", "code", "title", "detail")) {
+                    assertThat(gone.json().path(member))
+                            .isEqualTo(unknown.json().path(member));
+                }
+            }
+        }
+    }
+
     private List<Integer> ownedRows(UUID owner) {
         return List.of(
                 jdbc.queryForObject("SELECT count(*) FROM submission WHERE owner_id = ?", Integer.class, owner),

@@ -49,7 +49,7 @@ to the owner; do not quietly work around it.
   `RecipeDeleted`, which `submission` handles. Migration `V6` (list indexes). My Recipes is the
   home screen (`/`), with `/recipes/:id` and `/recipes/:id/edit`
   (`frontend/src/features/recipes`). All signed-in routes share `SignedInLayout` (skip link and
-  main navigation); Log out is on `/account`. The recipe editor shared by draft review and edit
+  main navigation). The recipe editor shared by draft review and edit
   is in `frontend/src/components/recipe-editor`.
 - Publishing and Explore (feature `005-publishing-explore`), in the `recipe` package.
   `PUT /api/v1/recipes/{id}/visibility` (owner only) switches `PRIVATE`/`PUBLIC` without changing
@@ -68,6 +68,16 @@ to the owner; do not quietly work around it.
   `RecipeMadePrivate`, which `bookmark` handles); recipe and account deletion remove them by
   cascade. The paging cursor shared with Explore is `shared/web/KeysetCursor`. Frontend route
   `/saved` and the save control on the public recipe view (`frontend/src/features/saved`).
+- Public user profiles (feature `007-public-profiles`), package `com.nikhilamin.cooknote.profile`
+  (read-only, no tables of its own; reads accounts and public recipes). Anonymous
+  `GET /api/v1/public/profiles/{username}` (username and published-recipe count) and
+  `GET .../{username}/recipes` (`cursor`, `size`; newest published first); unknown, malformed,
+  deleted and non-`USER` addresses are all 404 `PROFILE_NOT_FOUND` — see
+  `specs/007-public-profiles/contracts/profiles-api.md`. Migration `V9` (partial index for one
+  user's public recipes). Frontend routes `/cooks/:username` (open to everyone) and `/profile`
+  (signed in; own public profile plus Account settings and Log out), in
+  `frontend/src/features/profile`. Creator usernames link to the profile. Profile replaces Account
+  in the main navigation; Log out is on `/profile` and `/account` (`useLogOut`).
 - API errors use RFC 9457 problem details under `/api/v1` (ADR-0014).
 - Settings come from the root `.env` (git-ignored); every setting is listed in `.env.example`
   and in `specs/001-project-foundation/contracts/configuration.md`.

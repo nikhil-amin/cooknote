@@ -46,6 +46,8 @@ class ApiDocsIT {
                 Map.entry("/api/v1/public/recipes", List.of("get")),
                 Map.entry("/api/v1/public/recipes/{id}", List.of("get")),
                 Map.entry("/api/v1/bookmarks", List.of("get")),
+                Map.entry("/api/v1/public/profiles/{username}", List.of("get")),
+                Map.entry("/api/v1/public/profiles/{username}/recipes", List.of("get")),
                 Map.entry("/api/v1/bookmarks/{recipeId}", List.of("get", "put", "delete")));
         int count = 0;
         for (Map.Entry<String, List<String>> entry : expected.entrySet()) {
@@ -60,7 +62,12 @@ class ApiDocsIT {
                 count++;
             }
         }
-        assertThat(count).isEqualTo(25);
+        assertThat(count).isEqualTo(27);
+        for (String path :
+                List.of("/api/v1/public/profiles/{username}", "/api/v1/public/profiles/{username}/recipes")) {
+            assertThat(paths.path(path).path("get").path("tags").get(0).asString())
+                    .isEqualTo("Profiles");
+        }
         for (String method : List.of("get", "put", "delete")) {
             assertThat(paths.path("/api/v1/bookmarks/{recipeId}")
                             .path(method)

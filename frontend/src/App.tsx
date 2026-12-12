@@ -10,6 +10,8 @@ import { LoginPage } from './features/auth/LoginPage';
 import { RegistrationPage } from './features/auth/RegistrationPage';
 import { NotFoundPage } from './features/common/NotFoundPage';
 import { ExplorePage } from './features/explore/ExplorePage';
+import { PersonalProfilePage } from './features/profile/PersonalProfilePage';
+import { PublicProfilePage } from './features/profile/PublicProfilePage';
 import { EditRecipePage } from './features/recipes/EditRecipePage';
 import { MyRecipesPage } from './features/recipes/MyRecipesPage';
 import { RecipePage } from './features/recipes/RecipePage';
@@ -34,6 +36,7 @@ export function App() {
       >
         <Route path="/" element={<MyRecipesPage />} />
         <Route path="/saved" element={<SavedPage />} />
+        <Route path="/profile" element={<PersonalProfilePage />} />
         <Route path="/recipes/new" element={<AddRecipePage />} />
         <Route path="/recipes/:id/edit" element={<EditRecipePage />} />
         <Route path="/submissions" element={<SubmissionsPage />} />
@@ -46,6 +49,7 @@ export function App() {
       {/* Open to everyone; the frame depends on who is looking. */}
       <Route element={<OpenLayout />}>
         <Route path="/explore" element={<ExplorePage />} />
+        <Route path="/cooks/:username" element={<PublicProfilePage />} />
         <Route path="/recipes/:id" element={<RecipePage />} />
       </Route>
       <Route

@@ -1,11 +1,15 @@
-import { NavLink } from 'react-router';
+import { Link, NavLink, useLocation } from 'react-router';
 import './AppNav.css';
 
 /**
  * The signed-in navigation (FR-NAV-01, 004 FR-021): a bottom bar on phones, a top bar on wider
- * screens. Saved came with 006 (FR-018); Profile arrives with its own feature.
+ * screens. Profile (007 FR-014) also stands for the account screens reached from it.
  */
 export function AppNav() {
+  const { pathname } = useLocation();
+  const inProfile =
+    pathname === '/profile' || pathname === '/account' || pathname.startsWith('/account/');
+
   return (
     <nav className="app-nav" aria-label="Main">
       <ul className="app-nav__list">
@@ -42,12 +46,16 @@ export function AppNav() {
           </NavLink>
         </li>
         <li>
-          <NavLink className="app-nav__link" to="/account">
+          <Link
+            className="app-nav__link"
+            to="/profile"
+            aria-current={inProfile ? 'page' : undefined}
+          >
             <span className="app-nav__icon" aria-hidden="true">
               ☺
             </span>
-            Account
-          </NavLink>
+            Profile
+          </Link>
         </li>
       </ul>
     </nav>

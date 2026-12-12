@@ -63,6 +63,16 @@ describe('AccountSettingsPage', () => {
     expect(auth.signedOut).not.toHaveBeenCalled();
   });
 
+  it('cannot be asked to log out twice', async () => {
+    const user = userEvent.setup();
+    mockedDelete.mockReturnValue(new Promise(() => undefined));
+    renderRoute(<AccountSettingsPage />, { path: '/account' });
+
+    await user.click(screen.getByRole('button', { name: 'Log out' }));
+
+    expect(screen.getByRole('button', { name: 'Logging out…' })).toBeDisabled();
+  });
+
   it('shows the current username and links to the other account screens', () => {
     renderRoute(<AccountSettingsPage />, { path: '/account' });
 

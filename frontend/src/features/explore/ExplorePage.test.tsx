@@ -84,13 +84,28 @@ describe('ExplorePage', () => {
     expect(await screen.findByRole('link', { name: PANEER.name })).toBeVisible();
   });
 
+  it('links each creator to their profile, apart from the recipe', async () => {
+    mockedGet.mockResolvedValue(okResult(explorePage([PANEER, CHICKEN])));
+    show();
+    await screen.findByRole('link', { name: PANEER.name });
+
+    expect(screen.getByRole('link', { name: 'ravi, view profile' })).toHaveAttribute(
+      'href',
+      '/cooks/ravi',
+    );
+    expect(screen.getByRole('link', { name: PANEER.name })).toHaveAttribute('href', '/recipes/a');
+  });
+
   it('shows each recipe with classification, total time and creator', async () => {
     mockedGet.mockResolvedValue(okResult(explorePage([PANEER, CHICKEN])));
     show();
     await screen.findByRole('link', { name: PANEER.name });
 
     const [first, second] = screen.getAllByRole('listitem') as [HTMLElement, HTMLElement];
-    expect(within(first).getByRole('link')).toHaveAttribute('href', '/recipes/a');
+    expect(within(first).getByRole('link', { name: PANEER.name })).toHaveAttribute(
+      'href',
+      '/recipes/a',
+    );
     expect(first).toHaveTextContent('Veg');
     expect(first).toHaveTextContent('Total 30 min');
     expect(first).toHaveTextContent('by asha_cooks');

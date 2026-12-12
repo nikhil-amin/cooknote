@@ -44,13 +44,13 @@ specs/        Spec Kit feature specifications, one folder per feature
 
 ## 🚧 Project Status
 
-Project foundation, accounts, AI recipe creation, recipe management, publishing with Explore, and
-saved recipes are in place: you can register, log in and out, change your username and password,
+Project foundation, accounts, AI recipe creation, recipe management, publishing with Explore,
+saved recipes and public profiles are in place: you can register, log in and out, change your username and password,
 delete your account, add a recipe by describing it in your own words, review the AI draft and save
 it as a private recipe, then find, view, edit and delete your saved recipes, make one public and
 share its link. Anyone, signed in or not, can browse and search public recipes in Explore, and
-signed-in users can save other people's public recipes. Analysis uses a local fake analyzer; no
-real AI service is called. Photos and profiles come later.
+signed-in users can save other people's public recipes and visit each cook's profile. Analysis uses
+a local fake analyzer; no real AI service is called. Photos come later.
 Development proceeds feature by feature using [GitHub Spec Kit](https://github.com/github/spec-kit).
 
 ## 🚀 Local Setup
@@ -140,8 +140,9 @@ Open `http://localhost:5173`. Signed out, you see **Explore**; choose **Register
 then **Create account**). Usernames are 3–30 letters, digits or underscores; passwords need at least 8
 characters. There is **no password recovery**: if you forget your password, the account
 cannot be recovered. After signing in you see **My Recipes**. The navigation (a bottom bar on a
-phone) leads to **My Recipes**, **Explore**, **Saved**, **Add Recipe** and **Account**, where you
-can change your username or password, delete the account and **Log out**.
+phone) leads to **My Recipes**, **Explore**, **Saved**, **Add Recipe** and **Profile**, which shows
+your public profile with **Log out** and **Account settings**, where you can change your username or
+password or delete the account.
 
 **Adding a recipe:** choose **Add Recipe**, describe the recipe in your own words (up to 10,000
 characters) and choose **Analyse Recipe**. The screen shows the progress; when the draft is ready,
@@ -175,6 +176,12 @@ the original, so the creator's changes show up; if they make it private or delet
 your list. The API is `GET /api/v1/bookmarks` and `GET`/`PUT`/`DELETE`
 `/api/v1/bookmarks/{recipeId}`.
 
+**Public profiles:** every user has a profile at `/cooks/<username>`, open to everyone, with an
+avatar made from the first letter, the number of published recipes and those recipes, newest first.
+Select the creator's username on a recipe or card to open it. Private recipes are never listed or
+counted. After a username change the profile is found under the new name only. The API is
+`GET /api/v1/public/profiles/{username}` and `GET /api/v1/public/profiles/{username}/recipes`.
+
 **Simulating analyzer failures** (with `COOKNOTE_FAKE_ANALYZER_FAILURE_SIMULATION=true`): add a
 line `#fake:<mode>` to the recipe text, where `<mode>` is one of `empty`, `malformed`,
 `wrong-format`, `missing-fields`, `partial`, `rule-violation`, `provider-error`,
@@ -199,7 +206,7 @@ protection rely on. Stop it with `Ctrl+C`.
 | Frontend auto-format | `npm run format` | `frontend/` |
 | Frontend production build | `npm run build` | `frontend/` |
 | Install the e2e browser (once) | `npx playwright install chromium` | `frontend/` |
-| End-to-end tests (status, account, recipe creation, management, publishing and Explore, saved recipe journeys, failure and retry, keyboard, accessibility) | `npm run test:e2e` | `frontend/` |
+| End-to-end tests (status, account, recipe creation, management, publishing and Explore, saved recipe and public profile journeys, failure and retry, keyboard, accessibility) | `npm run test:e2e` | `frontend/` |
 
 - Backend integration tests (`*IT`) run against a disposable PostgreSQL container started by
   Testcontainers. Docker Desktop must be running; your local database and `.env` are never used.

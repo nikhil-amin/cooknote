@@ -31,7 +31,10 @@ test('register, change password and log out using only the keyboard', async ({ p
   await page.keyboard.press('Enter');
   await expect(myRecipesHeading(page)).toBeVisible();
 
-  await tabTo(page, navLink(page, 'Account'));
+  await tabTo(page, navLink(page, 'Profile'));
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { level: 1, name: username })).toBeFocused();
+  await tabTo(page, page.getByRole('link', { name: 'Account settings' }));
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { level: 1, name: 'Account settings' })).toBeVisible();
 
@@ -132,7 +135,8 @@ test('publish, browse, search and make private using only the keyboard', async (
   await visitor.goto('/explore');
   await expect(visitor.getByRole('link', { name })).toBeVisible();
   const skip = visitor.getByRole('link', { name: 'Skip to content' });
-  await tabTo(visitor, skip);
+  // Round the whole page to the top: a full page of cards has two links each.
+  await tabTo(visitor, skip, 80);
   await visitor.keyboard.press('Enter');
   await expect(visitor.getByRole('main')).toBeFocused();
 
@@ -257,6 +261,50 @@ test('manage recipes using only the keyboard', async ({ page }) => {
   await page.keyboard.press('Enter');
   await expect(page.getByText('Recipe deleted.')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Dal fry' })).toHaveCount(0);
+});
+
+// 007 SC-007: creator link, profile, recipe and back, then Profile, Account settings and Log out.
+test('browse a profile and reach the account using only the keyboard', async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(90_000);
+  const cook = uniqueUsername('KeyProfile');
+  const name = `Keyboard korma ${cook}`;
+  await registerViaUi(page, cook);
+  await saveRecipeViaUi(page, name, 'Veg');
+  const recipeUrl = await openMyRecipeViaUi(page, name);
+  await publishRecipeViaUi(page);
+
+  const visitor = await openAnonymousPage(browser);
+  await visitor.goto(recipeUrl);
+  const creator = visitor.getByRole('link', { name: `${cook}, view profile` });
+  await expect(creator).toBeVisible();
+  await tabTo(visitor, creator);
+  await visitor.keyboard.press('Enter');
+  await expect(visitor.getByRole('heading', { level: 1, name: cook })).toBeFocused();
+  await tabTo(visitor, visitor.getByRole('link', { name }));
+  await visitor.keyboard.press('Enter');
+  await expect(visitor.getByRole('heading', { level: 1, name })).toBeFocused();
+  await tabTo(visitor, visitor.getByRole('link', { name: `Back to ${cook}’s profile` }));
+  await visitor.keyboard.press('Enter');
+  await expect(visitor.getByRole('heading', { level: 1, name: cook })).toBeFocused();
+  await visitor.context().close();
+
+  await page.goto('/');
+  await expect(page.getByRole('link', { name })).toBeVisible();
+  await tabTo(page, navLink(page, 'Profile'));
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { level: 1, name: cook })).toBeFocused();
+  await tabTo(page, page.getByRole('link', { name: 'Account settings' }));
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { level: 1, name: 'Account settings' })).toBeFocused();
+  await tabTo(page, navLink(page, 'Profile'));
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { level: 1, name: cook })).toBeFocused();
+  await tabTo(page, page.getByRole('button', { name: 'Log out' }));
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/login/);
 });
 
 // 006 SC-008: save, open Saved, open a recipe and remove it using only the keyboard.

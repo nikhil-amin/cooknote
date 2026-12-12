@@ -1,4 +1,4 @@
-/** Routes a user may be sent back to after login (002–006 contracts/ui-screens.md). */
+/** Routes a user may be sent back to after login (002–007 contracts/ui-screens.md). */
 const ALLOWED = new Set([
   '/',
   '/account',
@@ -8,6 +8,7 @@ const ALLOWED = new Set([
   '/recipes/new',
   '/submissions',
   '/saved',
+  '/profile',
 ]);
 
 /** Routes with a submission ID, matched by shape only: a lower-case or upper-case UUID. */
@@ -17,6 +18,9 @@ const SUBMISSION_ROUTE =
 /** Routes with a recipe ID, matched the same way. */
 const RECIPE_ROUTE =
   /^\/recipes\/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}(\/edit)?$/;
+
+/** A public profile, matched by the username rule. */
+const PROFILE_ROUTE = /^\/cooks\/[A-Za-z0-9_]{3,30}$/;
 
 /** Explore, with or without its search and filter. */
 const EXPLORE_ROUTE = /^\/explore(\?[^#]*)?$/;
@@ -33,6 +37,7 @@ export function safeReturnTo(value: string | null | undefined): string {
     ALLOWED.has(value) ||
     SUBMISSION_ROUTE.test(value) ||
     RECIPE_ROUTE.test(value) ||
-    EXPLORE_ROUTE.test(value);
+    EXPLORE_ROUTE.test(value) ||
+    PROFILE_ROUTE.test(value);
   return allowed ? value : '/';
 }

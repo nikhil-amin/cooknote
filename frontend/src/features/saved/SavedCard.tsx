@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 import type { PublicRecipeSummary } from '../explore/exploreApi';
+import { CreatorLink } from '../profile/CreatorLink';
 import { ClassificationBadge } from '../recipes/ClassificationBadge';
 import { FROM_SAVED } from './fromSaved';
 import '../recipes/recipes.css';
@@ -32,7 +33,9 @@ export function SavedCard({
           ? 'Total time not specified'
           : `Total ${String(recipe.totalMinutes)} min`}
       </p>
-      <p>by {recipe.creatorUsername}</p>
+      <p>
+        <CreatorLink username={recipe.creatorUsername} />
+      </p>
       {error !== undefined && (
         <p className="notice notice--warning saved-card__error" role="alert">
           {error}
