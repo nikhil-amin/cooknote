@@ -41,23 +41,23 @@ class FlywayMigrationIT {
     }
 
     @Test
-    void schemaIsAtVersion7() {
+    void schemaIsAtVersion8() {
         assertThat(flyway.info().current()).isNotNull();
-        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("7");
+        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("8");
     }
 
     @Test
-    void historyHasSevenSuccessfulMigrations() {
+    void historyHasEightSuccessfulMigrations() {
         Integer total = jdbcTemplate.queryForObject("SELECT count(*) FROM flyway_schema_history", Integer.class);
         Integer successful =
                 jdbcTemplate.queryForObject("SELECT count(*) FROM flyway_schema_history WHERE success", Integer.class);
 
-        assertThat(total).isEqualTo(7);
-        assertThat(successful).isEqualTo(7);
+        assertThat(total).isEqualTo(8);
+        assertThat(successful).isEqualTo(8);
     }
 
     @Test
-    void createsTheAccountSessionSubmissionAndRecipeTablesOnly() {
+    void createsTheAccountSessionSubmissionRecipeAndBookmarkTablesOnly() {
         List<String> tables = jdbcTemplate.queryForList("""
                 SELECT table_name FROM information_schema.tables
                 WHERE table_schema = 'public' AND table_name <> 'flyway_schema_history'
@@ -67,6 +67,7 @@ class FlywayMigrationIT {
         assertThat(tables)
                 .containsExactly(
                         "analysis_attempt",
+                        "bookmark",
                         "recipe",
                         "recipe_ingredient",
                         "recipe_step",
@@ -189,6 +190,51 @@ class FlywayMigrationIT {
                 .startsWith("CREATE INDEX recipe_public_published_idx ON public.recipe USING btree"
                         + " (published_at DESC, id DESC)")
                 .contains("WHERE ((visibility)::text = 'PUBLIC'::text)");
+    }
+
+    // --- Feature 006: bookmarks (data-model.md V8) ----------------------------------------------
+
+    @Test
+    void bookmarkHasThreeRequiredColumns() {
+        List<String> columns = jdbcTemplate.queryForList("""
+                SELECT column_name || ' ' || data_type || ' ' || is_nullable
+                  FROM information_schema.columns
+                 WHERE table_name = 'bookmark'
+                 ORDER BY ordinal_position
+                """, String.class);
+
+        assertThat(columns)
+                .containsExactly("user_id uuid NO", "recipe_id uuid NO", "created_at timestamp with time zone NO");
+    }
+
+    @Test
+    void bookmarkKeysCascadeFromTheUserAndTheRecipe() {
+        List<String> constraints = jdbcTemplate.queryForList("""
+                SELECT conname || ' ' || pg_get_constraintdef(oid) FROM pg_constraint
+                 WHERE conrelid = 'bookmark'::regclass AND contype IN ('p', 'f')
+                 ORDER BY conname
+                """, String.class);
+
+        assertThat(constraints)
+                .containsExactly(
+                        "bookmark_pkey PRIMARY KEY (user_id, recipe_id)",
+                        "bookmark_recipe_fk FOREIGN KEY (recipe_id) REFERENCES recipe(id) ON DELETE CASCADE",
+                        "bookmark_user_fk FOREIGN KEY (user_id) REFERENCES user_account(id) ON DELETE CASCADE");
+    }
+
+    @Test
+    void bookmarkIndexesServeTheSavedListAndRecipeRemoval() {
+        List<String> indexes = jdbcTemplate.queryForList("""
+                SELECT indexdef FROM pg_indexes
+                WHERE tablename = 'bookmark' AND indexname <> 'bookmark_pkey'
+                ORDER BY indexname
+                """, String.class);
+
+        assertThat(indexes)
+                .containsExactly(
+                        "CREATE INDEX bookmark_recipe_idx ON public.bookmark USING btree (recipe_id)",
+                        "CREATE INDEX bookmark_user_saved_idx ON public.bookmark USING btree"
+                                + " (user_id, created_at DESC, recipe_id DESC)");
     }
 
     @Test

@@ -24,7 +24,7 @@ class ApiDocsIT {
     private int port;
 
     @Test
-    void openApiDocumentListsTheAccountSubmissionRecipeAndExploreEndpoints() throws Exception {
+    void openApiDocumentListsTheAccountSubmissionRecipeExploreAndBookmarkEndpoints() throws Exception {
         JsonNode paths =
                 JsonMapper.builder().build().readTree(fetchDocs().body()).path("paths");
 
@@ -44,7 +44,9 @@ class ApiDocsIT {
                 Map.entry("/api/v1/recipes/{id}", List.of("get", "put", "delete")),
                 Map.entry("/api/v1/recipes/{id}/visibility", List.of("put")),
                 Map.entry("/api/v1/public/recipes", List.of("get")),
-                Map.entry("/api/v1/public/recipes/{id}", List.of("get")));
+                Map.entry("/api/v1/public/recipes/{id}", List.of("get")),
+                Map.entry("/api/v1/bookmarks", List.of("get")),
+                Map.entry("/api/v1/bookmarks/{recipeId}", List.of("get", "put", "delete")));
         int count = 0;
         for (Map.Entry<String, List<String>> entry : expected.entrySet()) {
             for (String method : entry.getValue()) {
@@ -58,7 +60,15 @@ class ApiDocsIT {
                 count++;
             }
         }
-        assertThat(count).isEqualTo(21);
+        assertThat(count).isEqualTo(25);
+        for (String method : List.of("get", "put", "delete")) {
+            assertThat(paths.path("/api/v1/bookmarks/{recipeId}")
+                            .path(method)
+                            .path("tags")
+                            .get(0)
+                            .asString())
+                    .isEqualTo("Saved recipes");
+        }
         assertThat(paths.path("/api/v1/recipes").path("get").path("tags").get(0).asString())
                 .isEqualTo("Recipes");
         for (String method : List.of("get", "put", "delete")) {

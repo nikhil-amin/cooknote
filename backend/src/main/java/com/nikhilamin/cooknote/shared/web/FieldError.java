@@ -7,6 +7,7 @@ package com.nikhilamin.cooknote.shared.web;
 public record FieldError(String field, String code, String message) {
 
     public static final String REQUIRED = "REQUIRED";
+    public static final String INVALID = "INVALID";
     static final String REQUIRED_MESSAGE = "This field is required.";
 
     public static FieldError required(String field) {

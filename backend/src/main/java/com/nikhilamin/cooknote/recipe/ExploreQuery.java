@@ -1,6 +1,7 @@
 package com.nikhilamin.cooknote.recipe;
 
 import com.nikhilamin.cooknote.shared.web.FieldError;
+import com.nikhilamin.cooknote.shared.web.KeysetCursor;
 import com.nikhilamin.cooknote.shared.web.ValidationFailedException;
 import java.util.ArrayList;
 import java.util.List;
@@ -10,7 +11,7 @@ import org.jspecify.annotations.Nullable;
 public record ExploreQuery(
         @Nullable String q,
         @Nullable String classification,
-        @Nullable ExploreCursor cursor,
+        @Nullable KeysetCursor cursor,
         int size) {
 
     public static final int SIZE_DEFAULT = 20;
@@ -37,7 +38,7 @@ public record ExploreQuery(
         if (classification != null && !RecipeContentRules.CLASSIFICATIONS.contains(classification)) {
             errors.add(new FieldError("classification", RecipeContentRules.INVALID, "Choose Veg or Non-veg."));
         }
-        ExploreCursor after = cursor == null ? null : ExploreCursor.decode(cursor, errors);
+        KeysetCursor after = cursor == null ? null : KeysetCursor.decode(cursor, errors);
         int pageSize = size == null ? SIZE_DEFAULT : size;
         if (pageSize < 1 || pageSize > SIZE_MAX) {
             errors.add(new FieldError(

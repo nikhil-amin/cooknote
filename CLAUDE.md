@@ -60,6 +60,14 @@ to the owner; do not quietly work around it.
   `pg_trgm`, two partial indexes). Frontend routes `/explore` and `/recipes/:id` are open to
   everyone (`OpenLayout` picks `SignedInLayout` or `PublicLayout`); signed-out `/` goes to
   `/explore`; the main navigation has an Explore entry (`frontend/src/features/explore`).
+- Saved recipes (feature `006-saved-recipes`), package `com.nikhilamin.cooknote.bookmark`.
+  Signed-in `GET /api/v1/bookmarks` (`cursor`, `size`; newest saved first) and
+  `GET`/`PUT`/`DELETE /api/v1/bookmarks/{recipeId}`; only other users' public recipes can be saved
+  — see `specs/006-saved-recipes/contracts/bookmarks-api.md`. Migration `V8` (`bookmark`). Making
+  a recipe private removes its bookmarks in the same transaction (`recipe` publishes
+  `RecipeMadePrivate`, which `bookmark` handles); recipe and account deletion remove them by
+  cascade. The paging cursor shared with Explore is `shared/web/KeysetCursor`. Frontend route
+  `/saved` and the save control on the public recipe view (`frontend/src/features/saved`).
 - API errors use RFC 9457 problem details under `/api/v1` (ADR-0014).
 - Settings come from the root `.env` (git-ignored); every setting is listed in `.env.example`
   and in `specs/001-project-foundation/contracts/configuration.md`.

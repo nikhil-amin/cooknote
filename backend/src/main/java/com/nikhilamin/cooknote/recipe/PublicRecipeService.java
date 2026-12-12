@@ -4,6 +4,7 @@ import com.nikhilamin.cooknote.recipe.RecipeErrors.RecipeNotFoundException;
 import com.nikhilamin.cooknote.recipe.RecipeQueryRepository.ExploreRow;
 import com.nikhilamin.cooknote.recipe.dto.ExplorePage;
 import com.nikhilamin.cooknote.recipe.dto.PublicRecipeResponse;
+import com.nikhilamin.cooknote.shared.web.KeysetCursor;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
@@ -32,7 +33,7 @@ public class PublicRecipeService {
         String nextCursor = null;
         if (hasMore) {
             ExploreRow last = page.getLast();
-            nextCursor = new ExploreCursor(last.publishedAt(), last.card().id()).encode();
+            nextCursor = new KeysetCursor(last.publishedAt(), last.card().id()).encode();
         }
         return new ExplorePage(page.stream().map(ExploreRow::card).toList(), nextCursor);
     }

@@ -102,6 +102,26 @@ class ExploreListIT {
         }
     }
 
+    /** 006 research R7: the codec moved to the shared package; Explore pages as before. */
+    @Test
+    void theCursorFromTheFirstPageFetchesTheSecond() {
+        try (User owner = newUser(port, jdbc, "Paged");
+                ApiClient visitor = anonymous(port)) {
+            UUID older = publish(owner, "Older", "VEG", 1);
+            UUID newer = publish(owner, "Newer", "VEG", 2);
+            JsonNode first = explore(visitor, "?size=1").json();
+            assertThat(ids(first)).containsExactly(newer);
+
+            JsonNode second = explore(
+                            visitor,
+                            "?size=1&cursor=" + first.path("nextCursor").asString())
+                    .json();
+
+            assertThat(ids(second)).containsExactly(older);
+            assertThat(second.path("nextCursor").isNull()).isTrue();
+        }
+    }
+
     @Test
     void pagesThroughEveryPublicRecipeOnceNewestPublishedFirst() {
         try (User first = newUser(port, jdbc, "One");

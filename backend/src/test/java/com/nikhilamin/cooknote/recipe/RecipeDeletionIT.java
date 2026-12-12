@@ -11,6 +11,7 @@ import com.nikhilamin.cooknote.account.ApiClient;
 import com.nikhilamin.cooknote.account.ApiClient.Response;
 import com.nikhilamin.cooknote.recipe.RecipeTestSupport.User;
 import com.nikhilamin.cooknote.submission.SubmissionTestSupport;
+import java.time.Instant;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -104,6 +105,31 @@ class RecipeDeletionIT {
             Response again = user.client().delete("/api/v1/recipes/" + doomed);
             assertThat(again.status()).isEqualTo(404);
             assertThat(again.code()).isEqualTo("RECIPE_NOT_FOUND");
+        }
+    }
+
+    /** 006 FR-012: bookmarks go with the recipe, and stay when the deletion is rolled back. */
+    @Test
+    void bookmarksAreDeletedWithTheRecipeOrKeptWithIt() {
+        try (User owner = newUser(port, jdbc, "Bookmarked");
+                User saver = newUser(port, jdbc, "Saver")) {
+            UUID doomed = RecipeTestSupport.insertPublicRecipe(jdbc, owner.id(), "Doomed", "VEG", Instant.now());
+            UUID survivor = RecipeTestSupport.insertPublicRecipe(jdbc, owner.id(), "Survivor", "VEG", Instant.now());
+            for (UUID recipe : List.of(doomed, survivor)) {
+                assertThat(saver.client()
+                                .put("/api/v1/bookmarks/" + recipe, null)
+                                .status())
+                        .isEqualTo(200);
+            }
+            failingListener.failFor(survivor);
+
+            assertThat(owner.client().delete("/api/v1/recipes/" + doomed).status())
+                    .isEqualTo(204);
+            assertThat(owner.client().delete("/api/v1/recipes/" + survivor).status())
+                    .isEqualTo(500);
+
+            assertThat(count("bookmark", "recipe_id", doomed)).isZero();
+            assertThat(count("bookmark", "recipe_id", survivor)).isEqualTo(1);
         }
     }
 

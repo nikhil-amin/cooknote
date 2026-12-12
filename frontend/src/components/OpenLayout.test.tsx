@@ -44,6 +44,7 @@ describe('OpenLayout', () => {
     expect(links()).toEqual([
       expect.stringContaining('My Recipes'),
       expect.stringContaining('Explore'),
+      expect.stringContaining('Saved'),
       expect.stringContaining('Add Recipe'),
       expect.stringContaining('Account'),
     ]);

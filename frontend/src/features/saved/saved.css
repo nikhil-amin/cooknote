@@ -1,0 +1,30 @@
+/* Saved and the save control (006 contracts/ui-screens.md). Cards use the recipe styles. */
+
+.save-recipe {
+  display: grid;
+  gap: var(--space-3);
+}
+
+/* The link inside the "Saved" message keeps a 44 px target. */
+.save-recipe__link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  min-width: 2.75rem;
+  color: var(--color-brand);
+}
+
+.saved-card__error {
+  margin-bottom: 0;
+}
+
+/* Watched to load more on phones; it takes no visible space. */
+.saved-sentinel {
+  height: 1px;
+}
+
+.saved-end {
+  text-align: center;
+  font-weight: 600;
+}

@@ -4,6 +4,7 @@ import com.nikhilamin.cooknote.recipe.dto.PublicRecipeResponse;
 import com.nikhilamin.cooknote.recipe.dto.PublicRecipeSummary;
 import com.nikhilamin.cooknote.recipe.dto.RecipeResponse;
 import com.nikhilamin.cooknote.recipe.dto.RecipeSummary;
+import com.nikhilamin.cooknote.shared.web.KeysetCursor;
 import java.sql.Types;
 import java.time.Instant;
 import java.time.OffsetDateTime;
@@ -109,7 +110,7 @@ public class RecipeQueryRepository {
                  WHERE r.visibility = 'PUBLIC'
                 """);
         String pattern = query.likePattern();
-        ExploreCursor after = query.cursor();
+        KeysetCursor after = query.cursor();
         if (query.classification() != null) {
             sql.append(" AND r.classification = :classification");
         }
@@ -131,7 +132,7 @@ public class RecipeQueryRepository {
         }
         if (after != null) {
             statement = statement
-                    .param("afterTime", after.publishedAt().atOffset(ZoneOffset.UTC))
+                    .param("afterTime", after.time().atOffset(ZoneOffset.UTC))
                     .param("afterId", after.id());
         }
         return statement

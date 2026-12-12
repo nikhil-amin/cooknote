@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { activeObservers, mockViewport, scrollIntoView } from '../../test/browserMocks';
+import { activeObservers, mockViewport, scrollIntoView } from '../test/browserMocks';
 import { useInfiniteScroll } from './useInfiniteScroll';
 
 function watch({ narrow, active = true }: { narrow: boolean; active?: boolean }) {

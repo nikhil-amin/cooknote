@@ -7,7 +7,7 @@ import { useDebouncedValue } from '../recipes/useDebouncedValue';
 import { ExploreCard } from './ExploreCard';
 import { listPublicRecipes, type PublicRecipeSummary } from './exploreApi';
 import { type ExploreFilters, fromSearchParams, toSearchParams } from './exploreQuery';
-import { useInfiniteScroll } from './useInfiniteScroll';
+import { useInfiniteScroll } from '../../components/useInfiniteScroll';
 import '../recipes/recipes.css';
 import './explore.css';
 
