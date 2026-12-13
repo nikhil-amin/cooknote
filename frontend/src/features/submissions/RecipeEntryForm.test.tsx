@@ -69,6 +69,23 @@ describe('RecipeEntryForm', () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
+  // 011 (FR-009): each error sits with its field, linked to it, and focus goes to the summary.
+  it('links each error to its field, below it, and moves focus to the summary', async () => {
+    const user = userEvent.setup();
+    const { container } = render(<Form />);
+
+    await user.click(submitButton());
+
+    for (const id of ['title', 'ingredients', 'method']) {
+      const field = container.querySelector(`#${id}`) as HTMLElement;
+      const error = container.querySelector(`#${id}-error`) as HTMLElement;
+      expect(error).not.toBeNull();
+      expect(field.getAttribute('aria-describedby')?.split(' ')).toContain(`${id}-error`);
+      expect(field.compareDocumentPosition(error) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+    expect(container.querySelector('.form-summary')).toHaveFocus();
+  });
+
   it('refuses a text over its limit without sending', async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn();

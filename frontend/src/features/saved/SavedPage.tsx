@@ -1,6 +1,9 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Link } from 'react-router';
+import { EmptyState } from '../../components/EmptyState';
+import { Icon } from '../../components/icons/Icon';
 import { PageShell } from '../../components/PageShell';
+import { RecipeCardsLoading } from '../recipes/MyRecipesPage';
 import { useInfiniteScroll } from '../../components/useInfiniteScroll';
 import type { PublicRecipeSummary } from '../explore/exploreApi';
 import { listSaved, removeSaved } from './savedApi';
@@ -172,29 +175,34 @@ export function SavedPage() {
           {announcement.text}
         </p>
 
-        {load.state === 'loading' && <p role="status">Loading…</p>}
+        {load.state === 'loading' && <RecipeCardsLoading label="Loading…" />}
         {load.state === 'error' && (
-          <div className="stack">
-            <p className="notice notice--warning">{load.message}</p>
-            <div className="form__actions">
+          <EmptyState
+            icon="alert"
+            tone="error"
+            action={
               <button type="button" className="button button--secondary" onClick={restart}>
                 Try again
               </button>
-            </div>
-          </div>
+            }
+          >
+            <p>{load.message}</p>
+          </EmptyState>
         )}
         {empty && (
-          <div className="stack">
-            <h2 ref={emptyRef} tabIndex={-1}>
-              No saved recipes yet
-            </h2>
-            <p>Open a recipe in Explore and choose Save to keep it here.</p>
-            <p>
-              <Link className="nav-link" to="/explore">
+          <EmptyState
+            icon="bookmark"
+            title="No saved recipes yet"
+            titleRef={emptyRef}
+            action={
+              <Link className="button button--secondary button-link" to="/explore">
+                <Icon name="compass" />
                 Browse Explore
               </Link>
-            </p>
-          </div>
+            }
+          >
+            <p>Open a recipe in Explore and choose Save to keep it here.</p>
+          </EmptyState>
         )}
         {loaded !== null && loaded.items.length > 0 && (
           <>
@@ -219,7 +227,7 @@ export function SavedPage() {
         {hasMore && (
           <>
             {moreError !== null && <p className="notice notice--warning">{moreError}</p>}
-            <div className="form__actions">
+            <div className="form__actions list-more">
               <button
                 ref={moreRef}
                 type="button"

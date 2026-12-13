@@ -2,6 +2,7 @@ import { type SyntheticEvent, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { FormErrorSummary } from '../../components/forms/FormErrorSummary';
 import { SubmitButton } from '../../components/forms/SubmitButton';
+import { EmptyState } from '../../components/EmptyState';
 import { PageShell } from '../../components/PageShell';
 import { RecipeContentFields } from '../../components/recipe-editor/RecipeContentFields';
 import {
@@ -45,9 +46,17 @@ export function EditRecipePage() {
   return (
     <PageShell title={TITLE} wide>
       {gone && <RecipeNotFound message="This recipe no longer exists." />}
-      {!gone && load.state === 'loading' && <p role="status">Loading…</p>}
+      {!gone && load.state === 'loading' && (
+        <p className="loading-line" role="status">
+          Loading…
+        </p>
+      )}
       {!gone && load.state === 'not-found' && <RecipeNotFound />}
-      {!gone && load.state === 'error' && <p className="notice notice--warning">{load.message}</p>}
+      {!gone && load.state === 'error' && (
+        <EmptyState icon="alert" tone="error">
+          <p>{load.message}</p>
+        </EmptyState>
+      )}
     </PageShell>
   );
 }
@@ -121,7 +130,7 @@ function EditForm({
 
   const errors = failure?.fieldErrors ?? {};
   return (
-    <PageShell title={TITLE} wide>
+    <PageShell title={TITLE}>
       <form className="form" noValidate onSubmit={(event) => void save(event)}>
         <FormErrorSummary
           errors={summaryItems(errors, fieldOrder(values))}
@@ -138,17 +147,19 @@ function EditForm({
           onAnnounce={setAnnouncement}
         />
         {conflict && (
-          <div className="notice notice--warning stack" role="alert">
-            <p>This recipe was changed somewhere else.</p>
-            <p>Reloading replaces your changes on this screen with the latest version.</p>
-            <div className="form__actions">
-              <button
-                type="button"
-                className="button button--secondary"
-                onClick={() => void reload()}
-              >
-                Reload latest version
-              </button>
+          <div className="notice notice--warning" role="alert">
+            <div className="stack">
+              <p>This recipe was changed somewhere else.</p>
+              <p>Reloading replaces your changes on this screen with the latest version.</p>
+              <div className="form__actions">
+                <button
+                  type="button"
+                  className="button button--secondary"
+                  onClick={() => void reload()}
+                >
+                  Reload latest version
+                </button>
+              </div>
             </div>
           </div>
         )}
@@ -156,7 +167,11 @@ function EditForm({
           <SubmitButton busy={busy} busyLabel="Saving…">
             Save changes
           </SubmitButton>
-          <Link to={details} state={listSearch === undefined ? null : { listSearch }}>
+          <Link
+            className="button button--quiet button-link"
+            to={details}
+            state={listSearch === undefined ? null : { listSearch }}
+          >
             Cancel
           </Link>
         </div>

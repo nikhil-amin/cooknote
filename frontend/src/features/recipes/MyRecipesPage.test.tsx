@@ -21,6 +21,15 @@ vi.mock('../submissions/submissionsApi', async (importOriginal) => {
 });
 
 const mockedGet = vi.mocked(getJson);
+
+/** The value under `label` in a card's information strip. */
+function stripValue(card: HTMLElement, label: string): HTMLElement {
+  const value = within(card).getByText(label, { selector: 'dt' }).nextElementSibling;
+  if (!(value instanceof HTMLElement)) {
+    throw new Error(`No value for ${label}`);
+  }
+  return value;
+}
 const mockedEntries = vi.mocked(listSubmissions);
 
 const unfinished = (items = [entry({ id: 'dal', title: 'Dal' })]) => ({
@@ -164,14 +173,14 @@ describe('MyRecipesPage', () => {
     expect(link).toHaveAttribute('href', '/recipes/a');
     const [first, second] = screen.getAllByRole('listitem') as [HTMLElement, HTMLElement];
     expect(within(first).getByText('Veg')).toBeVisible();
-    expect(within(first).getByText('Total 30 min')).toBeVisible();
-    expect(
-      within(first)
-        .getByText(/^Updated/)
-        .querySelector('time'),
-    ).toHaveAttribute('datetime', PANEER.updatedAt);
+    expect(stripValue(first, 'Total')).toHaveTextContent('30 min');
+    expect(stripValue(first, 'Updated').querySelector('time')).toHaveAttribute(
+      'datetime',
+      PANEER.updatedAt,
+    );
     expect(within(second).getByText('Non-veg')).toBeVisible();
-    expect(within(second).getByText('Total time not specified')).toBeVisible();
+    // 011: a missing total reads "Not given" in the card strip (owner-approved copy, research R10).
+    expect(stripValue(second, 'Total')).toHaveTextContent('Not given');
     expect(screen.getByText('2 recipes shown')).toHaveAttribute('role', 'status');
   });
 

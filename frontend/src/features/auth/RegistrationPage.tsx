@@ -53,8 +53,8 @@ export function RegistrationPage() {
 
   const errors = failure?.fieldErrors ?? {};
   return (
-    <PageShell title="Create account">
-      <p className="notice notice--warning">{NO_RECOVERY_NOTICE}</p>
+    <PageShell title="Create account" className="page--auth">
+      <p className="notice">{NO_RECOVERY_NOTICE}</p>
       <form className="form" noValidate onSubmit={(event) => void submit(event)}>
         <FormErrorSummary
           errors={summaryItems(errors, FIELD_ORDER)}
@@ -93,7 +93,7 @@ export function RegistrationPage() {
           </SubmitButton>
         </div>
       </form>
-      <p>
+      <p className="auth-alt">
         Already have an account?{' '}
         <Link className="nav-link" to="/login">
           Log in

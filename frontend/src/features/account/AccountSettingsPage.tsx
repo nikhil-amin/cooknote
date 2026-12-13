@@ -4,6 +4,7 @@ import { useAuth } from '../../auth/useAuth';
 import { FormErrorSummary } from '../../components/forms/FormErrorSummary';
 import { SubmitButton } from '../../components/forms/SubmitButton';
 import { TextField } from '../../components/forms/TextField';
+import { Icon } from '../../components/icons/Icon';
 import { PageShell } from '../../components/PageShell';
 import { summaryItems } from '../auth/formHelpers';
 import {
@@ -113,28 +114,31 @@ export function AccountSettingsPage() {
 
       <section className="card" aria-labelledby="security-heading">
         <h2 id="security-heading">Security</h2>
-        <ul className="link-list">
+        <ul className="row-group">
           <li>
-            <Link className="nav-link" to="/account/password">
+            <Link className="row-group__item" to="/account/password">
               Change password
+              <Icon name="chevron" />
             </Link>
           </li>
           <li>
-            <Link className="nav-link" to="/account/delete">
+            <Link className="row-group__item" to="/account/delete">
               Delete account
+              <Icon name="chevron" />
             </Link>
           </li>
         </ul>
       </section>
 
       <p>
-        <Link className="nav-link" to="/">
+        <Link className="nav-link back-link" to="/">
+          <Icon name="chevron" />
           Back to My Recipes
         </Link>
       </p>
 
       {logoutMessage !== null && (
-        <p className="form-summary" role="status">
+        <p className="notice notice--warning" role="status">
           {logoutMessage}
         </p>
       )}

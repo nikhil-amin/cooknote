@@ -1,5 +1,8 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
+import { EmptyState } from '../../components/EmptyState';
+import { FoodSymbol } from '../../components/FoodMark';
+import { Icon } from '../../components/icons/Icon';
 import { PageShell } from '../../components/PageShell';
 import { useNavigationNotice } from '../../components/useNavigationNotice';
 import {
@@ -195,27 +198,31 @@ export function MyRecipesPage() {
 
   return (
     <PageShell title="My Recipes" wide>
-      <div className="stack">
+      {/* Announces the result count after each change; shown as the count line under the title. */}
+      <p
+        className={loaded !== null && loaded.items.length > 0 ? 'count-line' : 'visually-hidden'}
+        role="status"
+      >
+        {loaded !== null && !emptyCollection ? resultCount(loaded.items.length) : ''}
+      </p>
+      <div className="stack stack--loose">
         {typeof flash === 'string' && (
           <p className="confirmation" role="status">
             {flash}
           </p>
         )}
-        <InReviewGroup
-          hidden={searching}
-          onCount={setEntryCount}
-          onEntryLeft={() => void refreshShown()}
-        />
         <search className="recipe-search" role="search" hidden={onlyEntries}>
-          <div className="field">
-            <label className="field__label" htmlFor="recipe-search">
+          <div className="field recipe-search__field">
+            <label className="visually-hidden" htmlFor="recipe-search">
               Search recipes
             </label>
+            <Icon name="search" className="recipe-search__icon" />
             <input
               ref={searchRef}
               id="recipe-search"
-              className="field__input"
+              className="field__input recipe-search__input"
               type="search"
+              placeholder="Search recipes"
               maxLength={SEARCH_MAX}
               value={text}
               onChange={(event) => {
@@ -223,10 +230,10 @@ export function MyRecipesPage() {
               }}
             />
           </div>
-          <fieldset className="recipe-search__types">
-            <legend className="field__label">Show</legend>
+          <fieldset className="chip-group">
+            <legend className="visually-hidden">Show</legend>
             {TYPE_OPTIONS.map((option) => (
-              <label key={option.label} className="recipe-search__type">
+              <label key={option.label} className="chip">
                 <input
                   type="radio"
                   name="type"
@@ -235,14 +242,18 @@ export function MyRecipesPage() {
                     show({ ...query, q: text, classification: option.value });
                   }}
                 />
-                {option.label}
+                <span className="chip__face">
+                  {option.value !== null && <FoodSymbol classification={option.value} />}
+                  {option.label}
+                </span>
               </label>
             ))}
           </fieldset>
-          <div className="field">
-            <label className="field__label" htmlFor="recipe-sort">
+          <div className="field recipe-search__sort">
+            <label className="visually-hidden" htmlFor="recipe-sort">
               Sort by
             </label>
+            <Icon name="sort" className="recipe-search__sort-icon" />
             <select
               id="recipe-sort"
               className="field__input"
@@ -260,16 +271,18 @@ export function MyRecipesPage() {
           </div>
         </search>
 
-        {/* Announces the result count after each change. */}
-        <p className="visually-hidden" role="status">
-          {loaded !== null && !emptyCollection ? resultCount(loaded.items.length) : ''}
-        </p>
+        <InReviewGroup
+          hidden={searching}
+          onCount={setEntryCount}
+          onEntryLeft={() => void refreshShown()}
+        />
 
-        {load.state === 'loading' && <p role="status">Loading recipes…</p>}
+        {load.state === 'loading' && <RecipeCardsLoading />}
         {load.state === 'error' && (
-          <div className="stack">
-            <p className="notice notice--warning">{load.message}</p>
-            <div className="form__actions">
+          <EmptyState
+            icon="alert"
+            tone="error"
+            action={
               <button
                 type="button"
                 className="button button--secondary"
@@ -280,31 +293,38 @@ export function MyRecipesPage() {
               >
                 Try again
               </button>
-            </div>
-          </div>
+            }
+          >
+            <p>{load.message}</p>
+          </EmptyState>
         )}
         {emptyCollection && entryCount === 0 && (
-          <div className="stack">
-            <p>You haven’t saved any recipes yet.</p>
-            <p>
+          <EmptyState
+            icon="book"
+            action={
               <Link className="button button--primary button-link" to="/recipes/new">
+                <Icon name="plus" />
                 Add Recipe
               </Link>
-            </p>
-          </div>
+            }
+          >
+            <p>You haven’t saved any recipes yet.</p>
+          </EmptyState>
         )}
         {noResults && (
-          <div className="stack">
-            <p>No recipes match your search.</p>
-            <div className="form__actions">
+          <EmptyState
+            icon="search"
+            action={
               <button type="button" className="button button--secondary" onClick={clear}>
                 Clear search and filters
               </button>
-            </div>
-          </div>
+            }
+          >
+            <p>No recipes match your search.</p>
+          </EmptyState>
         )}
         {loaded !== null && loaded.items.length > 0 && (
-          <>
+          <div className="stack">
             <ul className="recipe-cards">
               {loaded.items.map((item) => (
                 <RecipeCard
@@ -319,7 +339,7 @@ export function MyRecipesPage() {
             </ul>
             {moreError !== null && <p className="notice notice--warning">{moreError}</p>}
             {loaded.hasMore && (
-              <div className="form__actions">
+              <div className="form__actions list-more">
                 {/* aria-disabled, not disabled, so focus stays here while loading. */}
                 <button
                   type="button"
@@ -327,13 +347,37 @@ export function MyRecipesPage() {
                   aria-disabled={moreBusy ? true : undefined}
                   onClick={() => void loadMore()}
                 >
+                  {moreBusy && <Icon name="spinner" className="button__spinner" />}
                   {moreBusy ? 'Loading…' : 'Load more'}
                 </button>
               </div>
             )}
-          </>
+          </div>
         )}
       </div>
     </PageShell>
+  );
+}
+
+/** Skeleton packets in the final shape, with the status text kept for tests and screen readers. */
+export function RecipeCardsLoading({ label = 'Loading recipes…' }: { label?: string }) {
+  return (
+    <div className="stack">
+      <p className="loading-line" role="status">
+        {label}
+      </p>
+      <ul className="recipe-cards skeleton-cards" aria-hidden="true">
+        {[0, 1, 2, 3].map((index) => (
+          <li key={index} className="skeleton-card">
+            <div className="skeleton skeleton-card__window" />
+            <div className="skeleton-card__body">
+              <div className="skeleton skeleton-card__line" />
+              <div className="skeleton skeleton-card__line skeleton-card__line--short" />
+              <div className="skeleton skeleton-card__strip" />
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

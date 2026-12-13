@@ -62,7 +62,7 @@ describe('SavedCard', () => {
   it('says when there is no total time', () => {
     show({ recipe: card({ totalMinutes: null }) });
 
-    expect(screen.getByText('Total time not specified')).toBeVisible();
+    expect(screen.getByText('Not given')).toBeVisible();
   });
 
   it('tells the recipe screen it was opened from Saved', async () => {

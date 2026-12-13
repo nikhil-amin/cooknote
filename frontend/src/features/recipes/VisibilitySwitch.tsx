@@ -49,6 +49,10 @@ export function VisibilitySwitch({
         }}
         trigger={{
           label: isPublic ? 'Public' : 'Private',
+          icon: isPublic ? 'globe' : 'lock',
+          className: isPublic
+            ? 'button button--secondary visibility-switch__button visibility-switch__button--public'
+            : 'button button--secondary visibility-switch__button',
           // Starts with the visible word, as WCAG 2.5.3 asks.
           accessibleName: `${isPublic ? 'Public' : 'Private'}: ${name}`,
           onClick: (openDialog) => {

@@ -23,6 +23,19 @@ describe('CreatorLink', () => {
     expect(link).toHaveAttribute('href', '/cooks/asha_cooks');
   });
 
+  it('can leave out "by" when a label already says it (011 packet strip)', () => {
+    const { container } = render(
+      <MemoryRouter>
+        <p>
+          <CreatorLink username="ravi" withBy={false} />
+        </p>
+      </MemoryRouter>,
+    );
+
+    expect(container).toHaveTextContent(/^ravi$/);
+    expect(screen.getByRole('link', { name: 'ravi, view profile' })).toBeVisible();
+  });
+
   it('keeps underscores and letter case in the address', () => {
     show('_Chef_K_');
 

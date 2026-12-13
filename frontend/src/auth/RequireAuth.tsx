@@ -34,7 +34,7 @@ export function RequireAuth({ children }: { children: ReactNode }) {
 
 export function LoadingSession() {
   return (
-    <p className="page" role="status">
+    <p className="page loading-line" role="status">
       Loading…
     </p>
   );

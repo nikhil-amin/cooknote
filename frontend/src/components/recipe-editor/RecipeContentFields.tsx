@@ -1,4 +1,5 @@
 import type { Classification } from '../../features/submissions/submissionsApi';
+import { FoodSymbol } from '../FoodMark';
 import { FieldErrorText, TextField } from '../forms/TextField';
 import { IngredientListEditor } from './IngredientListEditor';
 import { MINUTES_HINT, type RecipeFormValues } from './recipeForm';
@@ -45,24 +46,27 @@ export function RecipeContentFields({
         aria-describedby={errors.classification !== undefined ? 'classification-error' : undefined}
       >
         <legend>Classification</legend>
-        {errors.classification !== undefined && (
-          <FieldErrorText id="classification-error" message={errors.classification} />
-        )}
-        {CLASSIFICATION_OPTIONS.map((option, index) => (
-          <label key={option.value} className="radio-option">
-            <input
-              id={index === 0 ? 'classification' : undefined}
-              type="radio"
-              name="classification"
-              value={option.value}
-              checked={values.classification === option.value}
-              onChange={() => {
-                onChange({ classification: option.value });
-              }}
-            />
-            {option.label}
-          </label>
-        ))}
+        <div className="radio-tiles">
+          {errors.classification !== undefined && (
+            <FieldErrorText id="classification-error" message={errors.classification} />
+          )}
+          {CLASSIFICATION_OPTIONS.map((option, index) => (
+            <label key={option.value} className="radio-option radio-tile">
+              <input
+                id={index === 0 ? 'classification' : undefined}
+                type="radio"
+                name="classification"
+                value={option.value}
+                checked={values.classification === option.value}
+                onChange={() => {
+                  onChange({ classification: option.value });
+                }}
+              />
+              <FoodSymbol classification={option.value} />
+              {option.label}
+            </label>
+          ))}
+        </div>
       </fieldset>
       <IngredientListEditor
         rows={values.ingredients}

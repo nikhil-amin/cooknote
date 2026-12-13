@@ -1,98 +1,61 @@
-/* Shared form and page styles, Warm Cookbook tokens (contracts/ui-screens.md). */
-
-.page {
-  max-width: 32rem;
-  margin: 0 auto;
-  padding: var(--space-8) var(--space-4) var(--space-12);
-}
-
-.page__brand {
-  margin-bottom: var(--space-6);
-  font-size: 1.125rem;
-  font-weight: 700;
-  color: var(--color-brand);
-}
-
-.page h1 {
-  font-size: 2rem;
-  margin-bottom: var(--space-4);
-}
-
-.page h1:focus {
-  outline: none;
-}
-
-.page h1:focus-visible {
-  outline: 3px solid var(--color-focus);
-  outline-offset: 2px;
-}
-
-.page--wide {
-  max-width: 48rem;
-}
-
-.stack {
-  display: grid;
-  gap: var(--space-4);
-}
-
-.button-link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  text-decoration: none;
-}
-
-.card {
-  background: var(--color-surface);
-  border-radius: var(--radius-md);
-  padding: var(--space-6);
-  margin-bottom: var(--space-6);
-}
-
-.card h2 {
-  font-size: 1.25rem;
-  margin-bottom: var(--space-3);
-}
+/*
+ * Form fields (research R9; design-system §3 Fields). Page frame, buttons and notices are in
+ * styles/components.css. `.form-summary` and `.field__toggle` are kept: tests use them.
+ */
 
 .form {
   display: grid;
-  gap: var(--space-4);
+  gap: var(--space-5);
 }
 
 .field {
   display: grid;
   gap: var(--space-1);
+  min-width: 0;
 }
 
 .field__label {
+  font-size: var(--text-body);
   font-weight: 600;
+  line-height: var(--leading-tight);
 }
 
 .field__hint {
-  font-size: 0.9375rem;
+  color: var(--color-text-muted);
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+}
+
+/* An empty live hint stays in the DOM without leaving a gap; in a form the next row
+   takes back one of the two row gaps around it. */
+.field__hint:empty {
+  min-height: 0;
+  margin: 0;
+}
+
+.form > .field__hint:empty + * {
+  margin-top: calc(-1 * var(--space-5));
+}
+
+.field__label + .field__input,
+.field__hint + .field__input,
+.field__label + .field__control,
+.field__hint + .field__control {
+  margin-top: var(--space-1);
 }
 
 .field__error {
   display: flex;
   align-items: flex-start;
   gap: var(--space-2);
-  color: var(--color-degraded);
+  color: var(--color-error);
   font-weight: 600;
 }
 
-.field__error-icon {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 1.25rem;
-  height: 1.25rem;
-  margin-top: 0.125rem;
-  border-radius: 50%;
-  background: var(--color-degraded);
-  color: var(--color-white);
-  font-size: 0.875rem;
+.field__error-icon.icon {
+  width: var(--icon-small);
+  height: var(--icon-small);
+  margin-top: 0.1875rem;
 }
 
 .field__control {
@@ -102,96 +65,144 @@
 
 .field__input {
   flex: 1;
+  width: 100%;
   min-width: 0;
-  min-height: 2.75rem;
+  min-height: var(--control-height);
   padding: var(--space-2) var(--space-3);
-  border: 2px solid var(--color-charcoal);
-  border-radius: var(--radius-sm);
-  background: var(--color-white);
+  border: var(--line-hair) solid var(--color-border-control);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
   color: var(--color-text);
   font: inherit;
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+  transition:
+    border-color var(--motion-fast) var(--ease-out),
+    box-shadow var(--motion-fast) var(--ease-out);
+}
+
+.field__input::placeholder {
+  color: var(--color-text-muted);
+}
+
+.field__input:hover {
+  border-color: var(--color-text-muted);
+}
+
+.field__input:focus-visible {
+  border-color: var(--color-brand);
 }
 
 .field__input[aria-invalid='true'] {
-  border-color: var(--color-degraded);
+  border-color: var(--color-error);
+  box-shadow: inset 0 0 0 var(--line-hair) var(--color-error);
 }
 
-.field__toggle,
-.button,
-.link-button {
-  min-width: 2.75rem;
-  min-height: 2.75rem;
-  padding: var(--space-2) var(--space-4);
-  border-radius: var(--radius-sm);
-  font: inherit;
-  font-weight: 600;
+.field__input[readonly] {
+  border-style: dashed;
+  background: var(--color-background);
+}
+
+select.field__input {
+  appearance: none;
+  padding-right: var(--space-10);
+  background: var(--color-surface-raised) var(--image-select-chevron) no-repeat right var(--space-3)
+    center / var(--icon-small);
+}
+
+/* The browser's own clear button in search fields, redrawn as the app's close icon. */
+input[type='search'].field__input::-webkit-search-cancel-button {
+  width: var(--icon-small);
+  height: var(--icon-small);
+  margin-left: var(--space-2);
+  background: var(--image-search-clear) center / contain no-repeat;
   cursor: pointer;
+  appearance: none;
+}
+
+/* Text areas start at their row count and grow with their content, capped (R9). */
+.field__textarea {
+  min-height: auto;
+  max-height: 60svh;
+  resize: vertical;
+}
+
+@supports (field-sizing: content) {
+  .field__textarea {
+    field-sizing: content;
+    min-height: calc(var(--rows, 5) * 1lh + var(--space-4) + 2px);
+  }
 }
 
 .field__toggle {
   flex: none;
-  border: 2px solid var(--color-brand);
-  background: var(--color-background);
+  border-color: var(--color-border-control);
+  background: var(--color-surface-raised);
   color: var(--color-brand);
+  font-size: var(--text-body);
+  padding-inline: var(--space-3);
 }
 
-.button--primary {
-  border: 2px solid var(--color-brand);
-  background: var(--color-brand);
-  color: var(--color-white);
+.field__toggle:hover {
+  border-color: var(--color-brand);
 }
 
-.button--secondary {
-  border: 2px solid var(--color-brand);
-  background: var(--color-background);
-  color: var(--color-brand);
+.field__count {
+  color: var(--color-text-muted);
+  font-family: var(--font-label);
+  font-size: var(--text-label);
+  font-weight: 600;
+  letter-spacing: var(--tracking-label);
+  text-align: right;
 }
 
-.button--danger {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  border: 2px solid var(--color-degraded);
-  background: var(--color-degraded);
-  color: var(--color-white);
+.field__count--over {
+  color: var(--color-error);
 }
 
-.button:disabled,
-.button[aria-disabled='true'] {
-  cursor: progress;
-  opacity: 0.85;
-}
-
-.form__actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+/* Field groups: radio sets and grouped inputs. */
+fieldset.field-group {
+  display: grid;
   gap: var(--space-3);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
 
-/* Links used as controls keep a 44 px target (FR-032). Button links keep their button colours. */
-.nav-link,
-.form__actions a:not(.button) {
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.75rem;
-  min-width: 2.75rem;
-  color: var(--color-brand);
+fieldset.field-group > legend {
+  margin-bottom: var(--space-2);
+  padding: 0;
+  font-size: var(--text-body);
   font-weight: 600;
 }
 
+/* The error summary of a failed submit (FormErrorSummary): a danger-tint notice. */
 .form-summary {
+  display: grid;
+  gap: var(--space-2);
   padding: var(--space-4);
-  border: 3px solid var(--color-degraded);
-  border-radius: var(--radius-sm);
-  background: var(--color-white);
+  border: var(--line-hair) solid var(--color-error);
+  border-radius: var(--radius-md);
+  background: var(--color-error-tint);
+  color: var(--color-error-strong);
+}
+
+.form-summary:focus-visible {
+  outline-color: var(--color-error);
 }
 
 .form-summary__title {
-  font-size: 1.125rem;
-  color: var(--color-degraded);
-  margin-bottom: var(--space-2);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-error-strong);
+  font-size: var(--text-body);
+}
+
+.form-summary__title .icon {
+  width: var(--icon-small);
+  height: var(--icon-small);
 }
 
 .form-summary__list {
@@ -202,65 +213,24 @@
 .form-summary__list a {
   display: inline-flex;
   align-items: center;
-  min-height: 2.75rem;
-  color: var(--color-degraded);
+  min-height: var(--target);
+  color: var(--color-error-strong);
   font-weight: 600;
 }
 
-.notice {
-  padding: var(--space-4);
-  border-left: 6px solid var(--color-brand);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface);
-  margin-bottom: var(--space-4);
+/* Forms end with their primary action: full width on phones, its own width on desktop. */
+.form > .form__actions .button--primary,
+.form > .button--primary {
+  width: 100%;
 }
 
-.notice--warning {
-  border-left-color: var(--color-degraded);
-  background: var(--color-white);
-  font-weight: 600;
-}
+@media (min-width: 48rem) {
+  .form > .form__actions .button--primary,
+  .form > .button--primary {
+    width: auto;
+  }
 
-.confirmation {
-  padding: var(--space-3) var(--space-4);
-  border-left: 6px solid var(--color-brand);
-  border-radius: var(--radius-sm);
-  background: var(--color-white);
-  font-weight: 600;
-}
-
-.link-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: var(--space-1);
-}
-
-.field__textarea {
-  resize: vertical;
-  line-height: 1.5;
-}
-
-.field__count {
-  font-size: 0.9375rem;
-  text-align: right;
-}
-
-.field__count--over {
-  color: var(--color-degraded);
-  font-weight: 600;
-}
-
-/* Text for assistive technology only (live-region announcements). */
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  padding: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-  border: 0;
+  .form > .button--primary {
+    justify-self: start;
+  }
 }

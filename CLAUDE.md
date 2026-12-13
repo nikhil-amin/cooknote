@@ -124,6 +124,17 @@ to the owner; do not quietly work around it.
   while an entry is analysed or saved. Frontend: `RecipeEntryForm` on `/recipes/new` and
   `/in-review/:id`; My Recipes shows an In review group and a Public/Private switch on each card
   (`features/recipes`); `/submissions*` redirect.
+- UI redesign (feature `011-ui-redesign`, presentation only, ADR-0016): the "Seed packet" design
+  system. Tokens in `frontend/src/styles/tokens.css` (colour roles, four type sizes, space, radius,
+  lines, shadows, layout, motion; no raw colours or font sizes elsewhere), base rules in
+  `global.css`, shared component classes in `components.css`, bundled fonts (Bricolage Grotesque
+  and Barlow Semi Condensed from `@fontsource`, `fonts.css`, ≤ 150 KB). Shared components
+  `Icon`, `FoodMark`, `StateBadge`, `InfoStrip` and `EmptyState` in `frontend/src/components`;
+  recipe cards are packet cards (`RecipeCard`, `PublicPacketCard` for Explore, Saved and
+  profiles). Phones get a bottom tab bar, desktops a sticky top bar. A missing card value reads
+  "Not given". `DESIGN.md`, `PRODUCT.md` and `.impeccable/` hold the Impeccable design record;
+  `e2e/visual-layout.spec.ts` checks the phone layout and the accessibility scans run at
+  320, 390 and 1280 px.
 - API errors use RFC 9457 problem details under `/api/v1` (ADR-0014).
 - Settings come from the root `.env` (git-ignored); every setting is listed in `.env.example`
   and in `specs/001-project-foundation/contracts/configuration.md`.
@@ -199,5 +210,6 @@ and the `test` profile, never the local database or `.env`.
   - OD-01: real AI provider, model and cost limits; needed before any live AI integration
     (ADR-0005). Until then only the `FakeRecipeAnalyzer` is used.
   - OD-02: license; not selected, required before any public release (ADR-0010).
+- ADR-0016 (frontend design system) is Proposed until the owner accepts it.
 - CI is deferred (ADR-0010).
 - All nine critical journeys in requirements §7 run as automated end-to-end tests.

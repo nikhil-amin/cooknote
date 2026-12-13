@@ -50,7 +50,7 @@ export function LoginPage() {
   const errors = failure?.fieldErrors ?? {};
 
   return (
-    <PageShell title="Log in">
+    <PageShell title="Log in" className="page--auth">
       {notice !== null && <p className="notice">{notice}</p>}
       <form className="form" noValidate onSubmit={(event) => void submit(event)}>
         <FormErrorSummary
@@ -80,7 +80,7 @@ export function LoginPage() {
           </SubmitButton>
         </div>
       </form>
-      <p>
+      <p className="auth-alt">
         New to CookNote?{' '}
         <Link className="nav-link" to="/register">
           Create an account

@@ -1,19 +1,27 @@
 import { Link } from 'react-router';
 import { PhotoThumbnail } from '../../components/photo/PhotoThumbnail';
+import { StateBadge } from '../../components/StateBadge';
 import type { SubmissionSummary } from '../submissions/submissionsApi';
 
-/** One unfinished entry: its state in words and an icon, never colour alone (NFR-A11Y-01). */
+/**
+ * One unfinished entry as an "unsealed" packet: dashed while in review, solid with the error
+ * colour when it needs attention, and its state always in words and an icon (FR-013). The whole
+ * packet is one link.
+ */
 export function EntryCard({ entry }: { entry: SubmissionSummary }) {
   const failed = entry.status === 'FAILED';
   return (
-    <li className="entry-card">
+    <li className={failed ? 'entry-card entry-card--attention' : 'entry-card'}>
       <Link className="entry-card__link" to={`/in-review/${entry.id}`}>
-        <PhotoThumbnail photo={entry.photo} />
-        <span className="entry-card__title">{entry.title}</span>
-        <span className={failed ? 'entry-chip entry-chip--failed' : 'entry-chip'}>
-          <span aria-hidden="true">{failed ? '!' : '…'}</span>
-          {failed ? 'Needs attention' : 'In review'}
+        <span className="entry-card__text">
+          <span className="entry-card__title">{entry.title}</span>
+          <StateBadge state={failed ? 'NEEDS_ATTENTION' : 'IN_REVIEW'} />
         </span>
+        {entry.photo !== null && (
+          <span className="entry-card__thumb">
+            <PhotoThumbnail photo={entry.photo} />
+          </span>
+        )}
       </Link>
     </li>
   );

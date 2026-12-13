@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { Icon } from '../icons/Icon';
 
 let nextId = 0;
 
@@ -92,6 +93,7 @@ export function RowButtons({
           }
         }}
       >
+        <Icon name="up" />
         Move up <span className="visually-hidden">{label}</span>
       </button>
       <button
@@ -105,6 +107,7 @@ export function RowButtons({
           }
         }}
       >
+        <Icon name="down" />
         Move down <span className="visually-hidden">{label}</span>
       </button>
       <button
@@ -115,6 +118,7 @@ export function RowButtons({
           onRemove(index);
         }}
       >
+        <Icon name="trash" />
         Remove <span className="visually-hidden">{label}</span>
       </button>
     </div>

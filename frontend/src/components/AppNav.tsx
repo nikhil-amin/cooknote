@@ -1,9 +1,33 @@
 import { Link, NavLink, useLocation } from 'react-router';
+import { Icon, type IconName } from './icons/Icon';
 import './AppNav.css';
 
+function Destination({
+  to,
+  icon,
+  label,
+  end,
+}: {
+  to: string;
+  icon: IconName;
+  label: string;
+  end?: boolean;
+}) {
+  return (
+    <li className="app-nav__item">
+      <NavLink className="app-nav__link" to={to} end={end}>
+        <Icon name={icon} />
+        <span className="app-nav__label">{label}</span>
+      </NavLink>
+    </li>
+  );
+}
+
 /**
- * The signed-in navigation (FR-NAV-01, 004 FR-021): a bottom bar on phones, a top bar on wider
- * screens. Profile (007 FR-014) also stands for the account screens reached from it.
+ * The signed-in navigation (FR-NAV-01/02; research R8): a bottom tab bar on phones with Add Recipe
+ * as the raised centre action (not a destination), and a sticky top bar from 48 rem with the
+ * wordmark, the four destinations and an Add Recipe button. Profile (007 FR-014) also stands for
+ * the account screens reached from it.
  */
 export function AppNav() {
   const { pathname } = useLocation();
@@ -11,53 +35,38 @@ export function AppNav() {
     pathname === '/profile' || pathname === '/account' || pathname.startsWith('/account/');
 
   return (
-    <nav className="app-nav" aria-label="Main">
-      <ul className="app-nav__list">
-        <li>
-          <NavLink className="app-nav__link" to="/" end>
-            <span className="app-nav__icon" aria-hidden="true">
-              ☰
-            </span>
-            My Recipes
-          </NavLink>
-        </li>
-        <li>
-          <NavLink className="app-nav__link" to="/explore">
-            <span className="app-nav__icon" aria-hidden="true">
-              ⌕
-            </span>
-            Explore
-          </NavLink>
-        </li>
-        <li>
-          <NavLink className="app-nav__link" to="/saved">
-            <span className="app-nav__icon" aria-hidden="true">
-              ★
-            </span>
-            Saved
-          </NavLink>
-        </li>
-        <li>
-          <NavLink className="app-nav__link app-nav__link--primary" to="/recipes/new">
-            <span className="app-nav__icon" aria-hidden="true">
-              +
-            </span>
-            Add Recipe
-          </NavLink>
-        </li>
-        <li>
-          <Link
-            className="app-nav__link"
-            to="/profile"
-            aria-current={inProfile ? 'page' : undefined}
-          >
-            <span className="app-nav__icon" aria-hidden="true">
-              ☺
-            </span>
-            Profile
-          </Link>
-        </li>
-      </ul>
-    </nav>
+    <header className="app-bar">
+      <div className="app-bar__inner">
+        {/* The wordmark of the desktop bar; pages name the app again on phones. */}
+        <span className="app-bar__brand wordmark" aria-hidden="true">
+          CookNote
+        </span>
+        <nav className="app-nav" aria-label="Main">
+          <ul className="app-nav__list">
+            <Destination to="/" icon="book" label="My Recipes" end />
+            <Destination to="/explore" icon="compass" label="Explore" />
+            <li className="app-nav__item app-nav__item--add">
+              <NavLink className="app-nav__link app-nav__link--primary" to="/recipes/new">
+                <span className="app-nav__add-mark">
+                  <Icon name="plus" />
+                </span>
+                <span className="app-nav__label">Add Recipe</span>
+              </NavLink>
+            </li>
+            <Destination to="/saved" icon="bookmark" label="Saved" />
+            <li className="app-nav__item">
+              <Link
+                className="app-nav__link"
+                to="/profile"
+                aria-current={inProfile ? 'page' : undefined}
+              >
+                <Icon name="person" />
+                <span className="app-nav__label">Profile</span>
+              </Link>
+            </li>
+          </ul>
+        </nav>
+      </div>
+    </header>
   );
 }

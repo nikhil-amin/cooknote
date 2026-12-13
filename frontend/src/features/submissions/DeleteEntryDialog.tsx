@@ -55,7 +55,12 @@ export function DeleteEntryDialog({
 
   return (
     <>
-      <button ref={trigger} type="button" className="button button--secondary" onClick={open}>
+      <button
+        ref={trigger}
+        type="button"
+        className="button button--danger actions__apart"
+        onClick={open}
+      >
         Delete
       </button>
       <dialog
@@ -89,7 +94,7 @@ export function DeleteEntryDialog({
           </button>
           <button
             type="button"
-            className="button button--danger"
+            className="button button--danger actions__apart"
             disabled={busy}
             onClick={() => void confirm()}
           >

@@ -1,3 +1,4 @@
+import { Icon } from '../icons/Icon';
 import { TextAreaField } from '../forms/TextAreaField';
 import { FieldErrorText } from '../forms/TextField';
 import { moveItem, newRowKey, RowButtons, useRowFocus } from './rowList';
@@ -84,10 +85,11 @@ export function StepListEditor({ rows, onChange, errors, onAnnounce }: StepListE
           ref={focus.ref('add')}
           id="steps"
           type="button"
-          className="button button--secondary"
+          className="button button--quiet"
           aria-describedby={listError !== undefined ? 'steps-error' : undefined}
           onClick={add}
         >
+          <Icon name="plus" />
           Add step
         </button>
       </div>

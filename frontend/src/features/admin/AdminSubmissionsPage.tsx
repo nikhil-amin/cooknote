@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
+import { EmptyState } from '../../components/EmptyState';
 import { PageShell } from '../../components/PageShell';
 import { type AdminStatus, type AdminSummary, listSubmissions } from './adminApi';
 import { formatDateTime, STATUS_LABELS } from './adminMessages';
@@ -101,15 +102,18 @@ function StatusList({ status }: { status: AdminStatus }) {
   }
 
   if (load.state === 'loading') {
-    return <p role="status">Loading submissions…</p>;
+    return (
+      <p className="loading-line" role="status">
+        Loading submissions…
+      </p>
+    );
   }
   if (load.state === 'error') {
     return (
-      <div className="stack">
-        <p className="notice notice--warning" role="alert">
-          {load.message}
-        </p>
-        <div className="form__actions">
+      <EmptyState
+        icon="alert"
+        tone="error"
+        action={
           <button
             type="button"
             className="button button--secondary"
@@ -120,17 +124,23 @@ function StatusList({ status }: { status: AdminStatus }) {
           >
             Try again
           </button>
-        </div>
-      </div>
+        }
+      >
+        <p role="alert">{load.message}</p>
+      </EmptyState>
     );
   }
   if (load.items.length === 0 && load.nextCursor === null) {
-    return <p>{EMPTY[status]}</p>;
+    return (
+      <EmptyState icon="check">
+        <p>{EMPTY[status]}</p>
+      </EmptyState>
+    );
   }
   return (
     <>
       <div className="admin-table-scroll" role="region" aria-label="Submissions table" tabIndex={0}>
-        <table className="admin-table">
+        <table className="admin-table admin-table--stack">
           <caption>{STATUS_LABELS[status]} submissions</caption>
           <thead>
             <tr>
@@ -154,10 +164,10 @@ function StatusList({ status }: { status: AdminStatus }) {
                     {item.title}
                   </Link>
                 </td>
-                <td>{item.ownerUsername}</td>
-                <td>{formatDateTime(item.submittedAt)}</td>
-                <td>{formatDateTime(item.statusChangedAt)}</td>
-                <td>{item.attemptCount}</td>
+                <td data-label="Owner">{item.ownerUsername}</td>
+                <td data-label="Submitted">{formatDateTime(item.submittedAt)}</td>
+                <td data-label="Last change">{formatDateTime(item.statusChangedAt)}</td>
+                <td data-label="Attempts">{item.attemptCount}</td>
               </tr>
             ))}
           </tbody>
@@ -169,7 +179,7 @@ function StatusList({ status }: { status: AdminStatus }) {
         </p>
       )}
       {load.nextCursor !== null && (
-        <div className="form__actions">
+        <div className="form__actions list-more">
           {/* aria-disabled, not disabled, so focus stays here while loading. */}
           <button
             type="button"

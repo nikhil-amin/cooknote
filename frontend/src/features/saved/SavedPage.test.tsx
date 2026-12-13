@@ -77,7 +77,7 @@ describe('SavedPage', () => {
     );
     expect(first).toHaveTextContent('by asha_cooks');
     expect(second).toHaveTextContent('Non-veg');
-    expect(second).toHaveTextContent('Total time not specified');
+    expect(second).toHaveTextContent('Total Not given');
     expect(screen.getByText(END)).toBeVisible();
     expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
   });

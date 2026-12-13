@@ -111,7 +111,7 @@ describe('ExplorePage', () => {
     expect(first).toHaveTextContent('Total 30 min');
     expect(first).toHaveTextContent('by asha_cooks');
     expect(second).toHaveTextContent('Non-veg');
-    expect(second).toHaveTextContent('Total time not specified');
+    expect(second).toHaveTextContent('Total Not given');
     expect(second).toHaveTextContent('by ravi');
   });
 

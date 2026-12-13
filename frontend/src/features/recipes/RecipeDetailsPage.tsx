@@ -1,5 +1,7 @@
 import { type ReactNode, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router';
+import { Icon } from '../../components/icons/Icon';
+import { EmptyState } from '../../components/EmptyState';
 import { PageShell } from '../../components/PageShell';
 import { useNavigationNotice } from '../../components/useNavigationNotice';
 import { DeleteRecipeDialog } from './DeleteRecipeDialog';
@@ -36,41 +38,64 @@ export function RecipeDetailsPage({ notFound }: { notFound: ReactNode }) {
   const recipe = load.state === 'loaded' ? { ...load.recipe, ...visibility, ...photo } : null;
 
   return (
-    <PageShell title={recipe?.name ?? 'Recipe'} wide>
-      {load.state === 'loading' && <p role="status">Loading…</p>}
-      {load.state === 'error' && <p className="notice notice--warning">{load.message}</p>}
+    <PageShell
+      title={recipe?.name ?? 'Recipe'}
+      wide
+      className={recipe === null ? undefined : 'page--recipe'}
+    >
+      {load.state === 'loading' && (
+        <p className="loading-line" role="status">
+          Loading…
+        </p>
+      )}
+      {load.state === 'error' && (
+        <EmptyState icon="alert" tone="error">
+          <p>{load.message}</p>
+        </EmptyState>
+      )}
       {recipe !== null && (
-        <div className="stack">
-          {saved && (
-            <p className="confirmation" role="status">
-              Changes saved.
-            </p>
-          )}
-          <PhotoSection
-            recipe={recipe}
-            onChange={(update) => {
-              setPhoto((current) => ({ ...current, ...update }));
-            }}
-          />
-          <RecipeBody recipe={recipe} />
-          <RecipeDates recipe={recipe} />
-          <VisibilitySection recipe={recipe} onChange={setVisibility} />
-          <div className="form__actions">
-            <Link
-              className="button button--primary button-link"
-              to={`/recipes/${recipe.id}/edit`}
-              state={listSearch === undefined ? null : { listSearch }}
-            >
-              Edit
-            </Link>
-            <DeleteRecipeDialog recipeId={recipe.id} />
-          </div>
-          <p>
-            <Link className="nav-link" to={`/${listSearch ?? ''}`}>
-              Back to My Recipes
-            </Link>
-          </p>
-        </div>
+        <RecipeBody
+          recipe={recipe}
+          photo={
+            <PhotoSection
+              recipe={recipe}
+              onChange={(update) => {
+                setPhoto((current) => ({ ...current, ...update }));
+              }}
+            />
+          }
+          lead={
+            <>
+              {saved && (
+                <p className="confirmation" role="status">
+                  Changes saved.
+                </p>
+              )}
+              <VisibilitySection recipe={recipe} onChange={setVisibility} />
+            </>
+          }
+          after={
+            <>
+              <RecipeDates recipe={recipe} />
+              <div className="form__actions recipe-actions">
+                <Link
+                  className="button button--primary button-link"
+                  to={`/recipes/${recipe.id}/edit`}
+                  state={listSearch === undefined ? null : { listSearch }}
+                >
+                  Edit
+                </Link>
+                <DeleteRecipeDialog recipeId={recipe.id} />
+              </div>
+              <p>
+                <Link className="nav-link back-link" to={`/${listSearch ?? ''}`}>
+                  <Icon name="chevron" />
+                  Back to My Recipes
+                </Link>
+              </p>
+            </>
+          }
+        />
       )}
     </PageShell>
   );
@@ -78,7 +103,7 @@ export function RecipeDetailsPage({ notFound }: { notFound: ReactNode }) {
 
 function RecipeDates({ recipe }: { recipe: Recipe }) {
   return (
-    <div className="recipe-dates">
+    <div className="recipe-dates recipe-meta">
       <p>
         Created <time dateTime={recipe.createdAt}>{formatDate(recipe.createdAt)}</time>
       </p>

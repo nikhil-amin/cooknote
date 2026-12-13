@@ -56,7 +56,7 @@ export function RemovePhotoDialog({ recipeId, disabled, onRemoved }: RemovePhoto
       <button
         ref={trigger}
         type="button"
-        className="button button--secondary"
+        className="button button--danger actions__apart"
         disabled={disabled}
         onClick={open}
       >

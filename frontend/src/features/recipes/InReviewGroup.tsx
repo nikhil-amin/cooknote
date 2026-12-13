@@ -113,7 +113,9 @@ export function InReviewGroup({
   const count = `${String(entries.items.length)}${entries.hasMore ? '+' : ''}`;
   return (
     <section className="in-review stack" aria-labelledby="in-review-title">
-      <h2 id="in-review-title">In review ({count})</h2>
+      <h2 id="in-review-title" className="section-title">
+        In review ({count})
+      </h2>
       <ul className="entry-cards">
         {entries.items.map((item) => (
           <EntryCard key={item.id} entry={item} />
@@ -124,7 +126,7 @@ export function InReviewGroup({
         <div className="form__actions">
           <button
             type="button"
-            className="button button--secondary"
+            className="button button--quiet"
             aria-disabled={moreBusy ? true : undefined}
             onClick={() => {
               if (!moreBusy) {

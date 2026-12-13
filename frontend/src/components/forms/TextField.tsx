@@ -1,4 +1,5 @@
 import type { Ref } from 'react';
+import { Icon } from '../icons/Icon';
 import './forms.css';
 
 export interface TextFieldProps {
@@ -34,7 +35,6 @@ export function TextField({
           {hint}
         </p>
       )}
-      {error !== undefined && <FieldErrorText id={`${id}-error`} message={error} />}
       <input
         ref={inputRef}
         id={id}
@@ -51,6 +51,7 @@ export function TextField({
           onChange(event.target.value);
         }}
       />
+      {error !== undefined && <FieldErrorText id={`${id}-error`} message={error} />}
     </div>
   );
 }
@@ -58,10 +59,8 @@ export function TextField({
 export function FieldErrorText({ id, message }: { id: string; message: string }) {
   return (
     <p id={id} className="field__error">
-      <span className="field__error-icon" aria-hidden="true">
-        !
-      </span>
-      {message}
+      <Icon name="alert" className="field__error-icon" />
+      <span>{message}</span>
     </p>
   );
 }

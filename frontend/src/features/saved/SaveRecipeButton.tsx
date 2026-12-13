@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Icon } from '../../components/icons/Icon';
 import { Link } from 'react-router';
 import { useAuth } from '../../auth/useAuth';
 import { getSavedState, removeSaved, saveRecipe } from './savedApi';
@@ -126,6 +127,7 @@ function SaveToggle({ recipeId, name, onUnavailable }: Props) {
           aria-disabled={busy ? true : undefined}
           onClick={() => void toggle(saved)}
         >
+          <Icon name="bookmark" />
           {saved ? 'Remove from Saved' : 'Save'}
         </button>
       </div>

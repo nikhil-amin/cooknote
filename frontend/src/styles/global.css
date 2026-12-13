@@ -1,3 +1,5 @@
+/* Base styles on the design tokens (specs/011-ui-redesign/contracts/design-system.md §1–2). */
+
 *,
 *::before,
 *::after {
@@ -7,33 +9,99 @@
 html {
   font-size: 100%;
   -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  color-scheme: light;
+  accent-color: var(--color-brand);
+  caret-color: var(--color-brand);
+  scrollbar-color: var(--color-border-control) transparent;
 }
 
 body {
   margin: 0;
   min-height: 100vh;
+  min-height: 100svh;
   background: var(--color-background);
   color: var(--color-text);
-  font-family: var(--font-sans);
-  font-size: 1rem;
-  line-height: 1.5;
+  font-family: var(--font-text);
+  font-size: var(--text-body);
+  font-optical-sizing: auto;
+  line-height: var(--leading-body);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: break-word;
 }
 
 h1,
 h2,
 h3 {
-  color: var(--color-brand);
-  line-height: 1.2;
   margin: 0;
+  color: var(--color-text);
+  font-weight: 700;
+  line-height: var(--leading-title);
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: var(--text-display);
+  line-height: var(--leading-display);
+  letter-spacing: var(--tracking-display);
+}
+
+h2 {
+  font-size: var(--text-title);
+}
+
+h3 {
+  font-size: var(--text-body);
 }
 
 p {
   margin: 0;
+  text-wrap: pretty;
+}
+
+a {
+  color: var(--color-brand);
+  text-decoration-thickness: var(--line-hair);
+  text-underline-offset: 0.2em;
+}
+
+a:hover {
+  text-decoration-thickness: var(--line-current);
+}
+
+img,
+svg {
+  max-width: 100%;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+::selection {
+  background: var(--color-surface);
+  color: var(--color-text);
 }
 
 :focus-visible {
-  outline: 3px solid var(--color-focus);
+  outline: var(--line-focus) solid var(--color-focus);
   outline-offset: 2px;
+}
+
+time {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 22.49rem) {
+  h1 {
+    font-size: var(--text-display-narrow);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -42,5 +110,6 @@ p {
   *::after {
     animation: none !important;
     transition: none !important;
+    scroll-behavior: auto !important;
   }
 }

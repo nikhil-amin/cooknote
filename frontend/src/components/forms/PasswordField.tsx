@@ -49,7 +49,6 @@ export function PasswordField({
           {hint}
         </p>
       )}
-      {error !== undefined && <FieldErrorText id={`${id}-error`} message={error} />}
       <div className="field__control">
         <input
           ref={inputRef}
@@ -83,6 +82,7 @@ export function PasswordField({
           {visible ? 'Hide password' : 'Show password'}
         </button>
       </div>
+      {error !== undefined && <FieldErrorText id={`${id}-error`} message={error} />}
     </div>
   );
 }

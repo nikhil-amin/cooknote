@@ -1,23 +1,52 @@
-/* Admin area (009 contracts/ui-screens.md): plain and functional, Warm Cookbook tokens only. */
+/* Admin area (009 contracts/ui-screens.md; 011 FR-020): the same tokens and components as the
+   cook's screens, set out for work: a top bar, stat tiles, chips and tables. */
 
 .admin-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  border-bottom: var(--line-hair) solid var(--color-border);
+  background: var(--color-bar);
+  box-shadow: var(--shadow-bar);
+  backdrop-filter: var(--blur-bar);
+}
+
+.admin-header__inner {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2) var(--space-4);
-  padding: var(--space-2) var(--space-4);
-  border-bottom: 2px solid var(--color-brand);
-  background: var(--color-surface);
+  max-width: calc(var(--frame-max) + 2 * var(--gutter));
+  margin: 0 auto;
+  padding: var(--space-2) var(--gutter);
 }
 
 .admin-header__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
   margin: 0;
-  color: var(--color-brand);
+}
+
+.admin-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-text);
+  color: var(--color-on-brand);
+  font-family: var(--font-label);
+  font-size: var(--text-label);
   font-weight: 700;
+  letter-spacing: var(--tracking-label);
+  line-height: 1;
+  text-transform: uppercase;
 }
 
 .admin-header__user {
   margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-label);
   overflow-wrap: anywhere;
 }
 
@@ -29,62 +58,106 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-1);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.admin-summary {
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: var(--space-2) var(--space-4);
-  margin: 0;
-}
-
-.admin-summary dt {
-  font-weight: 600;
-}
-
-.admin-summary dd {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-
-.admin-table-scroll {
-  overflow-x: auto;
-}
-
-.admin-table {
-  width: 100%;
-  border-collapse: collapse;
-  background: var(--color-white);
-}
-
-.admin-table caption {
-  padding: var(--space-2) 0;
-  font-weight: 600;
-  text-align: left;
-}
-
-.admin-table th,
-.admin-table td {
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-surface);
-  text-align: left;
-  vertical-align: top;
-  overflow-wrap: anywhere;
-}
-
-.admin-table__detail {
-  display: block;
-}
-
-.admin-table a {
+.admin-header__link {
   display: inline-flex;
   align-items: center;
-  min-height: 2.75rem;
+  min-height: var(--target);
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  font-family: var(--font-label);
+  font-weight: 600;
+  text-decoration: none;
 }
+
+.admin-header__link:hover {
+  background: var(--color-brand-tint);
+  color: var(--color-text);
+}
+
+/* The current destination: words in ink with a forest underline, never colour alone. */
+.admin-header__link[aria-current='page'] {
+  color: var(--color-text);
+  text-decoration: underline;
+  text-decoration-color: var(--color-brand);
+  text-decoration-thickness: var(--line-current);
+  text-underline-offset: 0.4em;
+}
+
+.admin-logout-error {
+  max-width: var(--frame-max);
+  margin: var(--space-3) auto 0;
+}
+
+/* The admin bar already carries the wordmark. */
+.admin-shell .page__brand {
+  display: none;
+}
+
+/* ---------- Dashboard: stat tiles ---------- */
+
+.admin-figures {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+}
+
+@media (min-width: 64rem) {
+  .admin-figures {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.admin-figures__tile {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: var(--line-hair) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.admin-figures dt {
+  color: var(--color-text-muted);
+  font-family: var(--font-label);
+  font-size: var(--text-label);
+  font-weight: 600;
+  letter-spacing: var(--tracking-label);
+  line-height: var(--leading-label);
+  text-transform: uppercase;
+}
+
+.admin-figures dd {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+}
+
+.admin-figures__value {
+  display: block;
+  font-size: var(--text-display);
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-figures .nav-link {
+  font-size: var(--text-label);
+}
+
+.admin-announcement {
+  margin: 0;
+}
+
+/* ---------- Status tabs as chips ---------- */
 
 .admin-tabs {
   display: flex;
@@ -98,39 +171,218 @@
 .admin-tabs__link {
   display: inline-flex;
   align-items: center;
-  min-height: 2.75rem;
-  padding: var(--space-2) var(--space-4);
-  border: 2px solid var(--color-surface);
-  border-radius: var(--radius-sm);
-  color: var(--color-brand);
+  min-height: var(--target);
+  padding-inline: var(--space-4);
+  border: var(--line-hair) solid var(--color-border-control);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-family: var(--font-label);
   font-weight: 600;
   text-decoration: none;
 }
 
-/* The chosen status is underlined as well as bordered, never marked by colour alone. */
+.admin-tabs__link:hover {
+  background: var(--color-brand-tint);
+}
+
+/* The chosen status is filled and underlined, never marked by colour alone. */
 .admin-tabs__link[aria-current='page'] {
   border-color: var(--color-brand);
+  background: var(--color-brand);
+  color: var(--color-on-brand);
   text-decoration: underline;
   text-underline-offset: 0.25rem;
 }
 
-.admin-figures {
+/* ---------- Summary and status ---------- */
+
+.admin-summary {
   display: grid;
-  gap: 1rem;
-  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-2) var(--space-4);
   margin: 0;
+  padding: var(--space-4);
+  border: var(--line-hair) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
 }
 
-.admin-figures dd {
-  margin: 0;
+.admin-summary dt {
+  color: var(--color-text-muted);
+  font-family: var(--font-label);
+  font-weight: 600;
 }
 
-.admin-figures__value {
-  display: block;
-  font-size: 2rem;
+.admin-summary dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.admin-summary .admin-status {
+  display: inline-flex;
+  justify-self: start;
+  width: fit-content;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-pending-fill);
+  font-family: var(--font-label);
   font-weight: 700;
+  line-height: 1;
 }
 
-.admin-announcement {
-  margin: 0;
+.admin-summary .admin-status--failed {
+  background: var(--color-error-tint);
+  color: var(--color-error-strong);
+}
+
+/* ---------- Tables ---------- */
+
+.admin-table-scroll {
+  overflow-x: auto;
+  border: var(--line-hair) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+}
+
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.admin-table caption {
+  padding: var(--space-3) var(--space-4);
+  font-weight: 700;
+  text-align: left;
+}
+
+.admin-table th,
+.admin-table td {
+  padding: var(--space-2) var(--space-3);
+  border-top: var(--line-hair) solid var(--color-border);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.admin-table thead th {
+  position: sticky;
+  top: 0;
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  font-family: var(--font-label);
+  font-size: var(--text-label);
+  font-weight: 600;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
+
+.admin-table tbody tr:hover {
+  background: var(--color-background);
+}
+
+.admin-table__detail {
+  display: block;
+  color: var(--color-text-muted);
+}
+
+.admin-table a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  font-weight: 600;
+}
+
+/* Phones: each row is a small card, each cell says what it is. */
+@media (max-width: 47.99rem) {
+  .admin-table-scroll:has(.admin-table--stack) {
+    border: 0;
+    background: none;
+  }
+
+  .admin-table--stack thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .admin-table--stack caption {
+    padding-inline: 0;
+  }
+
+  .admin-table--stack tr {
+    display: grid;
+    margin-bottom: var(--space-3);
+    padding: var(--space-2) var(--space-3);
+    border: var(--line-hair) solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+  }
+
+  .admin-table--stack th,
+  .admin-table--stack td {
+    display: grid;
+    grid-template-columns: 7rem 1fr;
+    gap: var(--space-2);
+    padding: var(--space-1) 0;
+    border: 0;
+  }
+
+  .admin-table--stack td:not([data-label]),
+  .admin-table--stack th[scope='row'] {
+    grid-template-columns: 1fr;
+    font-weight: 700;
+  }
+
+  .admin-table--stack td[data-label]::before {
+    content: attr(data-label);
+    color: var(--color-text-muted);
+    font-family: var(--font-label);
+    font-size: var(--text-label);
+    font-weight: 600;
+  }
+}
+
+/* ---------- Page spacing and the details layout (review fix 8) ---------- */
+
+.admin-shell .page {
+  padding-top: var(--space-6);
+}
+
+.admin-detail {
+  display: grid;
+  gap: var(--space-5);
+}
+
+@media (min-width: 48rem) {
+  .admin-shell .page {
+    padding-top: var(--space-8);
+  }
+}
+
+/* The owner's texts on the left; status, Retry and the attempts on the right. DOM order is kept. */
+@media (min-width: 64rem) {
+  .admin-detail {
+    grid-template-columns: minmax(0, 1.5fr) minmax(18rem, 1fr);
+    grid-template-rows: auto auto 1fr auto;
+    align-items: start;
+  }
+
+  .admin-detail > * {
+    grid-column: 2;
+  }
+
+  .admin-detail > .admin-detail__text {
+    grid-column: 1;
+    grid-row: 1 / span 3;
+  }
+
+  /* The attempts table needs the full width for its six columns. */
+  .admin-detail > [aria-labelledby='attempts-heading'] {
+    grid-column: 1 / -1;
+    grid-row: 4;
+  }
 }

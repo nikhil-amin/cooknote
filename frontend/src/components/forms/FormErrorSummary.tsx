@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { Icon } from '../icons/Icon';
 import './forms.css';
 
 export interface SummaryItem {
@@ -36,6 +37,7 @@ export function FormErrorSummary({ errors, message, attempt }: FormErrorSummaryP
   return (
     <div ref={ref} className="form-summary" tabIndex={-1} aria-labelledby="form-summary-title">
       <h2 id="form-summary-title" className="form-summary__title">
+        <Icon name="alert" />
         {errors.length > 0 ? 'Please check the following' : 'Something needs attention'}
       </h2>
       {message !== undefined && <p className="form-summary__message">{message}</p>}

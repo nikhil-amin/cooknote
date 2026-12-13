@@ -1,5 +1,6 @@
 import { Link, useLocation } from 'react-router';
 import { useAuth } from '../../auth/useAuth';
+import { EmptyState } from '../../components/EmptyState';
 import { PageShell } from '../../components/PageShell';
 import { openedFromProfile } from '../profile/fromProfile';
 import { openedFromSaved } from '../saved/fromSaved';
@@ -21,23 +22,23 @@ export function RecipeUnavailable() {
 
   return (
     <PageShell title="Recipe not available" wide>
-      <div className="stack">
-        <p className="notice notice--warning">
-          This recipe isn’t available. It may have been made private or deleted.
-        </p>
-        <p>
-          <Link className="nav-link" to={back.to}>
-            {back.label}
-          </Link>
-        </p>
-        {signedIn && (
-          <p>
-            <Link className="nav-link" to="/">
-              My Recipes
+      <EmptyState
+        icon="lock"
+        action={
+          <>
+            <Link className="button button--secondary button-link" to={back.to}>
+              {back.label}
             </Link>
-          </p>
-        )}
-      </div>
+            {signedIn && (
+              <Link className="button button--quiet button-link" to="/">
+                My Recipes
+              </Link>
+            )}
+          </>
+        }
+      >
+        <p>This recipe isn’t available. It may have been made private or deleted.</p>
+      </EmptyState>
     </PageShell>
   );
 }

@@ -18,7 +18,9 @@ import {
 } from './helpers';
 
 // SC-008 (WCAG 2.2 AA), FR-031 (no horizontal scrolling, primary action visible), FR-032 (44 px).
+// 011 SC-004: also the narrowest supported phone, 320 px (WCAG 1.4.10 reflow).
 const VIEWPORTS = [
+  { name: 'narrow', width: 320, height: 640 },
   { name: 'mobile', width: 390, height: 844 },
   { name: 'desktop', width: 1280, height: 800 },
 ];
@@ -190,9 +192,10 @@ for (const viewport of VIEWPORTS) {
       await expect(dialog).toBeVisible();
       await expectAccessible(page, label('make-private dialog'));
       // axe reports text in its own background colour as "incomplete", not as a violation.
+      // 011: the destructive action is outlined in the error colour until it is focused.
       await expect(dialog.getByRole('button', { name: 'Make private' })).toHaveCSS(
         'color',
-        'rgb(255, 255, 255)',
+        'rgb(138, 42, 31)',
       );
       await page.keyboard.press('Escape');
 
@@ -303,8 +306,10 @@ for (const viewport of VIEWPORTS) {
       await expect(page.getByRole('link', { name: 'Butter chicken' })).toBeVisible();
       await expectAccessible(page, label('My Recipes with results'));
 
+      // The tab bar is at the bottom below 48 rem (768 px), the top bar above it. The bar's
+      // container also holds the safe-area padding, so the nav ends at the viewport's bottom edge.
       const nav = await page.getByRole('navigation', { name: 'Main' }).boundingBox();
-      if (viewport.name === 'mobile') {
+      if (viewport.width < 768) {
         expect((nav?.y ?? 0) + (nav?.height ?? 0)).toBeCloseTo(viewport.height, 0);
       } else {
         expect(nav?.y).toBeLessThan(10);

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router';
 import { useAuth } from '../../auth/useAuth';
+import { EmptyState } from '../../components/EmptyState';
 import { PageShell } from '../../components/PageShell';
 import { getPublicRecipe, type PublicRecipe } from '../explore/exploreApi';
 import { PublicRecipeView } from './PublicRecipeView';
@@ -56,9 +57,13 @@ function PublicRecipeLoader({ id }: { id: string }) {
   return (
     <PageShell title="Recipe" wide>
       {load.state === 'loading' ? (
-        <p role="status">Loading…</p>
+        <p className="loading-line" role="status">
+          Loading…
+        </p>
       ) : (
-        <p className="notice notice--warning">{load.message}</p>
+        <EmptyState icon="alert" tone="error">
+          <p>{load.message}</p>
+        </EmptyState>
       )}
     </PageShell>
   );
