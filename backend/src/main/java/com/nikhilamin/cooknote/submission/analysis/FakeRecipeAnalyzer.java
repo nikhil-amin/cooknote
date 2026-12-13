@@ -6,23 +6,26 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
- * The deterministic, rule-based analyzer of the MVP (ADR-0005, FR-008–FR-011, research R10). It
- * never calls a paid or live AI service. It copies words from the text rather than interpreting
- * them, so it cannot invent ingredients, quantities or durations; whatever it cannot read is left
- * empty with a note. Output is JSON in the analyzer output schema, validated like any provider's.
+ * The deterministic, rule-based analyzer of the MVP (ADR-0005, 003 research R10, 010
+ * contracts/analyzer-contract.md). It never calls a paid or live AI service. It copies words from the
+ * texts rather than interpreting them, so it cannot invent ingredients, quantities or durations;
+ * whatever it cannot read is left empty. Output is JSON in the analyzer output schema, validated like
+ * any provider's.
  */
 @Component
 public class FakeRecipeAnalyzer implements RecipeAnalyzer {
 
-    static final int MAX_NOTES = 20;
     static final int TITLE_MAX = 60;
 
     private static final String NUMBER_WORD =
@@ -111,6 +114,8 @@ public class FakeRecipeAnalyzer implements RecipeAnalyzer {
     private static final Pattern CONNECTIVE =
             Pattern.compile("^(?:then|now|after that|next)\\b[,]?\\s*", Pattern.CASE_INSENSITIVE);
 
+    private static final Pattern LIST_MARKER = Pattern.compile("^(?:[-*•·]|\\d+[.)](?=\\s))\\s*");
+
     private final WordLists words;
     private final boolean failureSimulation;
 
@@ -126,42 +131,147 @@ public class FakeRecipeAnalyzer implements RecipeAnalyzer {
 
     @Override
     public AnalyzerResult analyze(AnalysisRequest request) {
-        String text = request.originalText();
+        String method = request.method();
         if (failureSimulation) {
-            FakeFailureSimulation.Parsed parsed = FakeFailureSimulation.parse(text, request.attemptNumber());
+            FakeFailureSimulation.Parsed parsed = FakeFailureSimulation.parse(method, request.attemptNumber());
             if (parsed.mode().isPresent()) {
                 return FakeFailureSimulation.outcome(parsed.mode().get());
             }
-            text = parsed.text();
+            method = parsed.text();
         }
-        return new AnalyzerResult.RawOutput(DraftValidator.toJson(parse(text)));
+        Draft draft = parse(request.title(), request.ingredients(), method);
+        return new AnalyzerResult.RawOutput(DraftValidator.toJson(draft));
     }
 
-    /** Steps 1–8 of research R10. */
-    Draft parse(String text) {
-        Notes notes = new Notes();
+    /**
+     * Steps 1–8 of 003 research R10. Title and ingredients are null only for entries with one text,
+     * created before feature 010; the name and ingredients are then read from that text.
+     */
+    Draft parse(@Nullable String title, @Nullable String ingredientLines, String method) {
+        // Name comes first because, without a title, a title line is not part of the recipe body.
+        Title found = title == null ? title(method) : new Title(title.strip(), -1);
+        String body = found.lineEnd() < 0 ? method : method.substring(found.lineEnd());
 
-        // Name (step 6) comes first because a title line is not part of the recipe body.
-        Title title = title(text);
-        String body = title.lineEnd() < 0 ? text : text.substring(title.lineEnd());
-
-        List<Token> tokens = tokenize(body);
-        List<Draft.Ingredient> ingredients = ingredients(body, tokens, notes);
+        List<Draft.Ingredient> ingredients =
+                ingredientLines == null ? ingredients(body, tokenize(body)) : ingredientLines(ingredientLines);
         List<Sentence> sentences = sentences(body);
         String servings = servings(body);
         List<String> steps = steps(sentences, servings);
-        Integer[] minutes = durations(body, sentences, notes);
-        String classification = classification(body, tokens, notes);
+        Integer[] minutes = durations(body, sentences);
+        String classification = classification(title, ingredientLines, method);
 
-        String name = title.name();
+        String name = found.name();
         if (name == null) {
             name = fallbackName(ingredients);
-            notes.addFirst("Check the recipe name: the description does not give one.");
         }
-        if (ingredients.isEmpty()) {
-            notes.add("No ingredients were recognised. Add them during review.");
+        return new Draft(name, classification, ingredients, steps, minutes[0], minutes[1], servings);
+    }
+
+    // --- Ingredient lines -----------------------------------------------------------------------
+
+    /** One ingredient per non-blank line, without any list marker. */
+    private List<Draft.Ingredient> ingredientLines(String lines) {
+        return lines.lines()
+                .map(line -> LIST_MARKER.matcher(line.strip()).replaceFirst("").strip())
+                .filter(line -> !line.isEmpty())
+                .map(this::ingredientLine)
+                .toList();
+    }
+
+    /**
+     * Splits a leading quantity and unit, or a trailing vague quantity, from the name. The whole line
+     * is the name when nothing is recognised or nothing would be left of it.
+     */
+    private Draft.Ingredient ingredientLine(String line) {
+        List<Token> tokens = tokenize(line);
+        String quantity = null;
+        String unit = null;
+        int next = 0;
+
+        int vague = leadingVague(tokens);
+        int number = vague > 0 ? 0 : leadingNumber(line, tokens);
+        if (vague > 0) {
+            quantity = span(line, tokens, 0, vague);
+            next = vague;
+        } else if (number > 0) {
+            quantity = span(line, tokens, 0, number);
+            next = number;
+            if (next + 1 < tokens.size() && words.isUnit(tokens.get(next).lower())) {
+                unit = tokens.get(next).text();
+                next++;
+            }
+        } else if (tokens.size() > 2
+                && words.isUnit(tokens.getFirst().lower())
+                && tokens.get(1).lower().equals("of")) {
+            unit = tokens.getFirst().text();
+            next = 1;
         }
-        return new Draft(name, classification, ingredients, steps, minutes[0], minutes[1], servings, notes.list());
+        if (next > 0 && next + 1 < tokens.size() && tokens.get(next).lower().equals("of")) {
+            next++;
+        }
+        if (next > 0 && next < tokens.size()) {
+            return new Draft.Ingredient(line.substring(tokens.get(next).start()).strip(), quantity, unit);
+        }
+        return trailingVague(line, tokens);
+    }
+
+    /** How many tokens the vague phrase at the start of a line covers, or 0. */
+    private int leadingVague(List<Token> tokens) {
+        for (List<String> phrase : words.vagueBefore()) {
+            if (phrase.size() < tokens.size() && matches(tokens, 0, phrase)) {
+                return phrase.size();
+            }
+        }
+        return 0;
+    }
+
+    /** How many tokens the number at the start of a line covers, or 0. */
+    private int leadingNumber(String line, List<Token> tokens) {
+        int k = 0;
+        while (k < tokens.size() && isNumber(tokens.get(k)) && (k == 0 || adjacent(line, tokens, k))) {
+            k++;
+        }
+        boolean half = !tokens.isEmpty() && tokens.getFirst().lower().equals("half");
+        if (half && k == 1 && tokens.size() > 1 && isArticle(tokens.get(1))) {
+            return 2;
+        }
+        if (k == 0
+                && tokens.size() > 1
+                && isArticle(tokens.getFirst())
+                && words.isUnit(tokens.get(1).lower())) {
+            return 1;
+        }
+        return k;
+    }
+
+    private static boolean adjacent(String line, List<Token> tokens, int k) {
+        return line.substring(tokens.get(k - 1).end(), tokens.get(k).start()).isBlank();
+    }
+
+    private static boolean isArticle(Token token) {
+        return token.lower().equals("a") || token.lower().equals("an");
+    }
+
+    private Draft.Ingredient trailingVague(String line, List<Token> tokens) {
+        for (List<String> phrase : words.vagueAfter()) {
+            int from = tokens.size() - phrase.size();
+            if (from > 0 && matches(tokens, from, phrase)) {
+                String name = line.substring(0, tokens.get(from).start()).replaceAll("[\\s,;:(\\-–]+$", "");
+                if (!name.isEmpty()) {
+                    return new Draft.Ingredient(name, span(line, tokens, from, tokens.size()), null);
+                }
+            }
+        }
+        return new Draft.Ingredient(line, null, null);
+    }
+
+    private static boolean matches(List<Token> tokens, int from, List<String> phrase) {
+        for (int k = 0; k < phrase.size(); k++) {
+            if (!tokens.get(from + k).lower().equals(phrase.get(k))) {
+                return false;
+            }
+        }
+        return true;
     }
 
     // --- Step 6: name ---------------------------------------------------------------------------
@@ -234,7 +344,7 @@ public class FakeRecipeAnalyzer implements RecipeAnalyzer {
         return "Untitled recipe";
     }
 
-    // --- Steps 2 and 3: ingredients, quantities and units -------------------------------------
+    // --- Steps 2 and 3: ingredients found in running text --------------------------------------
 
     private record Token(String text, String lower, int start, int end) {}
 
@@ -274,7 +384,7 @@ public class FakeRecipeAnalyzer implements RecipeAnalyzer {
         return null;
     }
 
-    private List<Draft.Ingredient> ingredients(String text, List<Token> tokens, Notes notes) {
+    private List<Draft.Ingredient> ingredients(String text, List<Token> tokens) {
         List<Draft.Ingredient> found = new ArrayList<>();
         Set<String> seen = new LinkedHashSet<>();
         int i = 0;
@@ -301,9 +411,6 @@ public class FakeRecipeAnalyzer implements RecipeAnalyzer {
                         tokens.get(match.to() - 1).end());
                 String[] quantityAndUnit = quantityAndUnit(text, tokens, match);
                 found.add(new Draft.Ingredient(name, quantityAndUnit[0], quantityAndUnit[1]));
-                if (quantityAndUnit[0] == null && quantityAndUnit[1] == null) {
-                    notes.add("No quantity given for " + name + ".");
-                }
             }
             i = match.to();
         }
@@ -493,7 +600,7 @@ public class FakeRecipeAnalyzer implements RecipeAnalyzer {
     // --- Step 4: durations ---------------------------------------------------------------------
 
     /** [prep, cook] minutes, each null unless explicit for every sentence of its kind (ADR-0009). */
-    private static Integer[] durations(String text, List<Sentence> sentences, Notes notes) {
+    private static Integer[] durations(String text, List<Sentence> sentences) {
         Integer labelledPrep = labelled(PREP_LABEL, text);
         Integer labelledCook = labelled(COOK_LABEL, text);
 
@@ -503,16 +610,14 @@ public class FakeRecipeAnalyzer implements RecipeAnalyzer {
         int cookSentences = 0;
         boolean prepVague = false;
         boolean cookVague = false;
-        boolean restingIgnored = false;
         for (Sentence sentence : sentences) {
             String value = sentence.text();
             if (LABEL_LINE.matcher(value).find()) {
                 continue;
             }
             Integer amount = amount(value);
+            // Marinating, soaking and resting are not preparation or cooking time.
             if (RESTING.matcher(value).find()) {
-                restingIgnored |=
-                        amount != null || AMOUNT_PATTERN.matcher(value).find();
                 continue;
             }
             if (COOKING_VERB.matcher(value).find()) {
@@ -533,23 +638,12 @@ public class FakeRecipeAnalyzer implements RecipeAnalyzer {
         }
 
         Integer prep = labelledPrep;
-        if (prep == null && prepSentences > 0) {
-            if (prepVague) {
-                notes.add("Preparation time is not stated for every preparation step, so it is not specified.");
-            } else {
-                prep = prepTotal;
-            }
+        if (prep == null && prepSentences > 0 && !prepVague) {
+            prep = prepTotal;
         }
         Integer cook = labelledCook;
-        if (cook == null && cookSentences > 0) {
-            if (cookVague) {
-                notes.add("Cooking time is not stated for every cooking step, so it is not specified.");
-            } else {
-                cook = cookTotal;
-            }
-        }
-        if (restingIgnored) {
-            notes.add("Marinating, soaking or resting time is not counted as preparation time.");
+        if (cook == null && cookSentences > 0 && !cookVague) {
+            cook = cookTotal;
         }
         return new Integer[] {cap(prep), cap(cook)};
     }
@@ -618,23 +712,17 @@ public class FakeRecipeAnalyzer implements RecipeAnalyzer {
 
     // --- Steps 5 and 7: classification and servings ------------------------------------------
 
-    private String classification(String text, List<Token> tokens, Notes notes) {
-        Set<String> found = new LinkedHashSet<>();
+    /** Non-veg if any of the texts names a non-veg word. */
+    private String classification(@Nullable String title, @Nullable String ingredients, String method) {
+        String text =
+                Stream.of(title, ingredients, method).filter(Objects::nonNull).collect(Collectors.joining("\n"));
+        List<Token> tokens = tokenize(text);
         for (int i = 0; i < tokens.size(); i++) {
-            Match match = matchAt(text, tokens, i, true);
-            if (match != null) {
-                found.add(match.entry());
-                i = match.to() - 1;
+            if (matchAt(text, tokens, i, true) != null) {
+                return "NON_VEG";
             }
         }
-        if (found.isEmpty()) {
-            return "VEG";
-        }
-        if (found.stream().allMatch(entry -> entry.startsWith("egg"))) {
-            notes.add("Egg is the only non-vegetarian ingredient; check the classification if you treat egg as"
-                    + " vegetarian.");
-        }
-        return "NON_VEG";
+        return "VEG";
     }
 
     private static @Nullable String servings(String text) {
@@ -651,26 +739,5 @@ public class FakeRecipeAnalyzer implements RecipeAnalyzer {
         int first = value.codePointAt(0);
         return new String(Character.toChars(Character.toUpperCase(first)))
                 + value.substring(Character.charCount(first));
-    }
-
-    /** Notes in order, at most {@value #MAX_NOTES}, without duplicates (FR-AI-12). */
-    private static final class Notes {
-        private final List<String> values = new ArrayList<>();
-
-        void add(String note) {
-            if (!values.contains(note)) {
-                values.add(note);
-            }
-        }
-
-        void addFirst(String note) {
-            if (!values.contains(note)) {
-                values.addFirst(note);
-            }
-        }
-
-        List<String> list() {
-            return values.size() <= MAX_NOTES ? List.copyOf(values) : List.copyOf(values.subList(0, MAX_NOTES));
-        }
     }
 }

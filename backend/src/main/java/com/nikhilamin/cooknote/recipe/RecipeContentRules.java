@@ -16,9 +16,9 @@ import tools.jackson.databind.JsonNode;
 public final class RecipeContentRules {
 
     public enum Mode {
-        /** Analyzer output: zero ingredients allowed (the analyzer must not invent any); notes checked. */
+        /** Analyzer output: zero ingredients allowed (the analyzer must not invent any). */
         ANALYZER_OUTPUT,
-        /** The owner's save: at least one ingredient. */
+        /** A recipe as stored: at least one ingredient. */
         SAVE
     }
 
@@ -31,8 +31,6 @@ public final class RecipeContentRules {
     public static final int STEP_MAX = 2000;
     public static final int MINUTES_MAX = 10_080;
     public static final int SERVINGS_MAX = 100;
-    public static final int NOTES_MAX = 20;
-    public static final int NOTE_MAX = 500;
 
     public static final Set<String> CLASSIFICATIONS = Set.of("VEG", "NON_VEG");
 
@@ -45,8 +43,8 @@ public final class RecipeContentRules {
 
     private RecipeContentRules() {}
 
-    /** Every rule broken by {@code content} (and {@code notes} in analyzer mode), in field order. */
-    public static List<FieldError> validate(RecipeContent content, @Nullable List<String> notes, Mode mode) {
+    /** Every rule broken by {@code content}, in field order. */
+    public static List<FieldError> validate(RecipeContent content, Mode mode) {
         List<FieldError> errors = new ArrayList<>();
         requiredText(errors, "name", content.name(), NAME_MAX);
 
@@ -88,16 +86,6 @@ public final class RecipeContentRules {
         minutes(errors, "prepMinutes", content.prepMinutes());
         minutes(errors, "cookMinutes", content.cookMinutes());
         optionalText(errors, "servings", content.servings(), SERVINGS_MAX);
-
-        if (mode == Mode.ANALYZER_OUTPUT) {
-            List<String> noteList = notes == null ? List.of() : notes;
-            if (noteList.size() > NOTES_MAX) {
-                errors.add(new FieldError("notes", TOO_MANY, "Use at most " + NOTES_MAX + " notes."));
-            }
-            for (int i = 0; i < noteList.size(); i++) {
-                requiredText(errors, "notes[" + i + "]", noteList.get(i), NOTE_MAX);
-            }
-        }
         return errors;
     }
 

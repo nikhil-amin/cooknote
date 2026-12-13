@@ -2,24 +2,23 @@ package com.nikhilamin.cooknote.submission;
 
 import com.nikhilamin.cooknote.photo.PhotoService;
 import com.nikhilamin.cooknote.photo.ProcessedPhoto;
-import com.nikhilamin.cooknote.recipe.Recipe;
-import com.nikhilamin.cooknote.recipe.RecipeContent;
 import com.nikhilamin.cooknote.recipe.RecipeContentRules;
-import com.nikhilamin.cooknote.recipe.RecipeRepository;
-import com.nikhilamin.cooknote.recipe.RecipeService;
+import com.nikhilamin.cooknote.recipe.dto.RecipePhoto;
 import com.nikhilamin.cooknote.shared.web.FieldError;
 import com.nikhilamin.cooknote.shared.web.ValidationFailedException;
 import com.nikhilamin.cooknote.submission.SubmissionErrors.RetryLimitReachedException;
 import com.nikhilamin.cooknote.submission.SubmissionErrors.RetryNotYetAvailableException;
 import com.nikhilamin.cooknote.submission.SubmissionErrors.SubmissionAlreadySavedException;
+import com.nikhilamin.cooknote.submission.SubmissionErrors.SubmissionLockedException;
 import com.nikhilamin.cooknote.submission.SubmissionErrors.SubmissionNotFoundException;
 import com.nikhilamin.cooknote.submission.SubmissionErrors.SubmissionStatusConflictException;
+import com.nikhilamin.cooknote.submission.SubmissionErrors.SubmissionVersionConflictException;
 import com.nikhilamin.cooknote.submission.SubmissionEventLog.Event;
-import com.nikhilamin.cooknote.submission.analysis.DraftValidator;
 import com.nikhilamin.cooknote.submission.dto.SubmissionPage;
 import com.nikhilamin.cooknote.submission.dto.SubmissionResponse;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -28,73 +27,51 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Submission use cases for the owner: submit, read, list, retry and save (FR-001–FR-005,
- * FR-014–FR-017, FR-020–FR-026). Every operation is scoped to the signed-in owner; another
- * user's submission is answered exactly like an unknown one (research R14).
+ * Entry use cases for the owner: add, read, list, edit, delete and retry (010 FR-001–FR-024). Every
+ * operation is scoped to the signed-in owner; another user's entry is answered exactly like an
+ * unknown one. An entry becomes a recipe only through {@link AnalysisWorker}.
  */
 @Service
 public class SubmissionService {
 
-    public static final int TEXT_MAX = 10_000;
     public static final int PAGE_SIZE_MAX = 50;
 
-    static final String TEXT_TOO_LONG = "TEXT_TOO_LONG";
-    static final String TEXT_INVALID = "TEXT_INVALID";
-
     private final SubmissionRepository submissions;
-    private final RecipeService recipeService;
     private final PhotoService photoService;
-    private final RecipeRepository recipes;
     private final SubmissionProperties properties;
     private final SubmissionEventLog events;
     private final Clock clock;
 
     public SubmissionService(
             SubmissionRepository submissions,
-            RecipeService recipeService,
             PhotoService photoService,
-            RecipeRepository recipes,
             SubmissionProperties properties,
             SubmissionEventLog events,
             Clock clock) {
         this.submissions = submissions;
-        this.recipeService = recipeService;
         this.photoService = photoService;
-        this.recipes = recipes;
         this.properties = properties;
         this.events = events;
         this.clock = clock;
     }
 
     /**
-     * Stores the text exactly as sent, before any analysis (FR-002, FR-003, research R12). Blank,
-     * too long (in code points) or unstorable text is refused and nothing is stored.
+     * Stores the texts exactly as sent, and the already checked photo, before any analysis, and
+     * queues the entry: all or nothing (FR-002, FR-003). The recipe ID is reserved now, so the
+     * photo files are written where they will stay (research R4).
      */
     @Transactional
-    public SubmissionResponse submit(UUID ownerId, String text) {
-        List<FieldError> errors = checkText(text);
-        if (!errors.isEmpty()) {
-            throw new ValidationFailedException(errors);
-        }
+    public SubmissionResponse submit(UUID ownerId, EntryTexts texts, @Nullable ProcessedPhoto photo) {
+        EntryRules.require(texts);
         UUID id = UUID.randomUUID();
-        submissions.insert(id, ownerId, text, clock.instant());
+        UUID recipeId = UUID.randomUUID();
+        Instant now = clock.instant().truncatedTo(ChronoUnit.MICROS);
+        submissions.insert(id, ownerId, texts, recipeId, now);
+        if (photo != null) {
+            photoService.attachToNewSubmission(ownerId, id, recipeId, photo, now);
+        }
         events.record(Event.SUBMITTED, id, ownerId, null, null);
         return toResponse(owned(id, ownerId));
-    }
-
-    static List<FieldError> checkText(String text) {
-        if (text == null || text.isBlank()) {
-            return List.of(new FieldError("text", FieldError.REQUIRED, "Describe your recipe before analysing it."));
-        }
-        if (text.codePoints()
-                .anyMatch(cp -> cp == 0 || (cp >= Character.MIN_SURROGATE && cp <= Character.MAX_SURROGATE))) {
-            return List.of(new FieldError(
-                    "text", TEXT_INVALID, "The description contains a character that cannot be stored."));
-        }
-        if (RecipeContentRules.length(text) > TEXT_MAX) {
-            return List.of(new FieldError("text", TEXT_TOO_LONG, "Use at most 10,000 characters."));
-        }
-        return List.of();
     }
 
     @Transactional(readOnly = true)
@@ -102,7 +79,7 @@ public class SubmissionService {
         return toResponse(owned(id, ownerId));
     }
 
-    /** The owner's open submissions, newest first, one page (FR-020). */
+    /** The owner's unfinished entries, newest first, one page. */
     @Transactional(readOnly = true)
     public SubmissionPage list(UUID ownerId, int page, int size) {
         List<FieldError> errors = new ArrayList<>();
@@ -120,17 +97,90 @@ public class SubmissionService {
         boolean hasMore = rows.size() > size;
         List<SubmissionPage.Item> items = rows.stream()
                 .limit(size)
-                .map(row -> new SubmissionPage.Item(row.id(), row.status(), row.createdAt(), row.textPreview()))
+                .map(row -> new SubmissionPage.Item(
+                        row.id(),
+                        row.status(),
+                        row.title(),
+                        row.photoId() == null
+                                ? null
+                                : RecipePhoto.of(row.photoId(), row.photoWidth(), row.photoHeight()),
+                        row.createdAt()))
                 .toList();
         return new SubmissionPage(items, page, size, hasMore);
     }
 
-    /** Result of a retry request: accepted now, or the submission was already queued (FR-015). */
+    /**
+     * Refuses, before a photo is processed, an edit that {@link #update} would refuse anyway, so
+     * nobody can make the server decode images for an entry they cannot change (008 FR-014).
+     */
+    @Transactional(readOnly = true)
+    public void requireEditable(UUID ownerId, UUID id, int version) {
+        SubmissionRow row = owned(id, ownerId);
+        if (lockReason(row) != null || row.version() != version) {
+            throw notEditable(row);
+        }
+    }
+
+    /**
+     * Changes the texts and the photo together (FR-013–FR-015, research R2, R7). The conditional
+     * update decides, and locks the entry, so the analysis never starts in the middle of an edit.
+     */
+    @Transactional
+    public SubmissionResponse update(
+            UUID ownerId, UUID id, EntryTexts texts, int version, boolean removePhoto, @Nullable ProcessedPhoto photo) {
+        EntryRules.require(texts);
+        Instant now = clock.instant().truncatedTo(ChronoUnit.MICROS);
+        if (submissions.updateEntry(id, ownerId, texts, version, properties.maxRetries(), now) != 1) {
+            throw notEditable(owned(id, ownerId));
+        }
+        SubmissionRow row = owned(id, ownerId);
+        if (photo != null) {
+            photoService.replaceOnSubmission(ownerId, id, row.plannedRecipeId(), photo, now);
+        } else if (removePhoto) {
+            photoService.removeFromSubmission(ownerId, id, row.plannedRecipeId());
+        }
+        events.record(Event.ENTRY_EDITED, id, ownerId, null, null);
+        return toResponse(row);
+    }
+
+    /**
+     * Permanently removes a waiting or failed entry with its attempts and photo (FR-024, research
+     * R8). The photo files go after commit.
+     */
+    @Transactional
+    public void delete(UUID ownerId, UUID id) {
+        SubmissionStatus status = submissions.lockOwned(id, ownerId).orElseThrow(SubmissionNotFoundException::new);
+        SubmissionRow row = owned(id, ownerId);
+        if (status == SubmissionStatus.PROCESSING || status == SubmissionStatus.SAVED) {
+            throw notEditable(row);
+        }
+        photoService.removeFromSubmission(ownerId, id, row.plannedRecipeId());
+        if (submissions.deleteOpen(id, ownerId) != 1) {
+            // Cannot happen while the row is locked.
+            throw new IllegalStateException("Locked entry was not deleted");
+        }
+        events.record(Event.ENTRY_DELETED, id, ownerId, null, null);
+    }
+
+    /** Why an entry cannot be changed: its status, its retry limit, or a stale version. */
+    private RuntimeException notEditable(SubmissionRow row) {
+        return switch (row.status()) {
+            case PROCESSING -> new SubmissionLockedException(row.status());
+            case SAVED -> new SubmissionAlreadySavedException(row.recipeId());
+            case FAILED ->
+                RetryPolicy.of(properties).limitReached(row.retryCount())
+                        ? new RetryLimitReachedException()
+                        : new SubmissionVersionConflictException();
+            case PENDING_ANALYSIS -> new SubmissionVersionConflictException();
+        };
+    }
+
+    /** Result of a retry request: accepted now, or the submission was already queued. */
     public record RetryOutcome(boolean accepted, SubmissionResponse submission) {}
 
     /**
-     * Owner retry (FR-015–FR-017). One conditional update decides; when it changes nothing the row
-     * is re-read to report why, or the current state if a simultaneous retry already won.
+     * Owner retry. One conditional update decides; when it changes nothing the row is re-read to
+     * report why, or the current state if a simultaneous retry already won.
      */
     @Transactional
     public RetryOutcome retry(UUID ownerId, UUID id) {
@@ -145,7 +195,7 @@ public class SubmissionService {
             case PENDING_ANALYSIS, PROCESSING -> {
                 return new RetryOutcome(false, toResponse(row));
             }
-            case ANALYSIS_READY, SAVED -> {
+            case SAVED -> {
                 events.record(Event.RETRY_REFUSED, id, ownerId, null, null);
                 throw new SubmissionStatusConflictException(row.status());
             }
@@ -168,7 +218,6 @@ public class SubmissionService {
      * answer always matches the status the decision was made on.
      *
      * @return true if accepted now, false if it was already waiting or being analysed
-     * @throws SubmissionStatusConflictException if a draft is ready for review
      * @throws SubmissionNotFoundException if unknown or saved
      */
     @Transactional
@@ -178,7 +227,7 @@ public class SubmissionService {
             case PENDING_ANALYSIS, PROCESSING -> {
                 return false;
             }
-            case ANALYSIS_READY, SAVED -> throw new SubmissionStatusConflictException(status);
+            case SAVED -> throw new SubmissionStatusConflictException(status);
             case FAILED -> {
                 if (submissions.adminRetry(id, adminId, clock.instant()) != 1) {
                     // Cannot happen while the row is locked; never report a failed submission as queued.
@@ -191,76 +240,24 @@ public class SubmissionService {
         }
     }
 
-    /**
-     * Saves the reviewed draft as a private recipe (FR-023, FR-024): one transaction moves the
-     * submission to {@code SAVED} and only then creates the recipe; any validation problem rolls
-     * both back. A second save finds no {@code ANALYSIS_READY} row and creates nothing (SC-004).
-     */
-    @Transactional
-    public Recipe save(UUID ownerId, UUID id, RecipeContent reviewed, List<FieldError> requestErrors) {
-        return save(ownerId, id, reviewed, requestErrors, null);
-    }
-
-    /**
-     * As {@link #save(UUID, UUID, RecipeContent, List)}, and stores the already checked and converted
-     * photo with the new recipe in the same transaction: all or nothing (008 FR-002, research R8).
-     * Field errors are found before the recipe is created, so then no photo file is written.
-     */
-    @Transactional
-    public Recipe save(
-            UUID ownerId,
-            UUID id,
-            RecipeContent reviewed,
-            List<FieldError> requestErrors,
-            @Nullable ProcessedPhoto photo) {
-        Instant now = clock.instant();
-        if (submissions.markSaved(id, ownerId, now) == 0) {
-            throw notSavable(id, owned(id, ownerId));
-        }
-        if (!requestErrors.isEmpty()) {
-            List<FieldError> errors = new ArrayList<>(RecipeContentRules.validate(
-                    RecipeContentRules.normalise(reviewed), null, RecipeContentRules.Mode.SAVE));
-            errors.addAll(requestErrors);
-            throw new ValidationFailedException(errors);
-        }
-        Recipe recipe = recipeService.createFromReview(ownerId, id, reviewed, now);
-        if (photo != null) {
-            photoService.attachToNewRecipe(ownerId, recipe.getId(), photo, now);
-        }
-        events.record(Event.RECIPE_SAVED, id, ownerId, null, null);
-        return recipe;
-    }
-
-    /**
-     * Refuses, before a photo is processed, a save that {@link #save} would refuse anyway: another
-     * user's or an unknown submission, or one that is not ready for review (008 FR-014). Answers the
-     * same errors as {@code save}, which checks again atomically.
-     */
-    @Transactional(readOnly = true)
-    public void requireSavable(UUID ownerId, UUID id) {
-        SubmissionRow row = owned(id, ownerId);
-        if (row.status() != SubmissionStatus.ANALYSIS_READY) {
-            throw notSavable(id, row);
-        }
-    }
-
-    /** Why a submission that is not {@code ANALYSIS_READY} cannot be saved. */
-    private RuntimeException notSavable(UUID id, SubmissionRow row) {
-        if (row.status() == SubmissionStatus.SAVED) {
-            UUID recipeId = row.recipeId() != null
-                    ? row.recipeId()
-                    : recipes.findBySourceSubmissionId(id).map(Recipe::getId).orElseThrow();
-            return new SubmissionAlreadySavedException(recipeId);
-        }
-        return new SubmissionStatusConflictException(row.status());
-    }
-
     private SubmissionRow owned(UUID id, UUID ownerId) {
         return submissions.findOwned(id, ownerId).orElseThrow(SubmissionNotFoundException::new);
     }
 
+    private SubmissionResponse.@Nullable LockReason lockReason(SubmissionRow row) {
+        return switch (row.status()) {
+            case PENDING_ANALYSIS -> null;
+            case PROCESSING -> SubmissionResponse.LockReason.ANALYSING;
+            case FAILED ->
+                RetryPolicy.of(properties).limitReached(row.retryCount())
+                        ? SubmissionResponse.LockReason.RETRY_LIMIT_REACHED
+                        : null;
+            case SAVED -> SubmissionResponse.LockReason.SAVED;
+        };
+    }
+
     /** The API view of a row (contracts/submissions-api.md). */
-    public SubmissionResponse toResponse(SubmissionRow row) {
+    private SubmissionResponse toResponse(SubmissionRow row) {
         SubmissionResponse.Failure failure = null;
         SubmissionResponse.Retry retry = null;
         if (row.status() == SubmissionStatus.FAILED && row.lastFailureCategory() != null) {
@@ -270,23 +267,21 @@ public class SubmissionService {
             retry = new SubmissionResponse.Retry(
                     state.allowed(), state.availableInSeconds(), state.retriesUsed(), state.maxRetries());
         }
+        SubmissionResponse.LockReason lockReason = lockReason(row);
         return new SubmissionResponse(
                 row.id(),
                 row.status(),
-                row.originalText(),
+                row.title(),
+                row.ingredients(),
+                row.method(),
+                row.version(),
+                photoService.photoOfSubmission(row.id()),
                 row.createdAt(),
                 row.statusChangedAt(),
+                lockReason == null,
+                lockReason,
                 failure,
                 retry,
-                row.status() == SubmissionStatus.ANALYSIS_READY && row.draftJson() != null
-                        ? DraftValidator.fromStoredJson(row.draftJson())
-                        : null,
                 row.status() == SubmissionStatus.SAVED ? row.recipeId() : null);
-    }
-
-    /** The saved state after {@link #save}, read in a new transaction. */
-    @Transactional(readOnly = true)
-    public SubmissionResponse savedView(UUID ownerId, UUID id) {
-        return get(ownerId, id);
     }
 }

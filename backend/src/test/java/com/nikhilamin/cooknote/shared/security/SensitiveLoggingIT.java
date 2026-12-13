@@ -7,6 +7,7 @@ import com.nikhilamin.cooknote.MutableTestClock.MutableClock;
 import com.nikhilamin.cooknote.PostgresTestcontainer;
 import com.nikhilamin.cooknote.account.ApiClient;
 import com.nikhilamin.cooknote.admin.AdminTestSupport;
+import com.nikhilamin.cooknote.photo.PhotoTestSupport;
 import com.nikhilamin.cooknote.recipe.RecipeTestSupport;
 import com.nikhilamin.cooknote.submission.AnalysisWorker;
 import com.nikhilamin.cooknote.submission.SubmissionTestSupport;
@@ -121,7 +122,7 @@ class SensitiveLoggingIT {
                 .contains("event=ACCOUNT_DELETE outcome=SUCCESS");
     }
 
-    /** SC-010, FR-028: no submission text, draft or recipe content reaches the log, in any outcome. */
+    /** SC-010, FR-028, 010 FR-021: no title, ingredients, method or recipe content reaches the log. */
     @Test
     void submissionContentNeverReachesTheLog(CapturedOutput output) {
         String marker = "Zq" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
@@ -139,13 +140,14 @@ class SensitiveLoggingIT {
         worker.runOnce();
 
         try (ApiClient client = SubmissionTestSupport.newUser(port, "Marker")) {
-            UUID succeeded = SubmissionTestSupport.submit(client, text);
+            UUID succeeded = SubmissionTestSupport.submit(client, marker + " title", marker + " flour", text);
             List<UUID> failed = new ArrayList<>();
             for (String mode : modes) {
-                failed.add(SubmissionTestSupport.submit(client, text + "\n#fake:" + mode + "-once"));
+                failed.add(SubmissionTestSupport.submit(
+                        client, marker + " title", marker + " flour", text + "\n#fake:" + mode + "-once"));
             }
             worker.runOnce();
-            assertThat(SubmissionTestSupport.status(jdbc, succeeded)).isEqualTo("ANALYSIS_READY");
+            assertThat(SubmissionTestSupport.status(jdbc, succeeded)).isEqualTo("SAVED");
             assertThat(failed)
                     .allSatisfy(id ->
                             assertThat(SubmissionTestSupport.status(jdbc, id)).isEqualTo("FAILED"));
@@ -156,18 +158,21 @@ class SensitiveLoggingIT {
                             .status())
                     .isEqualTo(202);
             worker.runOnce();
-            assertThat(SubmissionTestSupport.status(jdbc, retried)).isEqualTo("ANALYSIS_READY");
+            assertThat(SubmissionTestSupport.status(jdbc, retried)).isEqualTo("SAVED");
 
-            assertThat(client.post(
-                                    "/api/v1/submissions/" + succeeded + "/recipe",
-                                    SubmissionTestSupport.saveBody("Saved " + marker))
+            // Edit one failed entry and delete another.
+            String edit = "{\"title\":\"" + marker + "\",\"ingredients\":\"" + marker + "\",\"method\":\"" + marker
+                    + "\",\"version\":0}";
+            assertThat(PhotoTestSupport.multipart(
+                                    client,
+                                    "PUT",
+                                    "/api/v1/submissions/" + failed.get(1),
+                                    PhotoTestSupport.Part.json("entry", edit))
                             .status())
-                    .isEqualTo(201);
-            assertThat(client.post(
-                                    "/api/v1/submissions/" + retried + "/recipe",
-                                    SubmissionTestSupport.saveBody(marker.repeat(20)))
-                            .status())
-                    .isEqualTo(400);
+                    .isEqualTo(200);
+            assertThat(client.delete("/api/v1/submissions/" + failed.get(2)).status())
+                    .isEqualTo(204);
+            worker.runOnce();
         }
 
         assertThat(output.getAll())
@@ -175,7 +180,9 @@ class SensitiveLoggingIT {
                 .contains("cooknote.submission")
                 .contains("ANALYSIS_SUCCEEDED")
                 .contains("ANALYSIS_FAILED")
-                .contains("RECIPE_SAVED");
+                .contains("RECIPE_CREATED")
+                .contains("ENTRY_EDITED")
+                .contains("ENTRY_DELETED");
     }
 
     /**

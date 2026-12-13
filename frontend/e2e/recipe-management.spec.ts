@@ -15,7 +15,7 @@ test('add recipes, find one, edit it, see the conflict, and delete it', async ({
   await registerViaUi(page, uniqueUsername('Manage'));
   await expect(page.getByText('You haven’t saved any recipes yet.')).toBeVisible();
 
-  const submissionUrl = await saveRecipeViaUi(page, 'Butter chicken', 'Non-veg');
+  await saveRecipeViaUi(page, 'Butter chicken', 'Non-veg');
   await saveRecipeViaUi(page, 'Paneer butter masala', 'Veg');
   await saveRecipeViaUi(page, 'Dal tadka', 'Veg');
 
@@ -47,7 +47,7 @@ test('add recipes, find one, edit it, see the conflict, and delete it', async ({
   await all.click();
   await expect(all).toBeChecked();
   await page.getByLabel('Sort by').selectOption('Name A–Z');
-  await expect(page.locator('.recipe-card h2')).toHaveText([
+  await expect(page.locator('.recipe-card__name')).toHaveText([
     'Butter chicken',
     'Paneer butter masala',
   ]);
@@ -104,6 +104,4 @@ test('add recipes, find one, edit it, see the conflict, and delete it', async ({
   // SC-008: the old links show not-found.
   await page.goto(recipeUrl);
   await expect(page.getByRole('heading', { level: 1, name: 'Recipe not available' })).toBeVisible();
-  await page.goto(submissionUrl);
-  await expect(page.getByText('This submission could not be found.')).toBeVisible();
 });

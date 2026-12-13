@@ -1,0 +1,206 @@
+import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { getJson, postJson, putMultipart } from '../../api/client';
+import { renderRoute } from '../../test/renderRoute';
+import { CONFLICT_MESSAGE, InReviewPage, SAVED_MESSAGE, STATUS_TEXT } from './InReviewPage';
+import { ENTRY, failed, ID, okResult, problem, processing, submission } from './testData';
+
+vi.mock('../../api/client', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../api/client')>();
+  return { ...actual, getJson: vi.fn(), postJson: vi.fn(), putMultipart: vi.fn() };
+});
+
+const mockedGet = vi.mocked(getJson);
+const mockedPost = vi.mocked(postJson);
+const mockedPut = vi.mocked(putMultipart);
+
+function show() {
+  renderRoute(<InReviewPage />, { path: '/in-review/:id', url: `/in-review/${ID}` });
+}
+
+const button = (name: string) => screen.queryByRole('button', { name });
+const saveButton = () => screen.findByRole('button', { name: 'Save changes' });
+
+describe('InReviewPage', () => {
+  afterEach(() => {
+    mockedGet.mockReset();
+    mockedPost.mockReset();
+    mockedPut.mockReset();
+  });
+
+  it('shows a waiting entry prefilled and editable, with Delete but no Retry', async () => {
+    mockedGet.mockResolvedValue(okResult(submission()));
+
+    show();
+
+    expect(await screen.findByText(STATUS_TEXT.waiting)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: ENTRY.title })).toBeInTheDocument();
+    expect(screen.getByLabelText('Ingredients')).toHaveValue(ENTRY.ingredients);
+    expect(screen.getByLabelText('Method')).toHaveValue(ENTRY.method);
+    expect(button('Save changes')).toBeInTheDocument();
+    expect(button('Delete')).toBeInTheDocument();
+    expect(button('Retry')).not.toBeInTheDocument();
+  });
+
+  it('is read-only while the AI is reviewing', async () => {
+    mockedGet.mockResolvedValue(okResult(processing()));
+
+    show();
+
+    expect(await screen.findByText(STATUS_TEXT.reviewing)).toBeInTheDocument();
+    expect(screen.getByLabelText('Method')).toHaveAttribute('readonly');
+    expect(button('Save changes')).not.toBeInTheDocument();
+    expect(button('Delete')).not.toBeInTheDocument();
+  });
+
+  it('offers Retry and the retries used for a failed entry', async () => {
+    mockedGet.mockResolvedValue(okResult(failed({ allowed: true, availableInSeconds: 0 })));
+    mockedPost.mockResolvedValue(okResult(submission(), 202));
+    const user = userEvent.setup();
+    show();
+
+    expect(await screen.findByText(new RegExp(STATUS_TEXT.failed))).toBeInTheDocument();
+    expect(screen.getByText('Retries used: 0 of 5')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Retry' }));
+
+    expect(mockedPost).toHaveBeenCalledWith(`/api/v1/submissions/${ID}/retry`);
+    expect(await screen.findByText(STATUS_TEXT.waiting)).toBeInTheDocument();
+  });
+
+  it('offers only Delete at the retry limit', async () => {
+    mockedGet.mockResolvedValue(okResult(failed({ availableInSeconds: null, retriesUsed: 5 })));
+
+    show();
+
+    expect(await screen.findByText(STATUS_TEXT.limit)).toBeInTheDocument();
+    expect(button('Retry')).not.toBeInTheDocument();
+    expect(button('Save changes')).not.toBeInTheDocument();
+    expect(button('Delete')).toBeInTheDocument();
+  });
+
+  it('saves a change with the loaded version and says so', async () => {
+    mockedGet.mockResolvedValue(okResult(submission({ version: 3 })));
+    mockedPut.mockResolvedValue(okResult(submission({ title: 'Paneer tikka', version: 4 })));
+    const user = userEvent.setup();
+    show();
+
+    await user.clear(await screen.findByLabelText('Title'));
+    await user.type(screen.getByLabelText('Title'), 'Paneer tikka');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    expect(await screen.findByText(SAVED_MESSAGE)).toBeInTheDocument();
+    expect(mockedPut).toHaveBeenCalledTimes(1);
+    const [url, form] = mockedPut.mock.calls[0] as [string, FormData];
+    expect(url).toBe(`/api/v1/submissions/${ID}`);
+    const sent = JSON.parse(await (form.get('entry') as Blob).text()) as unknown;
+    expect(sent).toMatchObject({ title: 'Paneer tikka', version: 3, removePhoto: false });
+  });
+
+  it('keeps the typing after a version conflict until Reload', async () => {
+    mockedGet
+      .mockResolvedValueOnce(okResult(submission()))
+      .mockResolvedValue(okResult(submission({ title: 'Changed elsewhere', version: 2 })));
+    mockedPut.mockResolvedValue(problem(409, 'SUBMISSION_VERSION_CONFLICT'));
+    const user = userEvent.setup();
+    show();
+
+    await user.type(await screen.findByLabelText('Title'), ' mine');
+    await user.click(await saveButton());
+
+    expect(await screen.findByText(CONFLICT_MESSAGE)).toBeInTheDocument();
+    expect(screen.getByLabelText('Title')).toHaveValue(`${ENTRY.title} mine`);
+
+    await user.click(screen.getByRole('button', { name: 'Reload' }));
+
+    expect(await screen.findByDisplayValue('Changed elsewhere')).toBeInTheDocument();
+    expect(screen.queryByText(CONFLICT_MESSAGE)).not.toBeInTheDocument();
+  });
+
+  it('says that unsaved typing was not kept when the review has started', async () => {
+    mockedGet
+      .mockResolvedValueOnce(okResult(submission()))
+      .mockResolvedValue(okResult(processing()));
+    const user = userEvent.setup();
+    show();
+
+    await user.type(await screen.findByLabelText('Title'), ' mine');
+
+    expect(
+      await screen.findByText(
+        `${STATUS_TEXT.reviewing} ${STATUS_TEXT.lost}`,
+        {},
+        { timeout: 3000 },
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText('Title')).toHaveValue(ENTRY.title);
+  });
+
+  it('opens the existing recipe when a save finds it already saved', async () => {
+    mockedGet.mockResolvedValue(okResult(submission()));
+    mockedPut.mockResolvedValue(problem(409, 'SUBMISSION_ALREADY_SAVED', { recipeId: 'recipe-1' }));
+    const user = userEvent.setup();
+    show();
+
+    await user.click(await saveButton());
+
+    expect(await screen.findByTestId('location')).toHaveTextContent('/recipes/recipe-1');
+  });
+
+  it('turns read-only when a save finds the entry being reviewed', async () => {
+    mockedGet
+      .mockResolvedValueOnce(okResult(submission()))
+      .mockResolvedValue(okResult(processing()));
+    mockedPut.mockResolvedValue(problem(409, 'SUBMISSION_LOCKED'));
+    const user = userEvent.setup();
+    show();
+
+    await user.click(await saveButton());
+
+    expect(await screen.findByText(STATUS_TEXT.reviewing, { exact: false })).toBeInTheDocument();
+    expect(screen.getByLabelText('Method')).toHaveAttribute('readonly');
+  });
+
+  it.each(['SUBMISSION_STATUS_CONFLICT', 'RETRY_LIMIT_REACHED'])(
+    'reads the entry again when a retry is refused with %s',
+    async (code) => {
+      mockedGet
+        .mockResolvedValueOnce(okResult(failed({ allowed: true, availableInSeconds: 0 })))
+        .mockResolvedValue(okResult(failed({ availableInSeconds: null, retriesUsed: 5 })));
+      mockedPost.mockResolvedValue(problem(409, code));
+      const user = userEvent.setup();
+      show();
+
+      await user.click(await screen.findByRole('button', { name: 'Retry' }));
+
+      expect(await screen.findByText(STATUS_TEXT.limit)).toBeInTheDocument();
+    },
+  );
+
+  it('says when the analyser was unavailable', async () => {
+    mockedGet.mockResolvedValue(okResult(failed({}, 'ANALYSER_UNAVAILABLE')));
+
+    show();
+
+    expect(await screen.findByText(new RegExp(STATUS_TEXT.unavailable))).toBeInTheDocument();
+  });
+
+  it('opens the recipe once the entry is saved', async () => {
+    mockedGet.mockResolvedValue(
+      okResult(submission({ status: 'SAVED', editable: false, recipeId: 'recipe-1' })),
+    );
+
+    show();
+
+    expect(await screen.findByTestId('location')).toHaveTextContent('/recipes/recipe-1');
+  });
+
+  it('says when the entry is not there', async () => {
+    mockedGet.mockResolvedValue(problem(404, 'SUBMISSION_NOT_FOUND'));
+
+    show();
+
+    expect(await screen.findByText('This recipe could not be found.')).toBeInTheDocument();
+  });
+});

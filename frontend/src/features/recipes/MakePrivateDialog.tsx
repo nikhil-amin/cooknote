@@ -8,6 +8,14 @@ export const MAKE_PRIVATE_WARNING =
   'Making this recipe private will remove it from the Saved collections of everyone who ' +
   'bookmarked it.';
 
+/** A button of the caller's own in place of "Make private", such as a card's switch. */
+export interface MakePrivateTrigger {
+  label: string;
+  accessibleName: string;
+  /** Decides what the button does; `openDialog` asks for the confirmation. */
+  onClick: (openDialog: () => void) => void;
+}
+
 /**
  * The Make private button and its confirmation (005 FR-005, research R13), built like the delete
  * confirmation: a native modal dialog that keeps focus inside and the page behind it inert.
@@ -15,9 +23,11 @@ export const MAKE_PRIVATE_WARNING =
 export function MakePrivateDialog({
   recipeId,
   onMadePrivate,
+  trigger: custom,
 }: {
   recipeId: string;
   onMadePrivate: (change: VisibilityState) => void;
+  trigger?: MakePrivateTrigger;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -59,8 +69,20 @@ export function MakePrivateDialog({
 
   return (
     <>
-      <button ref={trigger} type="button" className="button button--secondary" onClick={open}>
-        Make private
+      <button
+        ref={trigger}
+        type="button"
+        className="button button--secondary"
+        aria-label={custom?.accessibleName}
+        onClick={() => {
+          if (custom === undefined) {
+            open();
+          } else {
+            custom.onClick(open);
+          }
+        }}
+      >
+        {custom?.label ?? 'Make private'}
       </button>
       <dialog
         ref={dialog}

@@ -31,6 +31,11 @@ describe('usePolling', () => {
     expect(delays).toEqual([1_000, 1_500, 2_250, 3_375, 5_062.5, 7_593.75, 10_000, 10_000, 10_000]);
   });
 
+  it('can be capped at a shorter wait', () => {
+    expect(nextDelay(4_000, 5_000)).toBe(5_000);
+    expect(nextDelay(5_000, 5_000)).toBe(5_000);
+  });
+
   it('polls at growing intervals while active', async () => {
     const poll = vi.fn().mockResolvedValue(undefined);
     renderHook(() => {

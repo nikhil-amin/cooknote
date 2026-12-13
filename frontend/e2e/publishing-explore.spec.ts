@@ -90,5 +90,18 @@ test('publish a recipe, share it, find it in Explore, and make it private again'
   await expect(page.getByRole('heading', { level: 1, name: 'Explore' })).toBeVisible();
   await navLink(page, 'My Recipes').click();
   await expect(page.getByRole('link', { name })).toBeVisible();
+
+  // 010 SC-005: publish and withdraw from the My Recipes card, without opening the recipe.
+  await page.getByRole('button', { name: `Private: ${name}` }).click();
+  await expect(page.getByRole('button', { name: `Public: ${name}` })).toBeVisible();
+  await visitor.goto(link);
+  await expect(visitor.getByRole('heading', { level: 1, name })).toBeVisible();
+  await page.getByRole('button', { name: `Public: ${name}` }).click();
+  await dialog.getByRole('button', { name: 'Make private' }).click();
+  await expect(page.getByRole('button', { name: `Private: ${name}` })).toBeVisible();
+  await visitor.reload();
+  await expect(
+    visitor.getByRole('heading', { level: 1, name: 'Recipe not available' }),
+  ).toBeVisible();
   await visitor.context().close();
 });

@@ -79,12 +79,12 @@ public final class FakeFailureSimulation {
             case WRONG_FORMAT -> new AnalyzerResult.RawOutput("[\"simulated\", \"array\"]");
             case MISSING_FIELDS ->
                 new AnalyzerResult.RawOutput("{\"classification\": \"VEG\", \"ingredients\": [], \"prepMinutes\": null,"
-                        + " \"cookMinutes\": null, \"servings\": null, \"notes\": []}");
+                        + " \"cookMinutes\": null, \"servings\": null}");
             case PARTIAL -> new AnalyzerResult.RawOutput("{\"name\": \"Simulated recipe\"}");
             case RULE_VIOLATION ->
                 new AnalyzerResult.RawOutput("{\"name\": \"Simulated recipe\", \"classification\": \"VEGAN\","
                         + " \"ingredients\": [], \"steps\": [\"Simulated step.\"], \"prepMinutes\": null,"
-                        + " \"cookMinutes\": null, \"servings\": null, \"notes\": []}");
+                        + " \"cookMinutes\": null, \"servings\": null}");
             case PROVIDER_ERROR ->
                 new AnalyzerResult.ProviderFailure(FailureCategory.PROVIDER_ERROR, "simulated provider error");
             case RATE_LIMITED ->

@@ -1,5 +1,8 @@
 # Contract: Screens and Routes
 
+> **Superseded in part by feature 010** — see the
+> [010 contract](../../010-guided-recipe-creation/contracts/ui-screens.md). The submission, pending-list and review screens are replaced by My Recipes’ In review group and `/in-review/:id`.
+
 Extends the [002 screens contract](../../002-accounts-auth/contracts/ui-screens.md): same Warm
 Cookbook tokens, one `<h1>` per screen, document title "… · CookNote", focus moved to the `<h1>`
 after navigation, WCAG 2.2 AA (NFR-A11Y-01), in-app messages only (§6.5).

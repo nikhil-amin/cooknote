@@ -1,13 +1,22 @@
 import { PhotoThumbnail } from '../../components/photo/PhotoThumbnail';
 import { Link } from 'react-router';
-import { relativeTime } from '../submissions/SubmissionsPage';
 import { ClassificationBadge } from './ClassificationBadge';
-import type { RecipeSummary } from './recipesApi';
+import type { RecipeSummary, RecipeVisibility } from './recipesApi';
+import { relativeTime } from './relativeTime';
+import { VisibilitySwitch } from './VisibilitySwitch';
 
 const ABSOLUTE = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short' });
 
 /** One recipe in My Recipes; `listSearch` lets the details screen come back to this query. */
-export function RecipeCard({ recipe, listSearch }: { recipe: RecipeSummary; listSearch: string }) {
+export function RecipeCard({
+  recipe,
+  listSearch,
+  onVisibilityChange,
+}: {
+  recipe: RecipeSummary;
+  listSearch: string;
+  onVisibilityChange: (visibility: RecipeVisibility) => void;
+}) {
   return (
     <li className="recipe-card">
       <PhotoThumbnail photo={recipe.photo} />
@@ -17,9 +26,12 @@ export function RecipeCard({ recipe, listSearch }: { recipe: RecipeSummary; list
         </Link>
       </h2>
       <ClassificationBadge classification={recipe.classification} />
-      <p className="recipe-card__visibility">
-        {recipe.visibility === 'PUBLIC' ? 'Public' : 'Private'}
-      </p>
+      <VisibilitySwitch
+        recipeId={recipe.id}
+        name={recipe.name}
+        visibility={recipe.visibility}
+        onChange={onVisibilityChange}
+      />
       <p>
         {recipe.totalMinutes === null
           ? 'Total time not specified'

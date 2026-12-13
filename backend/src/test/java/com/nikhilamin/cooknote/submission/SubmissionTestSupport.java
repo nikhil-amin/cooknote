@@ -13,7 +13,11 @@ public final class SubmissionTestSupport {
 
     public static final String PASSWORD = "simmering-tomatoes-42";
 
-    /** A text the fake analyzer turns into a valid draft. */
+    public static final String TITLE = "Paneer tomato curry";
+
+    public static final String INGREDIENTS = "2 onions\n3 tomatoes\n200g paneer\nsalt to taste";
+
+    /** A method the fake analyzer turns into a valid recipe, also as the only text of an old entry. */
     public static final String RECIPE = "I take two onions and three tomatoes, chop them finely. Heat some oil, add"
             + " mustard seeds and curry leaves. Then add onions and cook until golden. Add tomatoes, turmeric,"
             + " chilli powder and salt. Cook until soft. Add paneer and cook for five more minutes.";
@@ -36,8 +40,14 @@ public final class SubmissionTestSupport {
         return client;
     }
 
-    public static UUID submit(ApiClient client, String text) {
-        Response response = client.post("/api/v1/submissions", Map.of("text", text));
+    /** An entry with the given method and the usual title and ingredients. */
+    public static UUID submit(ApiClient client, String method) {
+        return submit(client, TITLE, INGREDIENTS, method);
+    }
+
+    public static UUID submit(ApiClient client, String title, String ingredients, String method) {
+        Response response = client.post(
+                "/api/v1/submissions", Map.of("title", title, "ingredients", ingredients, "method", method));
         assertThat(response.status()).as(response.body()).isEqualTo(201);
         return UUID.fromString(response.json().path("id").asString());
     }
@@ -50,8 +60,20 @@ public final class SubmissionTestSupport {
         return jdbc.queryForObject("SELECT status FROM submission WHERE id = ?", String.class, id);
     }
 
-    public static String originalText(JdbcTemplate jdbc, UUID id) {
-        return jdbc.queryForObject("SELECT original_text FROM submission WHERE id = ?", String.class, id);
+    /** Runs the worker until this entry is no longer waiting; other tests may have queued some. */
+    public static void runAnalysis(JdbcTemplate jdbc, AnalysisWorker worker, UUID id) {
+        for (int i = 0; i < 50 && "PENDING_ANALYSIS".equals(status(jdbc, id)); i++) {
+            worker.runOnce();
+        }
+    }
+
+    /** The ID of the recipe made from this entry. */
+    public static UUID recipeIdOf(JdbcTemplate jdbc, UUID submissionId) {
+        return jdbc.queryForObject("SELECT id FROM recipe WHERE source_submission_id = ?", UUID.class, submissionId);
+    }
+
+    public static String method(JdbcTemplate jdbc, UUID id) {
+        return jdbc.queryForObject("SELECT method_text FROM submission WHERE id = ?", String.class, id);
     }
 
     public static UUID ownerOf(JdbcTemplate jdbc, UUID submissionId) {
@@ -65,17 +87,5 @@ public final class SubmissionTestSupport {
     public static int recipeCount(JdbcTemplate jdbc, UUID submissionId) {
         return jdbc.queryForObject(
                 "SELECT count(*) FROM recipe WHERE source_submission_id = ?", Integer.class, submissionId);
-    }
-
-    /** The reviewed draft of the FR-AI-01 example as a save body. */
-    public static String saveBody(String name) {
-        return """
-                {"name": "%s", "classification": "VEG",
-                 "ingredients": [{"name": "onions", "quantity": "two", "unit": null},
-                                 {"name": "paneer", "quantity": "200", "unit": "g"}],
-                 "steps": ["Chop the onions.", "Add paneer."],
-                 "prepMinutes": null, "cookMinutes": 20, "servings": null,
-                 "notes": ["A note that is never saved."]}
-                """.formatted(name);
     }
 }

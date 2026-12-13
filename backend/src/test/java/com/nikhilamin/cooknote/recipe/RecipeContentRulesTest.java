@@ -83,7 +83,7 @@ class RecipeContentRulesTest {
     @ParameterizedTest(name = "{0}")
     @MethodSource("invalidCases")
     void saveReportsTheFieldPathAndCode(String description, RecipeContent content, String field, String code) {
-        List<FieldError> errors = RecipeContentRules.validate(content, null, Mode.SAVE);
+        List<FieldError> errors = RecipeContentRules.validate(content, Mode.SAVE);
 
         assertThat(errors).extracting(FieldError::field, FieldError::code).containsExactly(tuple(field, code));
     }
@@ -99,38 +99,30 @@ class RecipeContentRulesTest {
                 10_080,
                 "v".repeat(100));
 
-        assertThat(RecipeContentRules.validate(content, null, Mode.SAVE)).isEmpty();
+        assertThat(RecipeContentRules.validate(content, Mode.SAVE)).isEmpty();
         assertThat(RecipeContentRules.validate(
-                        with(b -> b.ingredients(Collections.nCopies(100, ing("salt")))), null, Mode.SAVE))
+                        with(b -> b.ingredients(Collections.nCopies(100, ing("salt")))), Mode.SAVE))
                 .isEmpty();
     }
 
     @Test
     void lengthsCountCodePoints() {
-        assertThat(RecipeContentRules.validate(with(b -> b.name(EMOJI.repeat(200))), null, Mode.SAVE))
+        assertThat(RecipeContentRules.validate(with(b -> b.name(EMOJI.repeat(200))), Mode.SAVE))
                 .isEmpty();
-        assertThat(RecipeContentRules.validate(with(b -> b.name(EMOJI.repeat(201))), null, Mode.SAVE))
+        assertThat(RecipeContentRules.validate(with(b -> b.name(EMOJI.repeat(201))), Mode.SAVE))
                 .extracting(FieldError::code)
                 .containsExactly("TOO_LONG");
     }
 
     @Test
-    void analyzerOutputAllowsZeroIngredientsAndChecksNotes() {
+    void analyzerOutputAllowsZeroIngredients() {
         RecipeContent noIngredients = with(b -> b.ingredients(List.of()));
 
-        assertThat(RecipeContentRules.validate(noIngredients, List.of(), Mode.ANALYZER_OUTPUT))
+        assertThat(RecipeContentRules.validate(noIngredients, Mode.ANALYZER_OUTPUT))
                 .isEmpty();
-        assertThat(RecipeContentRules.validate(noIngredients, Collections.nCopies(20, "n"), Mode.ANALYZER_OUTPUT))
-                .isEmpty();
-        assertThat(RecipeContentRules.validate(valid(), Collections.nCopies(21, "n"), Mode.ANALYZER_OUTPUT))
+        assertThat(RecipeContentRules.validate(noIngredients, Mode.SAVE))
                 .extracting(FieldError::field, FieldError::code)
-                .containsExactly(tuple("notes", "TOO_MANY"));
-        assertThat(RecipeContentRules.validate(valid(), List.of("ok", " "), Mode.ANALYZER_OUTPUT))
-                .extracting(FieldError::field, FieldError::code)
-                .containsExactly(tuple("notes[1]", "REQUIRED"));
-        assertThat(RecipeContentRules.validate(valid(), List.of("x".repeat(501)), Mode.ANALYZER_OUTPUT))
-                .extracting(FieldError::field, FieldError::code)
-                .containsExactly(tuple("notes[0]", "TOO_LONG"));
+                .containsExactly(tuple("ingredients", "TOO_FEW"));
     }
 
     @Test
@@ -155,7 +147,7 @@ class RecipeContentRulesTest {
     @Test
     void errorMessagesNeverRepeatTheValue() {
         String marker = "unique-marker-" + "x".repeat(200);
-        List<FieldError> errors = RecipeContentRules.validate(with(b -> b.name(marker)), null, Mode.SAVE);
+        List<FieldError> errors = RecipeContentRules.validate(with(b -> b.name(marker)), Mode.SAVE);
 
         assertThat(errors).allSatisfy(error -> assertThat(error.message()).doesNotContain("unique-marker"));
     }

@@ -75,11 +75,39 @@ public final class SubmissionErrors {
             super(
                     HttpStatus.CONFLICT,
                     "RETRY_LIMIT_REACHED",
-                    "This submission has reached its retry limit. Copy your text into a new recipe to try again.");
+                    "This recipe has reached its retry limit. You can delete it and add it again.");
         }
     }
 
-    /** 409: the draft was already saved; names the existing recipe (spec US1 scenario 11). */
+    /** 409: the analysis is running, so the entry cannot be changed or deleted. */
+    public static final class SubmissionLockedException extends ApiProblemException {
+        private final SubmissionStatus current;
+
+        public SubmissionLockedException(SubmissionStatus current) {
+            super(
+                    HttpStatus.CONFLICT,
+                    "SUBMISSION_LOCKED",
+                    "The AI is reviewing this recipe right now. You can edit it once it is saved.");
+            this.current = current;
+        }
+
+        @Override
+        public Map<String, Object> properties() {
+            return Map.of("currentStatus", current.name());
+        }
+    }
+
+    /** 409: the edit was made on an older version of the entry. */
+    public static final class SubmissionVersionConflictException extends ApiProblemException {
+        public SubmissionVersionConflictException() {
+            super(
+                    HttpStatus.CONFLICT,
+                    "SUBMISSION_VERSION_CONFLICT",
+                    "This recipe was changed somewhere else. Reload to see the latest version.");
+        }
+    }
+
+    /** 409: the entry is already a recipe; names it. */
     public static final class SubmissionAlreadySavedException extends ApiProblemException {
         private final UUID recipeId;
 

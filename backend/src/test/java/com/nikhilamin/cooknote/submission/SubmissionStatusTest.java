@@ -1,6 +1,5 @@
 package com.nikhilamin.cooknote.submission;
 
-import static com.nikhilamin.cooknote.submission.SubmissionStatus.ANALYSIS_READY;
 import static com.nikhilamin.cooknote.submission.SubmissionStatus.FAILED;
 import static com.nikhilamin.cooknote.submission.SubmissionStatus.PENDING_ANALYSIS;
 import static com.nikhilamin.cooknote.submission.SubmissionStatus.PROCESSING;
@@ -17,9 +16,8 @@ class SubmissionStatusTest {
 
     private static final Map<SubmissionStatus, Set<SubmissionStatus>> ALLOWED = Map.of(
             PENDING_ANALYSIS, EnumSet.of(PROCESSING),
-            PROCESSING, EnumSet.of(ANALYSIS_READY, FAILED, PENDING_ANALYSIS),
+            PROCESSING, EnumSet.of(SAVED, FAILED, PENDING_ANALYSIS),
             FAILED, EnumSet.of(PENDING_ANALYSIS),
-            ANALYSIS_READY, EnumSet.of(SAVED),
             SAVED, EnumSet.noneOf(SubmissionStatus.class));
 
     @Test

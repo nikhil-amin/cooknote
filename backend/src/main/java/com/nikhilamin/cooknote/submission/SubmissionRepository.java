@@ -25,13 +25,14 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class SubmissionRepository {
 
-    /** Characters of the original text shown in the list (contracts/submissions-api.md). */
+    /** Characters of the method shown as the title of an entry without one. */
     public static final int PREVIEW_LENGTH = 120;
 
     private static final String SELECT_OWNED = """
-            SELECT s.id, s.owner_id, s.original_text, s.status, s.created_at, s.status_changed_at,
-                   s.attempt_count, s.retry_count, s.recovery_count, s.lease_expires_at, s.last_failed_at,
-                   s.last_failure_category, s.draft::text AS draft, r.id AS recipe_id
+            SELECT s.id, s.owner_id, s.title, s.ingredients_text, s.method_text, s.status, s.version,
+                   s.planned_recipe_id, s.created_at, s.status_changed_at, s.attempt_count, s.retry_count,
+                   s.recovery_count, s.lease_expires_at, s.last_failed_at, s.last_failure_category,
+                   r.id AS recipe_id
               FROM submission s
               LEFT JOIN recipe r ON r.source_submission_id = s.id
              WHERE s.id = :id AND s.owner_id = :owner
@@ -44,15 +45,20 @@ public class SubmissionRepository {
     }
 
     /** A new submission waiting for its first analysis, triggered by its owner. */
-    public void insert(UUID id, UUID ownerId, String originalText, Instant now) {
+    public void insert(UUID id, UUID ownerId, EntryTexts texts, UUID plannedRecipeId, Instant now) {
         jdbc.sql("""
-                        INSERT INTO submission (id, owner_id, original_text, status, created_at, status_changed_at,
+                        INSERT INTO submission (id, owner_id, title, ingredients_text, method_text, status,
+                                                planned_recipe_id, created_at, status_changed_at,
                                                 next_attempt_trigger, next_attempt_triggered_by)
-                        VALUES (:id, :owner, :text, 'PENDING_ANALYSIS', :now, :now, 'SUBMISSION', :owner)
+                        VALUES (:id, :owner, :title, :ingredients, :method, 'PENDING_ANALYSIS', :recipe, :now, :now,
+                                'SUBMISSION', :owner)
                         """)
                 .param("id", id)
                 .param("owner", ownerId)
-                .param("text", originalText)
+                .param("title", texts.title())
+                .param("ingredients", texts.ingredients())
+                .param("method", texts.method())
+                .param("recipe", plannedRecipeId)
                 .param("now", at(now))
                 .update();
     }
@@ -71,7 +77,10 @@ public class SubmissionRepository {
     public record Claimed(
             UUID id,
             UUID ownerId,
-            String originalText,
+            @Nullable String title,
+            @Nullable String ingredients,
+            String method,
+            UUID plannedRecipeId,
             int attemptNo,
             AttemptTrigger trigger,
             @Nullable UUID triggeredBy) {
@@ -98,8 +107,9 @@ public class SubmissionRepository {
                                          ORDER BY created_at
                                          LIMIT :limit
                                          FOR UPDATE SKIP LOCKED)
-                        RETURNING s.id, s.owner_id, s.original_text, s.attempt_count,
-                                  s.next_attempt_trigger, s.next_attempt_triggered_by
+                        RETURNING s.id, s.owner_id, s.title, s.ingredients_text, s.method_text,
+                                  s.planned_recipe_id, s.attempt_count, s.next_attempt_trigger,
+                                  s.next_attempt_triggered_by
                         """)
                 .param("leaseExpires", at(now.plus(lease)))
                 .param("now", at(now))
@@ -107,22 +117,23 @@ public class SubmissionRepository {
                 .query((rs, n) -> new Claimed(
                         rs.getObject("id", UUID.class),
                         rs.getObject("owner_id", UUID.class),
-                        rs.getString("original_text"),
+                        rs.getString("title"),
+                        rs.getString("ingredients_text"),
+                        rs.getString("method_text"),
+                        rs.getObject("planned_recipe_id", UUID.class),
                         rs.getInt("attempt_count"),
                         AttemptTrigger.valueOf(rs.getString("next_attempt_trigger")),
                         rs.getObject("next_attempt_triggered_by", UUID.class)))
                 .list();
     }
 
-    /** {@code PROCESSING → ANALYSIS_READY}, only for the current attempt. 0 means a stale result. */
-    public int completeReady(UUID id, int attemptNo, String draftJson, Instant now) {
+    /** {@code PROCESSING → SAVED}, only for the current attempt. 0 means a stale result. */
+    public int completeSaved(UUID id, int attemptNo, Instant now) {
         return jdbc.sql("""
                         UPDATE submission
-                           SET status = 'ANALYSIS_READY', draft = CAST(:draft AS jsonb),
-                               lease_expires_at = NULL, status_changed_at = :now
+                           SET status = 'SAVED', lease_expires_at = NULL, status_changed_at = :now
                          WHERE id = :id AND status = 'PROCESSING' AND attempt_count = :attemptNo
                         """)
-                .param("draft", draftJson)
                 .param("now", at(now))
                 .param("id", id)
                 .param("attemptNo", attemptNo)
@@ -237,6 +248,56 @@ public class SubmissionRepository {
                 .update();
     }
 
+    /**
+     * Replaces the texts of an entry that is still at {@code version} and waiting, or failed with
+     * retries left (research R2, R7). A failed entry goes back to waiting and uses one owner retry,
+     * without the cooldown. The poller's claim skips the locked row, so analysis never sees half an
+     * edit. 0 means refused; the caller re-reads to say why.
+     */
+    public int updateEntry(UUID id, UUID ownerId, EntryTexts texts, int version, int maxRetries, Instant now) {
+        return jdbc.sql("""
+                        UPDATE submission
+                           SET title = :title, ingredients_text = :ingredients, method_text = :method,
+                               version = version + 1,
+                               retry_count = retry_count + CASE WHEN status = 'FAILED' THEN 1 ELSE 0 END,
+                               next_attempt_trigger = CASE WHEN status = 'FAILED' THEN 'OWNER_RETRY'
+                                                           ELSE next_attempt_trigger END,
+                               next_attempt_triggered_by = CASE WHEN status = 'FAILED' THEN CAST(:owner AS uuid)
+                                                                ELSE next_attempt_triggered_by END,
+                               status_changed_at = CASE WHEN status = 'FAILED' THEN CAST(:now AS timestamptz)
+                                                        ELSE status_changed_at END,
+                               status = CASE WHEN status = 'FAILED' THEN 'PENDING_ANALYSIS' ELSE status END
+                         WHERE id = :id AND owner_id = :owner AND version = :version
+                           AND (status = 'PENDING_ANALYSIS' OR (status = 'FAILED' AND retry_count < :maxRetries))
+                        """)
+                .param("title", texts.title())
+                .param("ingredients", texts.ingredients())
+                .param("method", texts.method())
+                .param("now", at(now))
+                .param("id", id)
+                .param("owner", ownerId)
+                .param("version", version)
+                .param("maxRetries", maxRetries)
+                .update();
+    }
+
+    /** Locks the owner's entry until the transaction ends; empty if unknown or not owned. */
+    public Optional<SubmissionStatus> lockOwned(UUID id, UUID ownerId) {
+        return jdbc.sql("SELECT status FROM submission WHERE id = :id AND owner_id = :owner FOR UPDATE")
+                .param("id", id)
+                .param("owner", ownerId)
+                .query((rs, n) -> SubmissionStatus.valueOf(rs.getString("status")))
+                .optional();
+    }
+
+    /** Deletes an unfinished entry of the owner; its attempts cascade (research R8). */
+    public int deleteOpen(UUID id, UUID ownerId) {
+        return jdbc.sql("""
+                        DELETE FROM submission
+                         WHERE id = :id AND owner_id = :owner AND status IN ('PENDING_ANALYSIS', 'FAILED')
+                        """).param("id", id).param("owner", ownerId).update();
+    }
+
     // --- Administrator actions ----------------------------------------------------------------
 
     /**
@@ -267,25 +328,12 @@ public class SubmissionRepository {
     public Optional<SubmissionStatus> lockForAdmin(UUID id) {
         return jdbc.sql("""
                         SELECT status FROM submission
-                         WHERE id = :id AND status IN ('PENDING_ANALYSIS', 'PROCESSING', 'FAILED', 'ANALYSIS_READY')
+                         WHERE id = :id AND status IN ('PENDING_ANALYSIS', 'PROCESSING', 'FAILED')
                            FOR UPDATE
                         """)
                 .param("id", id)
                 .query((rs, n) -> SubmissionStatus.valueOf(rs.getString("status")))
                 .optional();
-    }
-
-    /** {@code ANALYSIS_READY → SAVED} for the owner (FR-024). 0 means refused. */
-    public int markSaved(UUID id, UUID ownerId, Instant now) {
-        return jdbc.sql("""
-                        UPDATE submission
-                           SET status = 'SAVED', status_changed_at = :now
-                         WHERE id = :id AND owner_id = :owner AND status = 'ANALYSIS_READY'
-                        """)
-                .param("now", at(now))
-                .param("id", id)
-                .param("owner", ownerId)
-                .update();
     }
 
     /**
@@ -300,7 +348,14 @@ public class SubmissionRepository {
     }
 
     /** One entry of the owner's list. */
-    public record ListRow(UUID id, SubmissionStatus status, Instant createdAt, String textPreview) {
+    public record ListRow(
+            UUID id,
+            SubmissionStatus status,
+            Instant createdAt,
+            String title,
+            @Nullable UUID photoId,
+            int photoWidth,
+            int photoHeight) {
         @Override
         public String toString() {
             return "ListRow[id=" + id + ", status=" + status + "]";
@@ -313,13 +368,15 @@ public class SubmissionRepository {
      */
     public List<ListRow> pageOpen(UUID ownerId, int page, int size) {
         return jdbc.sql("""
-                        SELECT id, status, created_at,
-                               CASE WHEN char_length(original_text) > :preview
-                                    THEN left(original_text, :preview) || '…'
-                                    ELSE original_text END AS text_preview
-                          FROM submission
-                         WHERE owner_id = :owner AND status <> 'SAVED'
-                         ORDER BY created_at DESC, id DESC
+                        SELECT s.id, s.status, s.created_at,
+                               coalesce(s.title, CASE WHEN char_length(s.method_text) > :preview
+                                                      THEN left(s.method_text, :preview) || '…'
+                                                      ELSE s.method_text END) AS title,
+                               p.id AS photo_id, p.width, p.height
+                          FROM submission s
+                          LEFT JOIN submission_photo p ON p.submission_id = s.id
+                         WHERE s.owner_id = :owner AND s.status <> 'SAVED'
+                         ORDER BY s.created_at DESC, s.id DESC
                          LIMIT :limit OFFSET :offset
                         """)
                 .param("preview", PREVIEW_LENGTH)
@@ -330,7 +387,10 @@ public class SubmissionRepository {
                         rs.getObject("id", UUID.class),
                         SubmissionStatus.valueOf(rs.getString("status")),
                         instant(rs, "created_at"),
-                        rs.getString("text_preview")))
+                        rs.getString("title"),
+                        rs.getObject("photo_id", UUID.class),
+                        rs.getInt("width"),
+                        rs.getInt("height")))
                 .list();
     }
 
@@ -341,8 +401,12 @@ public class SubmissionRepository {
         return new SubmissionRow(
                 rs.getObject("id", UUID.class),
                 rs.getObject("owner_id", UUID.class),
-                rs.getString("original_text"),
+                rs.getString("title"),
+                rs.getString("ingredients_text"),
+                rs.getString("method_text"),
                 SubmissionStatus.valueOf(rs.getString("status")),
+                rs.getInt("version"),
+                rs.getObject("planned_recipe_id", UUID.class),
                 instant(rs, "created_at"),
                 instant(rs, "status_changed_at"),
                 rs.getInt("attempt_count"),
@@ -351,7 +415,6 @@ public class SubmissionRepository {
                 instant(rs, "lease_expires_at"),
                 instant(rs, "last_failed_at"),
                 category == null ? null : FailureCategory.valueOf(category),
-                rs.getString("draft"),
                 rs.getObject("recipe_id", UUID.class));
     }
 

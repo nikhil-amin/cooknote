@@ -1,13 +1,20 @@
 package com.nikhilamin.cooknote.submission;
 
+import com.nikhilamin.cooknote.photo.PhotoService;
+import com.nikhilamin.cooknote.recipe.RecipeContent;
+import com.nikhilamin.cooknote.recipe.RecipeContentRules;
+import com.nikhilamin.cooknote.recipe.RecipeService;
+import com.nikhilamin.cooknote.shared.web.FieldError;
 import com.nikhilamin.cooknote.submission.SubmissionEventLog.Event;
 import com.nikhilamin.cooknote.submission.SubmissionRepository.Claimed;
 import com.nikhilamin.cooknote.submission.analysis.AnalysisRequest;
 import com.nikhilamin.cooknote.submission.analysis.AnalyzerResult;
+import com.nikhilamin.cooknote.submission.analysis.Draft;
 import com.nikhilamin.cooknote.submission.analysis.DraftValidator;
 import com.nikhilamin.cooknote.submission.analysis.FailureCategory;
 import com.nikhilamin.cooknote.submission.analysis.RecipeAnalyzer;
 import java.time.Clock;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
@@ -15,6 +22,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -42,6 +50,8 @@ public class AnalysisWorker implements DisposableBean {
     private final RecipeAnalyzer analyzer;
     private final SubmissionProperties properties;
     private final SubmissionEventLog events;
+    private final RecipeService recipeService;
+    private final PhotoService photoService;
     private final TransactionTemplate transaction;
     private final Clock clock;
     private final ExecutorService analysisCalls = Executors.newVirtualThreadPerTaskExecutor();
@@ -52,6 +62,8 @@ public class AnalysisWorker implements DisposableBean {
             RecipeAnalyzer analyzer,
             SubmissionProperties properties,
             SubmissionEventLog events,
+            RecipeService recipeService,
+            PhotoService photoService,
             PlatformTransactionManager transactionManager,
             Clock clock) {
         this.submissions = submissions;
@@ -59,6 +71,8 @@ public class AnalysisWorker implements DisposableBean {
         this.analyzer = analyzer;
         this.properties = properties;
         this.events = events;
+        this.recipeService = recipeService;
+        this.photoService = photoService;
         this.transaction = new TransactionTemplate(transactionManager);
         this.clock = clock;
     }
@@ -109,8 +123,7 @@ public class AnalysisWorker implements DisposableBean {
                     completeFailed(claimed, category, detail);
                 case AnalyzerResult.RawOutput(String body) -> {
                     switch (DraftValidator.validate(body)) {
-                        case DraftValidator.Result.Valid(var draft) ->
-                            completeReady(claimed, DraftValidator.toJson(draft));
+                        case DraftValidator.Result.Valid(var draft) -> completeSaved(claimed, draft);
                         case DraftValidator.Result.Invalid(FailureCategory category, String detail) ->
                             completeFailed(claimed, category, detail);
                     }
@@ -132,7 +145,8 @@ public class AnalysisWorker implements DisposableBean {
 
     /** The analyzer call, outside any transaction, bounded by the analysis timeout. */
     private AnalyzerResult callAnalyzer(Claimed claimed) {
-        AnalysisRequest request = new AnalysisRequest(claimed.originalText(), claimed.attemptNo());
+        AnalysisRequest request =
+                new AnalysisRequest(claimed.title(), claimed.ingredients(), claimed.method(), claimed.attemptNo());
         Future<AnalyzerResult> call = analysisCalls.submit(() -> analyzer.analyze(request));
         try {
             AnalyzerResult result = call.get(properties.timeout().toMillis(), TimeUnit.MILLISECONDS);
@@ -162,12 +176,30 @@ public class AnalysisWorker implements DisposableBean {
         }
     }
 
-    private void completeReady(Claimed claimed, String draftJson) {
+    /**
+     * Saves a valid result as a private recipe at once (research R3, Constitution V): one
+     * transaction, fenced by the attempt number, moves the entry to SAVED, creates the recipe under
+     * the reserved ID and moves its photo. A result that does not make a saveable recipe fails.
+     */
+    private void completeSaved(Claimed claimed, Draft draft) {
+        RecipeContent content = RecipeContentRules.normalise(named(draft.toRecipeContent(), claimed.title()));
+        List<FieldError> problems = RecipeContentRules.validate(content, RecipeContentRules.Mode.SAVE);
+        if (!problems.isEmpty()) {
+            completeFailed(
+                    claimed,
+                    FailureCategory.RULE_VIOLATION,
+                    problems.stream()
+                            .map(error -> error.field() + ": " + error.code())
+                            .collect(Collectors.joining("; ")));
+            return;
+        }
         boolean current = Boolean.TRUE.equals(transaction.execute(status -> {
-            var now = clock.instant();
-            if (submissions.completeReady(claimed.id(), claimed.attemptNo(), draftJson, now) == 0) {
+            var now = clock.instant().truncatedTo(ChronoUnit.MICROS);
+            if (submissions.completeSaved(claimed.id(), claimed.attemptNo(), now) == 0) {
                 return false;
             }
+            recipeService.createFromAnalysis(claimed.ownerId(), claimed.id(), claimed.plannedRecipeId(), content, now);
+            photoService.promoteSubmissionPhoto(claimed.id(), claimed.plannedRecipeId());
             attempts.finish(claimed.id(), claimed.attemptNo(), AttemptOutcome.SUCCEEDED, null, null, now);
             return true;
         }));
@@ -177,6 +209,23 @@ public class AnalysisWorker implements DisposableBean {
                 claimed.ownerId(),
                 claimed.attemptNo(),
                 null);
+        if (current) {
+            events.record(Event.RECIPE_CREATED, claimed.id(), claimed.ownerId(), claimed.attemptNo(), null);
+        }
+    }
+
+    /** The owner's title is the recipe name; only entries without one keep the analyzer's. */
+    private static RecipeContent named(RecipeContent content, @Nullable String title) {
+        return title == null
+                ? content
+                : new RecipeContent(
+                        title,
+                        content.classification(),
+                        content.ingredients(),
+                        content.steps(),
+                        content.prepMinutes(),
+                        content.cookMinutes(),
+                        content.servings());
     }
 
     private void completeFailed(Claimed claimed, FailureCategory category, @Nullable String detail) {

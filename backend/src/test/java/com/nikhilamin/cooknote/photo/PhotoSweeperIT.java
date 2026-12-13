@@ -8,6 +8,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.nikhilamin.cooknote.MutableTestClock;
 import com.nikhilamin.cooknote.PostgresTestcontainer;
 import com.nikhilamin.cooknote.recipe.RecipeTestSupport.User;
+import com.nikhilamin.cooknote.submission.SubmissionTestSupport;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -83,6 +84,20 @@ class PhotoSweeperIT {
             age(keptDisplay, old);
             age(keptThumbnail, old);
 
+            // The photo of an unfinished entry, its files old: kept (010 research R5).
+            UUID entry = SubmissionTestSupport.submit(owner.client(), "Chop.");
+            String planned = jdbc.queryForObject(
+                    "SELECT planned_recipe_id::text FROM submission WHERE id = ?", String.class, entry);
+            UUID entryPhoto = UUID.randomUUID();
+            jdbc.update(
+                    "INSERT INTO submission_photo (submission_id, id, width, height, created_at)"
+                            + " VALUES (?, ?, 8, 8, now())",
+                    entry,
+                    entryPhoto);
+            Path entryFolder = root.resolve(owner.id().toString()).resolve(planned);
+            Path entryDisplay = file(entryFolder, entryPhoto + "-display.webp", old);
+            Path entryOrphan = file(entryFolder, UUID.randomUUID() + "-display.webp", old);
+
             // Orphans in the same folder.
             UUID orphan = UUID.randomUUID();
             Path oldOrphan = file(recipeFolder, orphan + "-display.webp", old);
@@ -120,6 +135,8 @@ class PhotoSweeperIT {
 
             assertThat(keptDisplay).exists();
             assertThat(keptThumbnail).exists();
+            assertThat(entryDisplay).exists();
+            assertThat(entryOrphan).doesNotExist();
             assertThat(oldOrphan).doesNotExist();
             assertThat(youngOrphan).exists();
             assertThat(oldTemporary).doesNotExist();

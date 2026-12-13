@@ -5,12 +5,19 @@ import java.time.Instant;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
-/** One {@code submission} row as read by its owner (data-model.md submission.*). */
+/**
+ * One {@code submission} row as read by its owner (data-model.md submission.*). {@code title} and
+ * {@code ingredients} are null only for entries created before feature 010.
+ */
 public record SubmissionRow(
         UUID id,
         UUID ownerId,
-        String originalText,
+        @Nullable String title,
+        @Nullable String ingredients,
+        String method,
         SubmissionStatus status,
+        int version,
+        UUID plannedRecipeId,
         Instant createdAt,
         Instant statusChangedAt,
         int attemptCount,
@@ -19,12 +26,11 @@ public record SubmissionRow(
         @Nullable Instant leaseExpiresAt,
         @Nullable Instant lastFailedAt,
         @Nullable FailureCategory lastFailureCategory,
-        @Nullable String draftJson,
         @Nullable UUID recipeId) {
 
     @Override
     public String toString() {
-        // Never the text or the draft (FR-028).
+        // Never the texts (FR-021).
         return "SubmissionRow[id=" + id + ", status=" + status + ", attemptCount=" + attemptCount + "]";
     }
 }

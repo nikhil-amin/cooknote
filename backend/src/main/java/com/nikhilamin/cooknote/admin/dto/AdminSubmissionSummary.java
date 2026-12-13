@@ -12,11 +12,11 @@ public record AdminSubmissionSummary(
         Instant submittedAt,
         Instant statusChangedAt,
         int attemptCount,
-        String textPreview) {
+        String title) {
 
     @Override
     public String toString() {
-        // The preview is original text and stays out of logs.
+        // The title is user text and stays out of logs.
         return "AdminSubmissionSummary[id=" + id + ", status=" + status + "]";
     }
 }

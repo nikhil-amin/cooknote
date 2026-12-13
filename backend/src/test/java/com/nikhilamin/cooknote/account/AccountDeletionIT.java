@@ -111,16 +111,10 @@ class AccountDeletionIT {
             UUID ready = SubmissionTestSupport.submit(client, SubmissionTestSupport.RECIPE);
             UUID failed = SubmissionTestSupport.submit(client, SubmissionTestSupport.RECIPE + "\n#fake:provider-error");
             UUID othersSubmission = SubmissionTestSupport.submit(other, SubmissionTestSupport.RECIPE);
-            worker.runOnce();
-            assertThat(client.post("/api/v1/submissions/" + saved + "/recipe", SubmissionTestSupport.saveBody("Kept"))
-                            .status())
-                    .isEqualTo(201);
-            UUID othersRecipe = UUID.fromString(other.post(
-                            "/api/v1/submissions/" + othersSubmission + "/recipe",
-                            SubmissionTestSupport.saveBody("Theirs"))
-                    .json()
-                    .path("recipeId")
-                    .asString());
+            for (UUID entry : List.of(saved, ready, failed, othersSubmission)) {
+                SubmissionTestSupport.runAnalysis(jdbc, worker, entry);
+            }
+            UUID othersRecipe = SubmissionTestSupport.recipeIdOf(jdbc, othersSubmission);
             UUID pending = SubmissionTestSupport.submit(client, SubmissionTestSupport.RECIPE);
             UUID inFlight = SubmissionTestSupport.submit(client, SubmissionTestSupport.RECIPE);
             List<Claimed> claimed = worker.claim(10);

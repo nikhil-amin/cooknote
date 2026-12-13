@@ -1,28 +1,31 @@
 import { expect, test } from '@playwright/test';
 import {
-  addRecipeViaUi,
-  FR_AI_01_EXAMPLE,
   loginAsAdmin,
   openAnonymousPage,
+  openEntryViaUi,
+  recipeText,
   registerViaUi,
+  submitRecipeViaUi,
   uniqueUsername,
   waitForStatusText,
 } from './helpers';
 
 // Journey §7.8 (009 SC-002, SC-003): an administrator finds a failed analysis from the dashboard
-// and retries it; the owner then saves the recipe. Needs
+// and retries it; the owner then has the recipe, saved and private. Needs
 // COOKNOTE_FAKE_ANALYZER_FAILURE_SIMULATION=true and an existing administrator.
-test('an administrator retries a failed analysis and the owner saves it', async ({
+test('an administrator retries a failed analysis and the owner gets the recipe', async ({
   page,
   browser,
 }) => {
   test.setTimeout(90_000);
   const marker = uniqueUsername('Stuck');
   await registerViaUi(page, uniqueUsername('Owner'));
-  await addRecipeViaUi(page, `${marker} ${FR_AI_01_EXAMPLE}\n#fake:provider-error-once`);
-  await waitForStatusText(page, 'We couldn’t analyse this recipe.');
+  const title = `${marker} paneer`;
+  const text = recipeText(title);
+  await submitRecipeViaUi(page, { ...text, method: `${text.method}\n#fake:provider-error-once` });
+  await openEntryViaUi(page, title);
+  await waitForStatusText(page, 'The AI review failed.');
   await expect(page.getByText('Retries used: 0 of 5')).toBeVisible();
-  const submissionUrl = page.url();
 
   await page.goto('/admin');
   await expect(
@@ -37,9 +40,10 @@ test('an administrator retries a failed analysis and the owner saves it', async 
   await admin.getByRole('link', { name: new RegExp(`^${marker}`) }).click();
   await admin.getByRole('button', { name: 'Retry analysis' }).click();
   await expect(admin.getByText('Analysis queued again.')).toBeVisible();
-  await expect(admin.getByText('The owner can now review the draft.')).toBeVisible({
-    timeout: 20_000,
-  });
+  // Once analysed the entry is finished, so it is no longer an administrator's business.
+  await expect(
+    admin.getByRole('heading', { level: 1, name: 'This submission no longer exists' }),
+  ).toBeVisible({ timeout: 20_000 });
 
   // An administrator has no user screens and saves nothing (FR-007).
   await admin.goto('/');
@@ -50,8 +54,7 @@ test('an administrator retries a failed analysis and the owner saves it', async 
   await expect(admin.getByRole('link', { name: 'Log in to save' })).toHaveCount(0);
   await admin.context().close();
 
-  await page.goto(submissionUrl);
-  await page.getByRole('link', { name: 'Review draft' }).click();
-  await page.getByRole('button', { name: 'Save Recipe' }).click();
-  await waitForStatusText(page, 'Recipe saved. Only you can see it.');
+  await page.goto('/');
+  await expect(page.getByRole('link', { name: title, exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: `Private: ${title}` })).toBeVisible();
 });

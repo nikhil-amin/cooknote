@@ -1,5 +1,8 @@
 # Contract: Admin API
 
+> **Superseded in part by feature 010** — see the
+> [010 contract](../../010-guided-recipe-creation/contracts/admin-api.md). There is no `ANALYSIS_READY` status, and administrators see the title, ingredients and method.
+
 **Feature**: [../spec.md](../spec.md) | **Research**: [../research.md](../research.md)
 
 All endpoints are under `/api/v1`, JSON, `Cache-Control: no-store`, errors as RFC 9457 problem

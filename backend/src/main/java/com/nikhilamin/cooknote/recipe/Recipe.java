@@ -88,10 +88,10 @@ public class Recipe {
 
     protected Recipe() {}
 
-    /** A recipe from reviewed, validated and normalised content. */
-    static Recipe create(UUID ownerId, UUID sourceSubmissionId, RecipeContent content, Instant now) {
+    /** A private recipe from validated and normalised content, with the ID reserved for it. */
+    static Recipe create(UUID id, UUID ownerId, UUID sourceSubmissionId, RecipeContent content, Instant now) {
         Recipe recipe = new Recipe();
-        recipe.id = UUID.randomUUID();
+        recipe.id = id;
         recipe.ownerId = ownerId;
         recipe.sourceSubmissionId = sourceSubmissionId;
         recipe.createdAt = now;

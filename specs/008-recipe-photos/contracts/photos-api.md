@@ -1,5 +1,8 @@
 # Contract: Recipe Photos API
 
+> **Superseded in part by feature 010** — see the
+> [010 contract](../../010-guided-recipe-creation/contracts/submissions-api.md). A photo is chosen on Add Recipe and belongs to the entry until the recipe is saved; there is no multipart save request.
+
 **Feature**: 008-recipe-photos | Base path `/api/v1` | Errors are RFC 9457 problem details with a
 `code` member (ADR-0014). State-changing requests need the session cookie and the `X-XSRF-TOKEN`
 header, as everywhere else.

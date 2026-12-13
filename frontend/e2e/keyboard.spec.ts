@@ -2,20 +2,23 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
 import {
-  addRecipeViaUi,
   bookmarkRecipeViaUi,
   expectVisibleFocus,
   adminCredentials,
   FR_AI_01_EXAMPLE,
+  FR_AI_01_INGREDIENTS,
   myRecipesHeading,
+  openEntryViaUi,
   navLink,
   NEW_PASSWORD,
   openAnonymousPage,
   openMyRecipeViaUi,
   PASSWORD,
   publishRecipeViaUi,
+  recipeText,
   registerViaUi,
   saveRecipeViaUi,
+  submitRecipeViaUi,
   tabTo,
   uniqueUsername,
   waitForStatusText,
@@ -65,8 +68,8 @@ test('register, change password and log out using only the keyboard', async ({ p
   await expect(page).toHaveURL(/\/login/);
 });
 
-// SC-011: Add Recipe and the review work with the keyboard alone, including reordering.
-test('add a recipe, reorder, remove and save the draft using only the keyboard', async ({
+// SC-011: Add Recipe and the recipe editor work with the keyboard alone, including reordering.
+test('add a recipe, then reorder and remove in the editor, using only the keyboard', async ({
   page,
 }) => {
   await registerViaUi(page, uniqueUsername('KeyCook'));
@@ -74,20 +77,23 @@ test('add a recipe, reorder, remove and save the draft using only the keyboard',
   await tabTo(page, navLink(page, 'Add Recipe'));
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { level: 1, name: 'Add a recipe' })).toBeVisible();
-  await tabTo(page, page.getByLabel('Recipe description'));
-  await page.keyboard.insertText(FR_AI_01_EXAMPLE);
-  await tabTo(page, page.getByRole('button', { name: 'Analyse Recipe' }));
-  await page.keyboard.press('Enter');
-
-  const review = page.getByRole('link', { name: 'Review draft' });
-  await expect(review).toBeVisible({ timeout: 10_000 });
-  await tabTo(page, review);
-  await page.keyboard.press('Enter');
-  await expect(page.getByRole('heading', { level: 1, name: 'Review your recipe' })).toBeVisible();
-
-  await tabTo(page, page.getByLabel('Recipe name'));
-  await page.keyboard.press('Control+A');
+  await tabTo(page, page.getByLabel('Title'));
   await page.keyboard.type('Keyboard curry');
+  await tabTo(page, page.getByLabel('Ingredients'));
+  await page.keyboard.insertText(FR_AI_01_INGREDIENTS);
+  await tabTo(page, page.getByLabel('Method'));
+  await page.keyboard.insertText(FR_AI_01_EXAMPLE);
+  await tabTo(page, page.getByRole('button', { name: 'Add recipe' }));
+  await page.keyboard.press('Enter');
+
+  const card = page.getByRole('link', { name: 'Keyboard curry', exact: true });
+  await expect(card).toBeVisible({ timeout: 10_000 });
+  await tabTo(page, card);
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { level: 1, name: 'Keyboard curry' })).toBeFocused();
+  await tabTo(page, page.getByRole('link', { name: 'Edit' }));
+  await page.keyboard.press('Enter');
+  await expect(page.getByLabel('Recipe name')).toHaveValue('Keyboard curry');
 
   const moveTomatoesUp = page.getByRole('button', { name: 'Move up tomatoes' });
   await tabTo(page, moveTomatoesUp, 80);
@@ -103,9 +109,9 @@ test('add a recipe, reorder, remove and save the draft using only the keyboard',
   await expect(page.getByLabel('Step 6')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Add step' })).toBeFocused();
 
-  await tabTo(page, page.getByRole('button', { name: 'Save Recipe' }), 80);
+  await tabTo(page, page.getByRole('button', { name: 'Save changes' }), 80);
   await page.keyboard.press('Enter');
-  await expect(page.getByText('Recipe saved. Only you can see it.')).toBeVisible();
+  await expect(page.getByText('Changes saved.')).toBeVisible();
 });
 
 // 005 SC-009: publish and share, browse, search and filter, and make private, keyboard only.
@@ -367,24 +373,28 @@ test('save a recipe and remove it from Saved using only the keyboard', async ({
   await saver.context().close();
 });
 
-// 008 FR-022: add a photo in review and on details, and use the remove dialog, by keyboard alone.
+// 008 FR-022: add a photo with a new recipe and on details, and use the remove dialog, by keyboard alone.
 test('add, replace and remove a recipe photo using only the keyboard', async ({ page }) => {
   test.setTimeout(90_000);
   const dish = path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtures', 'dish.jpg');
   await registerViaUi(page, uniqueUsername('KeyPhoto'));
-  await addRecipeViaUi(page, FR_AI_01_EXAMPLE);
-  await page.getByRole('link', { name: 'Review draft' }).click({ timeout: 10_000 });
-  await page.getByLabel('Recipe name').fill('Keyboard paneer');
+  await page.goto('/recipes/new');
+  const text = recipeText('Keyboard paneer');
+  await page.getByLabel('Title').fill(text.title);
+  await page.getByLabel('Ingredients').fill(text.ingredients);
+  await page.getByLabel('Method').fill(text.method);
 
-  // Review: the picker's button opens the file chooser from the keyboard.
+  // Add Recipe: the picker's button opens the file chooser from the keyboard.
   await tabTo(page, page.getByRole('button', { name: 'Choose photo' }), 120);
   let chooser = page.waitForEvent('filechooser');
   await page.keyboard.press('Enter');
   await (await chooser).setFiles(dish);
   await expect(page.getByRole('img', { name: 'Preview of your photo' })).toBeVisible();
-  await tabTo(page, page.getByRole('button', { name: 'Save Recipe' }));
+  await tabTo(page, page.getByRole('button', { name: 'Add recipe' }));
   await page.keyboard.press('Enter');
-  await waitForStatusText(page, 'Recipe saved. Only you can see it.');
+  await expect(page.getByRole('link', { name: text.title, exact: true })).toBeVisible({
+    timeout: 10_000,
+  });
 
   // Details: replace through the file chooser.
   await openMyRecipeViaUi(page, 'Keyboard paneer');
@@ -434,8 +444,13 @@ test('an administrator signs in and retries a failed analysis using only the key
   const marker = uniqueUsername('KeyFail');
   const owner = await openAnonymousPage(browser);
   await registerViaUi(owner, uniqueUsername('KeyOwner'));
-  await addRecipeViaUi(owner, `${marker} ${FR_AI_01_EXAMPLE}\n#fake:provider-error-once`);
-  await waitForStatusText(owner, 'We couldn’t analyse this recipe.');
+  const stuck = recipeText(`${marker} paneer`);
+  await submitRecipeViaUi(owner, {
+    ...stuck,
+    method: `${stuck.method}\n#fake:provider-error-once`,
+  });
+  await openEntryViaUi(owner, stuck.title);
+  await waitForStatusText(owner, 'The AI review failed.');
   await owner.context().close();
 
   const { username, password } = adminCredentials();

@@ -37,9 +37,8 @@ class ApiDocsIT {
                 Map.entry("/api/v1/account/password", List.of("put")),
                 Map.entry("/api/v1/account/deletion", List.of("post")),
                 Map.entry("/api/v1/submissions", List.of("post", "get")),
-                Map.entry("/api/v1/submissions/{id}", List.of("get")),
+                Map.entry("/api/v1/submissions/{id}", List.of("get", "put", "delete")),
                 Map.entry("/api/v1/submissions/{id}/retry", List.of("post")),
-                Map.entry("/api/v1/submissions/{id}/recipe", List.of("post")),
                 Map.entry("/api/v1/recipes", List.of("get")),
                 Map.entry("/api/v1/recipes/{id}", List.of("get", "put", "delete")),
                 Map.entry("/api/v1/recipes/{id}/visibility", List.of("put")),
@@ -69,7 +68,7 @@ class ApiDocsIT {
                 count++;
             }
         }
-        assertThat(count).isEqualTo(35);
+        assertThat(count).isEqualTo(36);
         for (String path : expected.keySet().stream()
                 .filter(key -> key.startsWith("/api/v1/admin/"))
                 .toList()) {
@@ -117,14 +116,24 @@ class ApiDocsIT {
         JsonNode doc = JsonMapper.builder().build().readTree(fetchDocs().body());
         JsonNode paths = doc.path("paths");
 
-        JsonNode saveBody = paths.path("/api/v1/submissions/{id}/recipe")
+        assertThat(paths.has("/api/v1/submissions/{id}/recipe")).isFalse();
+        JsonNode addBody = paths.path("/api/v1/submissions")
                 .path("post")
                 .path("requestBody")
                 .path("content");
-        assertThat(saveBody.has("application/json")).as("JSON save body").isTrue();
-        JsonNode saveParts = saveBody.path("multipart/form-data").path("schema").path("properties");
-        assertThat(saveParts.has("recipe")).as("recipe part").isTrue();
-        assertThat(saveParts.has("photo")).as("photo part").isTrue();
+        assertThat(addBody.has("application/json")).as("JSON add body").isTrue();
+        JsonNode addParts = addBody.path("multipart/form-data").path("schema").path("properties");
+        assertThat(addParts.has("entry")).as("entry part").isTrue();
+        assertThat(addParts.has("photo")).as("photo part").isTrue();
+        JsonNode editParts = paths.path("/api/v1/submissions/{id}")
+                .path("put")
+                .path("requestBody")
+                .path("content")
+                .path("multipart/form-data")
+                .path("schema")
+                .path("properties");
+        assertThat(editParts.has("entry")).as("entry part of edit").isTrue();
+        assertThat(editParts.has("photo")).as("photo part of edit").isTrue();
         JsonNode putParts = paths.path("/api/v1/recipes/{id}/photo")
                 .path("put")
                 .path("requestBody")

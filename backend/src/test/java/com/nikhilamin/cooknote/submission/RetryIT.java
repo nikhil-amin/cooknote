@@ -5,7 +5,6 @@ import static com.nikhilamin.cooknote.submission.SubmissionTestSupport.get;
 import static com.nikhilamin.cooknote.submission.SubmissionTestSupport.newUser;
 import static com.nikhilamin.cooknote.submission.SubmissionTestSupport.ownerOf;
 import static com.nikhilamin.cooknote.submission.SubmissionTestSupport.recipeCount;
-import static com.nikhilamin.cooknote.submission.SubmissionTestSupport.saveBody;
 import static com.nikhilamin.cooknote.submission.SubmissionTestSupport.status;
 import static com.nikhilamin.cooknote.submission.SubmissionTestSupport.submit;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -79,6 +78,8 @@ class RetryIT {
             UUID id = failedSubmission(client, "provider-error");
             JsonNode before = get(client, id).json();
             assertThat(before.path("retry").path("allowed").asBoolean()).isFalse();
+            assertThat(before.path("editable").asBoolean()).isTrue();
+            assertThat(before.path("lockReason").isNull()).isTrue();
             assertThat(before.path("retry").path("availableInSeconds").asLong()).isBetween(1L, 60L);
 
             Response response = retry(client, id);
@@ -176,25 +177,22 @@ class RetryIT {
             assertThat(retry.path("availableInSeconds").isNull()).isTrue();
             assertThat(retry.path("retriesUsed").asInt()).isEqualTo(5);
             assertThat(retry.path("maxRetries").asInt()).isEqualTo(5);
+            JsonNode view = get(client, id).json();
+            assertThat(view.path("editable").asBoolean()).isFalse();
+            assertThat(view.path("lockReason").asString()).isEqualTo("RETRY_LIMIT_REACHED");
             assertThat(SubmissionTestSupport.attemptCount(jdbc, id)).isEqualTo(6);
         }
     }
 
     @Test
-    void retryOfAReadyOrSavedSubmissionIsAConflict() {
+    void retryOfASavedSubmissionIsAConflict() {
         try (ApiClient client = newUser(port, "Done")) {
             UUID id = submit(client, RECIPE);
             worker.runOnce();
 
-            Response ready = retry(client, id);
-            assertThat(ready.status()).isEqualTo(409);
-            assertThat(ready.code()).isEqualTo("SUBMISSION_STATUS_CONFLICT");
-            assertThat(ready.json().path("currentStatus").asString()).isEqualTo("ANALYSIS_READY");
-
-            assertThat(client.post("/api/v1/submissions/" + id + "/recipe", saveBody("Dal"))
-                            .status())
-                    .isEqualTo(201);
             Response saved = retry(client, id);
+
+            assertThat(saved.status()).isEqualTo(409);
             assertThat(saved.code()).isEqualTo("SUBMISSION_STATUS_CONFLICT");
             assertThat(saved.json().path("currentStatus").asString()).isEqualTo("SAVED");
         }
@@ -214,7 +212,7 @@ class RetryIT {
     }
 
     @Test
-    void aSuccessfulRetryOffersADraftToTheOwnerOnly() {
+    void aSuccessfulRetrySavesARecipeForTheOwnerOnly() {
         try (ApiClient owner = newUser(port, "Lucky");
                 ApiClient stranger = newUser(port, "Stranger")) {
             UUID id = failedSubmission(owner, "provider-error-once");
@@ -224,10 +222,10 @@ class RetryIT {
             worker.runOnce();
 
             JsonNode json = get(owner, id).json();
-            assertThat(json.path("status").asString()).isEqualTo("ANALYSIS_READY");
-            assertThat(json.path("draft").path("steps").isEmpty()).isFalse();
+            assertThat(json.path("status").asString()).isEqualTo("SAVED");
+            assertThat(json.path("recipeId").asString()).isNotBlank();
             assertThat(get(stranger, id).status()).isEqualTo(404);
-            assertThat(recipeCount(jdbc, id)).isZero();
+            assertThat(recipeCount(jdbc, id)).isEqualTo(1);
         }
     }
 }

@@ -41,7 +41,7 @@ describe('AdminSubmissionPage', () => {
     mockedPost.mockReset();
   });
 
-  it('shows the summary and the original text as plain text', async () => {
+  it('shows the summary and the three texts, labelled, as plain text', async () => {
     mockedGet.mockResolvedValue(answer(adminSubmission()));
 
     show();
@@ -49,7 +49,11 @@ describe('AdminSubmissionPage', () => {
     expect(await screen.findByText('priya_cooks')).toBeInTheDocument();
     expect(mockedGet).toHaveBeenCalledWith(`/api/v1/admin/submissions/${SUBMISSION_ID}`);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Submission details');
-    expect(screen.getByText(/Chop two <b>onions<\/b>\./)).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Title' })).toHaveTextContent('Onion fry');
+    expect(screen.getByRole('region', { name: 'Ingredients' })).toHaveTextContent('2 onions');
+    expect(screen.getByRole('region', { name: 'Method' })).toHaveTextContent(
+      'Chop two <b>onions</b>.',
+    );
     expect(screen.getByRole('link', { name: 'Back to AI analysis' })).toHaveAttribute(
       'href',
       '/admin/submissions?status=FAILED',
@@ -95,21 +99,26 @@ describe('AdminSubmissionPage', () => {
     expect(within(running).getAllByText('—')).toHaveLength(2);
   });
 
-  it('offers no retry and no draft for a submission ready for review', async () => {
-    mockedGet.mockResolvedValue(answer(adminSubmission({ status: 'ANALYSIS_READY' })));
+  it('shows only the method of an entry created before the three texts', async () => {
+    mockedGet.mockResolvedValue(
+      answer(adminSubmission({ status: 'PROCESSING', title: null, ingredients: null })),
+    );
 
     show();
 
-    expect(await screen.findByText('The owner can now review the draft.')).toBeInTheDocument();
+    expect(await screen.findByRole('region', { name: 'Method' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Title' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Ingredients' })).not.toBeInTheDocument();
     expect(retryButton()).not.toBeInTheDocument();
-    expect(screen.queryByText(/ingredient/i)).not.toBeInTheDocument();
   });
 
-  it('retries, announces it and follows the analysis until it ends', async () => {
+  it('retries, announces it and follows the analysis', async () => {
     const user = userEvent.setup();
     mockedGet
       .mockResolvedValueOnce(answer(adminSubmission()))
-      .mockResolvedValue(answer(adminSubmission({ status: 'ANALYSIS_READY' })));
+      .mockResolvedValue(
+        answer(adminSubmission({ status: 'PROCESSING', statusChangedAt: '2026-12-13T09:20:05Z' })),
+      );
     mockedPost.mockResolvedValue(answer(adminSubmission({ status: 'PENDING_ANALYSIS' }), 202));
     show();
 
@@ -119,9 +128,7 @@ describe('AdminSubmissionPage', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Analysis queued again.');
     expect(screen.getByText('Waiting')).toBeInTheDocument();
     expect(retryButton()).not.toBeInTheDocument();
-    expect(
-      await screen.findByText('The owner can now review the draft.', {}, { timeout: 3000 }),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('In progress', {}, { timeout: 3000 })).toBeInTheDocument();
   });
 
   it('polls the unaudited status and reads the details again only when it changes', async () => {
@@ -132,8 +139,8 @@ describe('AdminSubmissionPage', () => {
       status: 'PENDING_ANALYSIS',
       statusChangedAt: '2026-12-13T09:20:00Z',
     });
-    const ready = adminSubmission({
-      status: 'ANALYSIS_READY',
+    const running = adminSubmission({
+      status: 'PROCESSING',
       statusChangedAt: '2026-12-13T09:20:05Z',
     });
     let statusReads = 0;
@@ -141,8 +148,8 @@ describe('AdminSubmissionPage', () => {
     mockedGet.mockImplementation((url: string) => {
       if (url === STATUS) {
         statusReads += 1;
-        // Unchanged on the first poll, ready on the second.
-        const current = statusReads === 1 ? queued : ready;
+        // Unchanged on the first poll, running on the second.
+        const current = statusReads === 1 ? queued : running;
         return Promise.resolve(
           answer({
             id: SUBMISSION_ID,
@@ -152,16 +159,14 @@ describe('AdminSubmissionPage', () => {
         );
       }
       detailReads += 1;
-      return Promise.resolve(answer(detailReads === 1 ? adminSubmission() : ready));
+      return Promise.resolve(answer(detailReads === 1 ? adminSubmission() : running));
     });
     mockedPost.mockResolvedValue(answer(queued, 202));
     show();
 
     await user.click(await screen.findByRole('button', { name: 'Retry analysis' }));
 
-    expect(
-      await screen.findByText('The owner can now review the draft.', {}, { timeout: 5000 }),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('In progress', {}, { timeout: 5000 })).toBeInTheDocument();
     expect(statusReads).toBe(2);
     // The first view and the one after the status changed; never one per poll.
     expect(detailReads).toBe(2);
@@ -205,18 +210,18 @@ describe('AdminSubmissionPage', () => {
     const user = userEvent.setup();
     mockedGet
       .mockResolvedValueOnce(answer(adminSubmission()))
-      .mockResolvedValue(answer(adminSubmission({ status: 'ANALYSIS_READY' })));
+      .mockResolvedValue(answer(adminSubmission({ status: 'PROCESSING' })));
     mockedPost.mockResolvedValue(
-      problem(409, 'SUBMISSION_STATUS_CONFLICT', { currentStatus: 'ANALYSIS_READY' }),
+      problem(409, 'SUBMISSION_STATUS_CONFLICT', { currentStatus: 'PROCESSING' }),
     );
     show();
 
     await user.click(await screen.findByRole('button', { name: 'Retry analysis' }));
 
     expect(screen.getByRole('status')).toHaveTextContent(
-      'This submission is no longer failed. It is now Ready for review.',
+      'This submission is no longer failed. It is now In progress.',
     );
-    expect(await screen.findByText('The owner can now review the draft.')).toBeInTheDocument();
+    expect(await screen.findByText('In progress', { selector: 'dd' })).toBeInTheDocument();
   });
 
   it('says how long to wait when throttled', async () => {

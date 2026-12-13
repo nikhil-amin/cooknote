@@ -1,8 +1,8 @@
 package com.nikhilamin.cooknote.submission;
 
 import static com.nikhilamin.cooknote.submission.SubmissionTestSupport.RECIPE;
+import static com.nikhilamin.cooknote.submission.SubmissionTestSupport.method;
 import static com.nikhilamin.cooknote.submission.SubmissionTestSupport.newUser;
-import static com.nikhilamin.cooknote.submission.SubmissionTestSupport.originalText;
 import static com.nikhilamin.cooknote.submission.SubmissionTestSupport.status;
 import static com.nikhilamin.cooknote.submission.SubmissionTestSupport.submit;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -125,8 +125,8 @@ class AnalysisRecoveryIT {
             assertThat(all).hasSize(2);
             assertThat(all.get(1).trigger()).isEqualTo(AttemptTrigger.RECOVERY);
             assertThat(all.get(1).triggeredBy()).isNull();
-            assertThat(status(jdbc, id)).isEqualTo("ANALYSIS_READY");
-            assertThat(originalText(jdbc, id)).isEqualTo(RECIPE);
+            assertThat(status(jdbc, id)).isEqualTo("SAVED");
+            assertThat(method(jdbc, id)).isEqualTo(RECIPE);
         }
     }
 
@@ -155,7 +155,7 @@ class AnalysisRecoveryIT {
             assertThat(attempts.findAll(id))
                     .hasSize(4)
                     .allSatisfy(attempt -> assertThat(attempt.outcome()).isEqualTo(AttemptOutcome.INTERRUPTED));
-            assertThat(originalText(jdbc, id)).isEqualTo(text);
+            assertThat(method(jdbc, id)).isEqualTo(text);
             assertThat(SubmissionTestSupport.get(client, id)
                             .json()
                             .path("failure")
@@ -167,8 +167,8 @@ class AnalysisRecoveryIT {
             assertThat(client.post("/api/v1/submissions/" + id + "/retry", null).status())
                     .isEqualTo(202);
             worker.runOnce();
-            assertThat(status(jdbc, id)).isEqualTo("ANALYSIS_READY");
-            assertThat(originalText(jdbc, id)).isEqualTo(text);
+            assertThat(status(jdbc, id)).isEqualTo("SAVED");
+            assertThat(method(jdbc, id)).isEqualTo(text);
         }
     }
 
@@ -184,7 +184,7 @@ class AnalysisRecoveryIT {
             assertThat(status(jdbc, id)).isEqualTo("PROCESSING");
             assertThat(attempts.findAll(id).getFirst().outcome()).isEqualTo(AttemptOutcome.IN_PROGRESS);
             worker.processClaimed(claimed);
-            assertThat(status(jdbc, id)).isEqualTo("ANALYSIS_READY");
+            assertThat(status(jdbc, id)).isEqualTo("SAVED");
         }
     }
 
@@ -213,25 +213,16 @@ class AnalysisRecoveryIT {
             Claimed current = claimWithoutAnalysing(id);
             assertThat(current.attemptNo()).isEqualTo(stale.attemptNo() + 1);
 
-            int updated = transaction.execute(status -> submissions.completeReady(
-                    id,
-                    stale.attemptNo(),
-                    "{\"name\":\"stale\",\"classification\":\"VEG\",\"ingredients\":[],\"steps\":[\"s\"],"
-                            + "\"prepMinutes\":null,\"cookMinutes\":null,\"servings\":null,\"notes\":[]}",
-                    clock.instant()));
+            int updated =
+                    transaction.execute(status -> submissions.completeSaved(id, stale.attemptNo(), clock.instant()));
             worker.processClaimed(stale);
 
             assertThat(updated).isZero();
             assertThat(status(jdbc, id)).isEqualTo("PROCESSING");
             worker.processClaimed(current);
-            assertThat(status(jdbc, id)).isEqualTo("ANALYSIS_READY");
-            assertThat(SubmissionTestSupport.get(client, id)
-                            .json()
-                            .path("draft")
-                            .path("name")
-                            .asString())
-                    .isNotEqualTo("stale");
-            assertThat(originalText(jdbc, id)).isEqualTo(RECIPE);
+            assertThat(status(jdbc, id)).isEqualTo("SAVED");
+            assertThat(SubmissionTestSupport.recipeCount(jdbc, id)).isEqualTo(1);
+            assertThat(method(jdbc, id)).isEqualTo(RECIPE);
         }
     }
 }

@@ -25,8 +25,7 @@ import org.springframework.stereotype.Repository;
 
 /**
  * Everything an administrator can read (009 research R7, R10). Read-only. Every submission query
- * lists the four unfinished statuses, names its columns (never {@code draft}) and joins no recipe
- * or photo, so saved content cannot leak through a forgotten check (FR-012, FR-014).
+ * lists the three unfinished statuses, names its columns and joins no recipe or photo, so saved content cannot leak through a forgotten check (FR-012, FR-014).
  */
 @Repository
 public class AdminQueryRepository {
@@ -60,13 +59,13 @@ public class AdminQueryRepository {
         String after = cursor == null ? "" : " AND (s.status_changed_at, s.id) < (:time, :id)";
         var statement = jdbc.sql("""
                         SELECT s.id, s.status, u.username, s.created_at, s.status_changed_at, s.attempt_count,
-                               CASE WHEN char_length(s.original_text) > :preview
-                                    THEN left(s.original_text, :preview) || '…'
-                                    ELSE s.original_text END AS text_preview
+                               coalesce(s.title, CASE WHEN char_length(s.method_text) > :preview
+                                                      THEN left(s.method_text, :preview) || '…'
+                                                      ELSE s.method_text END) AS title
                           FROM submission s
                           JOIN user_account u ON u.id = s.owner_id
                          WHERE s.status = :status
-                           AND s.status IN ('PENDING_ANALYSIS', 'PROCESSING', 'FAILED', 'ANALYSIS_READY')
+                           AND s.status IN ('PENDING_ANALYSIS', 'PROCESSING', 'FAILED')
                         """ + after + """
 
                          ORDER BY s.status_changed_at DESC, s.id DESC
@@ -88,18 +87,19 @@ public class AdminQueryRepository {
                         instant(rs, "created_at"),
                         instant(rs, "status_changed_at"),
                         rs.getInt("attempt_count"),
-                        rs.getString("text_preview")))
+                        rs.getString("title")))
                 .list();
     }
 
     /** One submission with its attempts; empty if unknown or saved. */
     public Optional<AdminSubmissionDetail> submissionDetail(UUID id) {
         return jdbc.sql("""
-                        SELECT s.id, s.status, u.username, s.created_at, s.status_changed_at, s.original_text
+                        SELECT s.id, s.status, u.username, s.created_at, s.status_changed_at, s.title,
+                               s.ingredients_text, s.method_text
                           FROM submission s
                           JOIN user_account u ON u.id = s.owner_id
                          WHERE s.id = :id
-                           AND s.status IN ('PENDING_ANALYSIS', 'PROCESSING', 'FAILED', 'ANALYSIS_READY')
+                           AND s.status IN ('PENDING_ANALYSIS', 'PROCESSING', 'FAILED')
                         """)
                 .param("id", id)
                 .query((rs, n) -> new AdminSubmissionDetail(
@@ -108,7 +108,9 @@ public class AdminQueryRepository {
                         rs.getString("username"),
                         instant(rs, "created_at"),
                         instant(rs, "status_changed_at"),
-                        rs.getString("original_text"),
+                        rs.getString("title"),
+                        rs.getString("ingredients_text"),
+                        rs.getString("method_text"),
                         attempts(id)))
                 .optional();
     }
@@ -119,7 +121,7 @@ public class AdminQueryRepository {
                         SELECT s.id, s.status, s.status_changed_at
                           FROM submission s
                          WHERE s.id = :id
-                           AND s.status IN ('PENDING_ANALYSIS', 'PROCESSING', 'FAILED', 'ANALYSIS_READY')
+                           AND s.status IN ('PENDING_ANALYSIS', 'PROCESSING', 'FAILED')
                         """)
                 .param("id", id)
                 .query((rs, n) -> new AdminSubmissionState(

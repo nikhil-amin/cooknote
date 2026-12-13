@@ -21,6 +21,8 @@ public class SubmissionEventLog {
 
     public enum Event {
         SUBMITTED,
+        ENTRY_EDITED,
+        ENTRY_DELETED,
         ANALYSIS_STARTED,
         ANALYSIS_SUCCEEDED,
         ANALYSIS_FAILED,
@@ -30,7 +32,7 @@ public class SubmissionEventLog {
         RETRY_REFUSED,
         ADMIN_RETRY_REQUESTED,
         ADMIN_RETRY_REFUSED,
-        RECIPE_SAVED,
+        RECIPE_CREATED,
         SOURCE_SUBMISSION_DELETED
     }
 

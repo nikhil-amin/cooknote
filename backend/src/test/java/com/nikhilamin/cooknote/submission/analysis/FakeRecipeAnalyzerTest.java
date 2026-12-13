@@ -6,7 +6,6 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -89,8 +88,7 @@ class FakeRecipeAnalyzerTest {
         String text = read("01-fr-ai-01-example.txt");
 
         assertThat(analyse(text)).isEqualTo(analyse(text));
-        assertThat(analyzer.analyze(new AnalysisRequest(text, 2)))
-                .isEqualTo(analyzer.analyze(new AnalysisRequest(text, 2)));
+        assertThat(analyzer.analyze(legacy(text, 2))).isEqualTo(analyzer.analyze(legacy(text, 2)));
     }
 
     @Test
@@ -132,7 +130,6 @@ class FakeRecipeAnalyzerTest {
 
         assertThat(draft.prepMinutes()).isNull();
         assertThat(draft.cookMinutes()).isEqualTo(10);
-        assertThat(draft.notes()).anyMatch(note -> note.contains("not counted as preparation time"));
     }
 
     @Test
@@ -151,19 +148,17 @@ class FakeRecipeAnalyzerTest {
     }
 
     @Test
-    void ingredientWithoutQuantityGetsANote() {
+    void ingredientWithoutQuantityStaysWithoutOne() {
         Draft draft = draft("Add salt. Stir well.");
 
         assertThat(draft.ingredients()).containsExactly(new Draft.Ingredient("salt", null, null));
-        assertThat(draft.notes()).contains("No quantity given for salt.");
     }
 
     @Test
-    void vagueCookingStepLeavesCookingTimeUnspecifiedWithANote() {
+    void vagueCookingStepLeavesCookingTimeUnspecified() {
         Draft draft = draft("Fry the onions until golden. Boil for 5 minutes.");
 
         assertThat(draft.cookMinutes()).isNull();
-        assertThat(draft.notes()).anyMatch(note -> note.startsWith("Cooking time is not stated"));
     }
 
     @Test
@@ -174,46 +169,94 @@ class FakeRecipeAnalyzerTest {
     }
 
     @Test
-    void notesAreLimitedToTwenty() {
-        StringBuilder text = new StringBuilder("Add ");
-        List<String> many = List.of(
-                "salt",
-                "sugar",
-                "ghee",
-                "jaggery",
-                "cumin",
-                "cardamom",
-                "cinnamon",
-                "clove",
-                "nutmeg",
-                "saffron",
-                "mint",
-                "basil",
-                "dill",
-                "fennel",
-                "garlic",
-                "ginger",
-                "honey",
-                "lemon",
-                "lime",
-                "mango",
-                "papaya",
-                "pear",
-                "plum");
-        text.append(String.join(", ", many)).append(". Stir.");
+    void theNameIsTheTitleAndStepsComeFromTheMethodOnly() {
+        Draft draft = draft("  Weekday dal  ", "1 cup toor dal", "Chicken Curry\nBoil for 10 minutes.");
 
-        Draft draft = draft(text.toString());
+        assertThat(draft.name()).isEqualTo("Weekday dal");
+        assertThat(draft.steps()).containsExactly("Chicken Curry", "Boil for 10 minutes.");
+        assertThat(draft.cookMinutes()).isEqualTo(10);
+    }
 
-        assertThat(draft.notes()).hasSizeLessThanOrEqualTo(20);
-        assertThat(DraftValidator.validate(analyse(text.toString()))).isInstanceOf(DraftValidator.Result.Valid.class);
+    @Test
+    void eachNonBlankIngredientLineIsOneIngredient() {
+        String lines = """
+                2 onions
+                1 1/2 cups of basmati rice
+
+                - 200g paneer
+                a little oil
+                half a coconut
+                pinch of hing
+                Salt, to taste
+                1. 4 cloves of garlic
+                Grandma's spice mix
+                2 cloves
+                """;
+
+        assertThat(draft("Pulao", lines, "Cook.").ingredients())
+                .extracting(i -> i.name() + "|" + i.quantity() + "|" + i.unit())
+                .containsExactly(
+                        "onions|2|null",
+                        "basmati rice|1 1/2|cups",
+                        "paneer|200|g",
+                        "oil|a little|null",
+                        "coconut|half a|null",
+                        "hing|null|pinch",
+                        "Salt|to taste|null",
+                        "garlic|4|cloves",
+                        "Grandma's spice mix|null|null",
+                        "cloves|2|null");
+    }
+
+    @Test
+    void theMethodDoesNotAddIngredientsWhenTheyAreListed() {
+        assertThat(draft("Toast", "2 slices bread", "Butter with ghee and salt.")
+                        .ingredients())
+                .hasSize(1);
+    }
+
+    @Test
+    void classificationReadsAllThreeTexts() {
+        assertThat(draft("Chicken curry", "1 onion", "Cook.").classification()).isEqualTo("NON_VEG");
+        assertThat(draft("Curry", "500g prawns", "Cook.").classification()).isEqualTo("NON_VEG");
+        assertThat(draft("Curry", "1 onion", "Add the fish and cook.").classification())
+                .isEqualTo("NON_VEG");
+        assertThat(draft("Curry", "1 onion", "Cook.").classification()).isEqualTo("VEG");
+    }
+
+    @Test
+    void theOutputHasNoNotesAndIsValid() {
+        String body = analyse(new AnalysisRequest("Dal", "dal", "Boil.", 1));
+
+        assertThat(JSON.readTree(body).has("notes")).isFalse();
+        assertThat(DraftValidator.validate(body)).isInstanceOf(DraftValidator.Result.Valid.class);
+    }
+
+    /** An entry from before feature 010 has one text and no title or ingredients. */
+    private static AnalysisRequest legacy(String text, int attempt) {
+        return new AnalysisRequest(null, null, text, attempt);
     }
 
     private Draft draft(String text) {
-        return DraftValidator.fromStoredJson(analyse(text));
+        return parse(analyse(text));
+    }
+
+    private Draft draft(String title, String ingredients, String method) {
+        return parse(analyse(new AnalysisRequest(title, ingredients, method, 1)));
+    }
+
+    private static Draft parse(String body) {
+        DraftValidator.Result result = DraftValidator.validate(body);
+        assertThat(result).isInstanceOf(DraftValidator.Result.Valid.class);
+        return ((DraftValidator.Result.Valid) result).draft();
     }
 
     private String analyse(String text) {
-        AnalyzerResult result = analyzer.analyze(new AnalysisRequest(text, 1));
+        return analyse(legacy(text, 1));
+    }
+
+    private String analyse(AnalysisRequest request) {
+        AnalyzerResult result = analyzer.analyze(request);
         assertThat(result).isInstanceOf(AnalyzerResult.RawOutput.class);
         return ((AnalyzerResult.RawOutput) result).body();
     }

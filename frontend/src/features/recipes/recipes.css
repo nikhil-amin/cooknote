@@ -5,6 +5,11 @@
   gap: var(--space-4);
 }
 
+/* The grid above would otherwise override the hidden attribute. */
+.recipe-search[hidden] {
+  display: none;
+}
+
 .recipe-search__types {
   display: flex;
   flex-wrap: wrap;
@@ -50,8 +55,10 @@
 }
 
 /* Public or Private, always in words. */
-.recipe-card__visibility {
-  font-weight: 600;
+.visibility-switch {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
 }
 
 .badge {
@@ -141,4 +148,48 @@
 
 .confirm-dialog::backdrop {
   background: rgb(0 0 0 / 55%);
+}
+
+/* The In review group (010): unfinished entries above the recipes. */
+.entry-cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+
+.entry-card__link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 3rem;
+  padding: var(--space-3);
+  border: 2px dashed var(--color-brand);
+  border-radius: var(--radius-md);
+  background: var(--color-white);
+  color: inherit;
+  overflow-wrap: anywhere;
+}
+
+.entry-card__title {
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.entry-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-3);
+  border: 2px solid var(--color-brand);
+  border-radius: var(--radius-sm);
+  color: var(--color-brand);
+  font-weight: 700;
+}
+
+.entry-chip--failed {
+  border-color: var(--color-degraded);
+  color: var(--color-degraded);
 }

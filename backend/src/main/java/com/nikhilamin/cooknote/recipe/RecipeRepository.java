@@ -10,8 +10,6 @@ import org.springframework.data.repository.query.Param;
 
 public interface RecipeRepository extends JpaRepository<Recipe, UUID> {
 
-    Optional<Recipe> findBySourceSubmissionId(UUID sourceSubmissionId);
-
     Optional<Recipe> findByIdAndOwnerId(UUID id, UUID ownerId);
 
     boolean existsByIdAndOwnerId(UUID id, UUID ownerId);

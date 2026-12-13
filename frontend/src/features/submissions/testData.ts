@@ -1,54 +1,73 @@
 import type { ApiResult } from '../../api/client';
-import type { Draft, Submission } from './submissionsApi';
+import type { Submission, SubmissionPage, SubmissionSummary } from './submissionsApi';
 
 export const ID = '6f1c2a3b-0d4e-4f5a-8b6c-7d8e9f0a1b2c';
 
-export const TEXT = 'Paneer curry\nI take two onions and 200 g paneer. Fry for 20 minutes.';
-
-export const DRAFT: Draft = {
-  name: 'Paneer curry',
-  classification: 'VEG',
-  ingredients: [
-    { name: 'onions', quantity: 'two', unit: null },
-    { name: 'paneer', quantity: '200', unit: 'g' },
-    { name: 'salt', quantity: null, unit: null },
-  ],
-  steps: ['Chop the onions.', 'Fry the paneer.'],
-  prepMinutes: null,
-  cookMinutes: 20,
-  servings: null,
-  notes: ['Quantity of salt not given.'],
+export const ENTRY = {
+  title: 'Paneer curry',
+  ingredients: 'two onions\n200 g paneer\na little salt',
+  method: 'Chop the onions. Fry the paneer for 20 minutes.',
 };
 
 export function submission(overrides: Partial<Submission> = {}): Submission {
   return {
     id: ID,
     status: 'PENDING_ANALYSIS',
-    originalText: TEXT,
+    ...ENTRY,
+    version: 0,
+    photo: null,
     submittedAt: '2026-12-10T09:15:02Z',
     statusChangedAt: '2026-12-10T09:15:02Z',
+    editable: true,
+    lockReason: null,
     failure: null,
     retry: null,
-    draft: null,
     recipeId: null,
     ...overrides,
   };
 }
 
-export function ready(): Submission {
-  return submission({ status: 'ANALYSIS_READY', draft: DRAFT });
+export function processing(overrides: Partial<Submission> = {}): Submission {
+  return submission({
+    status: 'PROCESSING',
+    editable: false,
+    lockReason: 'ANALYSING',
+    ...overrides,
+  });
 }
 
 export function failed(
   retry: Partial<NonNullable<Submission['retry']>> = {},
   kind = 'ANALYSIS_FAILED',
 ): Submission {
+  const atLimit = retry.availableInSeconds === null;
   return submission({
     status: 'FAILED',
     statusChangedAt: '2026-12-10T09:15:04Z',
+    editable: !atLimit,
+    lockReason: atLimit ? 'RETRY_LIMIT_REACHED' : null,
     failure: { kind: kind as 'ANALYSIS_FAILED' | 'ANALYSER_UNAVAILABLE' },
     retry: { allowed: false, availableInSeconds: 3, retriesUsed: 0, maxRetries: 5, ...retry },
   });
+}
+
+export function entry(overrides: Partial<SubmissionSummary> = {}): SubmissionSummary {
+  return {
+    id: ID,
+    status: 'PENDING_ANALYSIS',
+    title: ENTRY.title,
+    photo: null,
+    submittedAt: '2026-12-10T09:15:02Z',
+    ...overrides,
+  };
+}
+
+export function entries(
+  items: SubmissionSummary[] = [],
+  hasMore = false,
+  page = 0,
+): SubmissionPage {
+  return { items, page, size: 20, hasMore };
 }
 
 export function okResult<T>(body: T, status = 200): ApiResult<T> {
