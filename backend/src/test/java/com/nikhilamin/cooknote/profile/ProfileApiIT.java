@@ -91,7 +91,8 @@ class ProfileApiIT {
                 assertThat(list.json().path("items").size()).isEqualTo(1);
                 JsonNode item = list.json().path("items").get(0);
                 assertThat(item.propertyNames())
-                        .containsExactlyInAnyOrder("id", "name", "classification", "totalMinutes", "creatorUsername");
+                        .containsExactlyInAnyOrder(
+                                "id", "name", "classification", "totalMinutes", "creatorUsername", "photo");
                 assertThat(item.path("id").asString()).isEqualTo(shown.toString());
                 assertThat(item.path("name").asString()).isEqualTo("Shown dish");
                 assertThat(item.path("classification").asString()).isEqualTo("NON_VEG");

@@ -2,6 +2,7 @@ package com.nikhilamin.cooknote.profile;
 
 import com.nikhilamin.cooknote.profile.dto.ProfileSummary;
 import com.nikhilamin.cooknote.recipe.Recipe;
+import com.nikhilamin.cooknote.recipe.RecipeQueryRepository;
 import com.nikhilamin.cooknote.recipe.dto.PublicRecipeSummary;
 import com.nikhilamin.cooknote.shared.web.KeysetCursor;
 import java.time.Instant;
@@ -59,9 +60,10 @@ class ProfileQueryRepository {
     List<ProfileRecipeRow> recipesPage(UUID ownerId, ProfileRecipesQuery query) {
         StringBuilder sql = new StringBuilder("""
                 SELECT r.id, r.name, r.classification, r.prep_minutes, r.cook_minutes, r.published_at,
-                       u.username
+                       u.username, p.id AS photo_id, p.width AS photo_width, p.height AS photo_height
                   FROM recipe r
                   JOIN user_account u ON u.id = r.owner_id
+                  LEFT JOIN recipe_photo p ON p.recipe_id = r.id
                  WHERE r.owner_id = :owner AND r.visibility = 'PUBLIC'
                 """);
         KeysetCursor after = query.cursor();
@@ -85,7 +87,8 @@ class ProfileQueryRepository {
                                 Recipe.totalMinutes(
                                         rs.getObject("prep_minutes", Integer.class),
                                         rs.getObject("cook_minutes", Integer.class)),
-                                rs.getString("username")),
+                                rs.getString("username"),
+                                RecipeQueryRepository.photo(rs)),
                         rs.getObject("published_at", OffsetDateTime.class).toInstant()))
                 .list();
     }

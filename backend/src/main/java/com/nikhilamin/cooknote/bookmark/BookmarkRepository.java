@@ -1,6 +1,7 @@
 package com.nikhilamin.cooknote.bookmark;
 
 import com.nikhilamin.cooknote.recipe.Recipe;
+import com.nikhilamin.cooknote.recipe.RecipeQueryRepository;
 import com.nikhilamin.cooknote.recipe.RecipeVisibility;
 import com.nikhilamin.cooknote.recipe.dto.PublicRecipeSummary;
 import com.nikhilamin.cooknote.shared.web.KeysetCursor;
@@ -92,10 +93,12 @@ class BookmarkRepository {
      */
     List<SavedRow> page(UUID userId, @Nullable KeysetCursor after, int limit) {
         StringBuilder sql = new StringBuilder("""
-                SELECT r.id, r.name, r.classification, r.prep_minutes, r.cook_minutes, u.username, b.created_at
+                SELECT r.id, r.name, r.classification, r.prep_minutes, r.cook_minutes, u.username, b.created_at,
+                       p.id AS photo_id, p.width AS photo_width, p.height AS photo_height
                   FROM bookmark b
                   JOIN recipe r ON r.id = b.recipe_id AND r.visibility = 'PUBLIC'
                   JOIN user_account u ON u.id = r.owner_id
+                  LEFT JOIN recipe_photo p ON p.recipe_id = r.id
                  WHERE b.user_id = :user
                 """);
         if (after != null) {
@@ -118,7 +121,8 @@ class BookmarkRepository {
                                 Recipe.totalMinutes(
                                         rs.getObject("prep_minutes", Integer.class),
                                         rs.getObject("cook_minutes", Integer.class)),
-                                rs.getString("username")),
+                                rs.getString("username"),
+                                RecipeQueryRepository.photo(rs)),
                         rs.getObject("created_at", OffsetDateTime.class).toInstant()))
                 .list();
     }

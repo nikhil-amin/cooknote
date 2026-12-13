@@ -79,7 +79,39 @@ public class RecipeService {
 
     @Transactional(readOnly = true)
     public RecipeResponse get(UUID ownerId, UUID id) {
-        return RecipeResponse.from(recipes.findByIdAndOwnerId(id, ownerId).orElseThrow(RecipeNotFoundException::new));
+        Recipe recipe = recipes.findByIdAndOwnerId(id, ownerId).orElseThrow(RecipeNotFoundException::new);
+        return RecipeResponse.from(recipe, queries.photoOf(id).orElse(null));
+    }
+
+    /**
+     * Refuses another user's or an unknown recipe before an upload is processed, so nobody can make
+     * the server decode images for a recipe that is not theirs (008 FR-014). The photo change itself
+     * checks again under the row lock ({@link #lockOwnedForPhotoChange}).
+     */
+    @Transactional(readOnly = true)
+    public void requireOwned(UUID ownerId, UUID id) {
+        if (!recipes.existsByIdAndOwnerId(id, ownerId)) {
+            throw new RecipeNotFoundException();
+        }
+    }
+
+    /**
+     * Locks the owner's recipe row for a photo change (008 research R9), so photo changes, visibility
+     * changes and deletion of the recipe run one after the other (ADR-0011). Another user's or an
+     * unknown recipe is {@code RECIPE_NOT_FOUND}, like every other owner lookup.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void lockOwnedForPhotoChange(UUID ownerId, UUID id) {
+        recipes.findByIdAndOwnerIdForUpdate(id, ownerId).orElseThrow(RecipeNotFoundException::new);
+    }
+
+    /**
+     * Records that the recipe changed without making it a new version, so an edit opened before a
+     * photo change still saves (008 FR-004). Call after {@link #lockOwnedForPhotoChange}.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void touchUpdatedAt(UUID id, Instant now) {
+        queries.setUpdatedAt(id, now);
     }
 
     /**
@@ -117,7 +149,8 @@ public class RecipeService {
         }
         // The database keeps microseconds; the response must match what a later read returns.
         recipe.update(content, clock.instant().truncatedTo(ChronoUnit.MICROS));
-        return RecipeResponse.from(recipes.saveAndFlush(recipe));
+        return RecipeResponse.from(
+                recipes.saveAndFlush(recipe), queries.photoOf(id).orElse(null));
     }
 
     private RecipeVersionConflictException conflict(UUID ownerId, UUID id) {

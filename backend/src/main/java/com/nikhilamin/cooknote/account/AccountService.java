@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -34,6 +35,7 @@ public class AccountService {
     private final PasswordEncoder passwordEncoder;
     private final AccountSessions accountSessions;
     private final SecurityEventLog events;
+    private final ApplicationEventPublisher publisher;
     private final Clock clock;
 
     public AccountService(
@@ -43,6 +45,7 @@ public class AccountService {
             PasswordEncoder passwordEncoder,
             AccountSessions accountSessions,
             SecurityEventLog events,
+            ApplicationEventPublisher publisher,
             Clock clock) {
         this.accounts = accounts;
         this.usernamePolicy = usernamePolicy;
@@ -50,6 +53,7 @@ public class AccountService {
         this.passwordEncoder = passwordEncoder;
         this.accountSessions = accountSessions;
         this.events = events;
+        this.publisher = publisher;
         this.clock = clock;
     }
 
@@ -212,6 +216,8 @@ public class AccountService {
         accountSessions.deleteAll(userId);
         accounts.delete(account);
         accounts.flush();
+        // Listeners remove what lives outside the database (photo files) once this commits (008 R11).
+        publisher.publishEvent(new AccountDeleted(userId));
         events.record(Event.ACCOUNT_DELETE, Outcome.SUCCESS, userId);
     }
 

@@ -26,6 +26,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 /** Spec US3, FR-013, FR-020, data-model.md Concurrency. */
@@ -57,6 +58,7 @@ class AccountServicePasswordTest {
                 passwordEncoder,
                 accountSessions,
                 events,
+                mock(ApplicationEventPublisher.class),
                 Clock.systemUTC());
 
         account = UserAccount.newUser("Cook_Book", "{argon2}old", Instant.parse("2026-12-01T00:00:00Z"));

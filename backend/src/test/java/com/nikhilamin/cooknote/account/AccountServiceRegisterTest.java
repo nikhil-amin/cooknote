@@ -23,6 +23,7 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
@@ -53,6 +54,7 @@ class AccountServiceRegisterTest {
                 passwordEncoder,
                 mock(AccountSessions.class),
                 events,
+                mock(ApplicationEventPublisher.class),
                 Clock.fixed(NOW, ZoneOffset.UTC));
 
         when(usernamePolicy.validate("username", "Cook_Book")).thenReturn(List.of());

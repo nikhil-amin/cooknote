@@ -6,6 +6,7 @@ import { getJson } from '../../api/client';
 import { renderRoute } from '../../test/renderRoute';
 import { okResult, problem } from '../submissions/testData';
 import { MyRecipesPage } from './MyRecipesPage';
+import { expectCardPhoto, photo } from '../../components/photo/testData';
 import { page, summary } from './testData';
 
 vi.mock('../../api/client', async (importOriginal) => {
@@ -108,6 +109,16 @@ describe('MyRecipesPage', () => {
     expect(within(second).getByText('Non-veg')).toBeVisible();
     expect(within(second).getByText('Total time not specified')).toBeVisible();
     expect(screen.getByText('2 recipes shown')).toHaveAttribute('role', 'status');
+  });
+
+  it('shows each card thumbnail or the placeholder (008)', async () => {
+    mockedGet.mockResolvedValue(okResult(page([{ ...PANEER, photo: photo() }, CHICKEN])));
+    show();
+    await screen.findByRole('link', { name: PANEER.name });
+
+    const [first, second] = screen.getAllByRole('listitem') as [HTMLElement, HTMLElement];
+    expectCardPhoto(first, photo());
+    expectCardPhoto(second, null);
   });
 
   it('offers Add Recipe when there are no recipes at all', async () => {

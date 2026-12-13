@@ -4,6 +4,7 @@ import { PageShell } from '../../components/PageShell';
 import { useNavigationNotice } from '../../components/useNavigationNotice';
 import { DeleteRecipeDialog } from './DeleteRecipeDialog';
 import { formatDate } from './formatDate';
+import { PhotoSection, type PhotoUpdate } from './PhotoSection';
 import { RecipeBody } from './RecipeBody';
 import type { Recipe, VisibilityState } from './recipesApi';
 import { useRecipe } from './useRecipe';
@@ -27,11 +28,12 @@ export function RecipeDetailsPage({ notFound }: { notFound: ReactNode }) {
   const listSearch = listSearchOf(useLocation().state);
   // What this screen has changed since the recipe was loaded.
   const [visibility, setVisibility] = useState<VisibilityState | null>(null);
+  const [photo, setPhoto] = useState<PhotoUpdate | null>(null);
 
   if (load.state === 'not-found') {
     return notFound;
   }
-  const recipe = load.state === 'loaded' ? { ...load.recipe, ...visibility } : null;
+  const recipe = load.state === 'loaded' ? { ...load.recipe, ...visibility, ...photo } : null;
 
   return (
     <PageShell title={recipe?.name ?? 'Recipe'} wide>
@@ -44,6 +46,12 @@ export function RecipeDetailsPage({ notFound }: { notFound: ReactNode }) {
               Changes saved.
             </p>
           )}
+          <PhotoSection
+            recipe={recipe}
+            onChange={(update) => {
+              setPhoto((current) => ({ ...current, ...update }));
+            }}
+          />
           <RecipeBody recipe={recipe} />
           <RecipeDates recipe={recipe} />
           <VisibilitySection recipe={recipe} onChange={setVisibility} />

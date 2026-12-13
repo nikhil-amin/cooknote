@@ -39,6 +39,11 @@ public final class ApiClient implements AutoCloseable {
         this.baseUrl = "http://localhost:" + port;
     }
 
+    /** {@code http://localhost:<port>}, for helpers that send requests of their own. */
+    public String baseUrl() {
+        return baseUrl;
+    }
+
     /** A username unique to this test run, so tests sharing the database never collide. */
     public static String uniqueUsername(String prefix) {
         return prefix + "_"

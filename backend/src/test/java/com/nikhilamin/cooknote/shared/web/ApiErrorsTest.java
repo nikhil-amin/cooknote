@@ -27,6 +27,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -53,6 +54,24 @@ class ApiErrorsTest {
                                   "status": 404,
                                   "detail": "No resource exists at this path.",
                                   "instance": "/api/v1/nope"
+                                }
+                                """, JsonCompareMode.STRICT));
+    }
+
+    /** 008 research R13: an upload over the multipart limit is the photo size error. */
+    @Test
+    void anUploadOverTheLimitIsPhotoTooLarge() throws Exception {
+        mockMvc.perform(get("/api/v1/test-only/too-large"))
+                .andExpect(status().is(413))
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(content().json("""
+                                {
+                                  "type": "about:blank",
+                                  "title": "Content Too Large",
+                                  "status": 413,
+                                  "detail": "This photo is larger than 5 MB. Choose a smaller photo.",
+                                  "instance": "/api/v1/test-only/too-large",
+                                  "code": "PHOTO_TOO_LARGE"
                                 }
                                 """, JsonCompareMode.STRICT));
     }
@@ -198,6 +217,11 @@ class ApiErrorsTest {
         @GetMapping("/api/v1/test-only/throttled")
         String throttled() {
             throw new LoginThrottledException(600);
+        }
+
+        @GetMapping("/api/v1/test-only/too-large")
+        String tooLarge() {
+            throw new MaxUploadSizeExceededException(5L * 1024 * 1024);
         }
     }
 }

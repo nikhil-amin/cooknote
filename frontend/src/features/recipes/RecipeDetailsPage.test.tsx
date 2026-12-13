@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { getJson } from '../../api/client';
 import { okResult, problem } from '../submissions/testData';
 import { RecipeDetailsPage } from './RecipeDetailsPage';
+import { photo } from '../../components/photo/testData';
 import { recipe, RECIPE_ID } from './testData';
 
 vi.mock('../../api/client', async (importOriginal) => {
@@ -186,5 +187,27 @@ describe('RecipeDetailsPage', () => {
       expect(screen.getByTestId('state')).toHaveTextContent('{"listSearch":"?sort=name"}');
     });
     expect(screen.getByText('Changes saved.')).toBeVisible();
+  });
+
+  it('shows the photo section to the owner between the heading and the recipe', async () => {
+    mockedGet.mockResolvedValue(okResult(recipe({ photo: photo() })));
+    show();
+
+    const image = await screen.findByRole('img', { name: 'Photo of Paneer Butter Masala' });
+    expect(image).toHaveAttribute('src', photo().displayUrl);
+    expect(screen.getByRole('button', { name: 'Replace photo' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Remove photo' })).toBeInTheDocument();
+    const heading = screen.getByRole('heading', { level: 1 });
+    const facts = screen.getByText('Classification', { selector: 'dt' });
+    expect(heading.compareDocumentPosition(image) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(image.compareDocumentPosition(facts) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('offers Add photo when the recipe has none', async () => {
+    mockedGet.mockResolvedValue(okResult(recipe()));
+    show();
+
+    expect(await screen.findByRole('button', { name: 'Add photo' })).toBeVisible();
+    expect(screen.getByTestId('photo-placeholder')).toBeInTheDocument();
   });
 });

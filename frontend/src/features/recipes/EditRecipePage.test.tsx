@@ -5,6 +5,7 @@ import { getJson, putJson } from '../../api/client';
 import { renderRoute } from '../../test/renderRoute';
 import { okResult, problem } from '../submissions/testData';
 import { EditRecipePage } from './EditRecipePage';
+import { photo } from '../../components/photo/testData';
 import { recipe, RECIPE_ID } from './testData';
 
 vi.mock('../../api/client', async (importOriginal) => {
@@ -162,5 +163,22 @@ describe('EditRecipePage', () => {
     await user.click(await screen.findByRole('button', { name: 'Save changes' }));
 
     expect(screen.getByRole('button', { name: 'Saving…' })).toBeDisabled();
+  });
+});
+
+describe('EditRecipePage photo (008)', () => {
+  afterEach(() => {
+    mockedGet.mockReset();
+  });
+
+  it('has no photo controls, even for a recipe with a photo', async () => {
+    mockedGet.mockResolvedValue(okResult(recipe({ photo: photo() })));
+    show();
+
+    await screen.findByLabelText('Recipe name');
+
+    expect(screen.queryByRole('button', { name: /photo/i })).not.toBeInTheDocument();
+    expect(screen.queryByText('Finished-dish photo (optional)')).not.toBeInTheDocument();
+    expect(screen.queryByRole('img')).not.toBeInTheDocument();
   });
 });

@@ -7,6 +7,11 @@ cooknote:
     # Tests drive analysis through AnalysisWorker.runOnce() (003 research R3).
     poller-enabled: false
     fake-failure-simulation: true
+  photos:
+    # One temporary photo folder per test context; tests only look at their own owners' folders.
+    storage-dir: ${java.io.tmpdir}/cooknote-test-photos-${random.uuid}
+    # Tests call PhotoSweeper.sweep(now) themselves; a scheduled run would race the clock offsets.
+    sweep-enabled: false
 
 # Integration tests use plain-HTTP clients, which would never send a Secure cookie.
 server:

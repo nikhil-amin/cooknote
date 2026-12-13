@@ -1,3 +1,5 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 import {
@@ -379,6 +381,59 @@ for (const viewport of VIEWPORTS) {
         await expectAccessible(saver, 'Saved at 320 px');
       }
       await saver.context().close();
+    });
+  });
+}
+
+// 008 FR-022: the photo picker (empty, attached, refused), recipe details with and without a photo,
+// the remove dialog, and cards with a thumbnail.
+for (const viewport of VIEWPORTS) {
+  test.describe(`recipe photo screens, ${viewport.name}`, () => {
+    test.use({ viewport: { width: viewport.width, height: viewport.height } });
+
+    test('picker, details photo section, remove dialog and cards', async ({ page }) => {
+      test.setTimeout(90_000);
+      const label = (name: string) => `${name} (${viewport.name})`;
+      const dish = path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtures', 'dish.jpg');
+      await registerViaUi(page, uniqueUsername('AxePhoto'));
+
+      await addRecipeViaUi(page, FR_AI_01_EXAMPLE);
+      await page.getByRole('link', { name: 'Review draft' }).click({ timeout: 10_000 });
+      await expect(page.getByRole('button', { name: 'Choose photo' })).toBeVisible();
+      await expectAccessible(page, label('review with the photo picker'));
+      const input = page.locator('input[type="file"]');
+      await input.setInputFiles({
+        name: 'notes.pdf',
+        mimeType: 'application/pdf',
+        buffer: Buffer.from('%PDF-1.4'),
+      });
+      await expect(
+        page.getByText('This file is not a supported photo.', { exact: false }),
+      ).toBeVisible();
+      await expectAccessible(page, label('review with a refused photo'));
+      await input.setInputFiles(dish);
+      await expect(page.getByRole('img', { name: 'Preview of your photo' })).toBeVisible();
+      await expectAccessible(page, label('review with a photo attached'));
+      await page.getByLabel('Recipe name').fill('Pictured paneer');
+      await page.getByRole('button', { name: 'Save Recipe' }).click();
+      await waitForStatusText(page, 'Recipe saved. Only you can see it.');
+
+      await saveRecipeViaUi(page, 'Plain dal', 'Veg');
+      await openMyRecipeViaUi(page, 'Plain dal');
+      await expect(page.getByRole('button', { name: 'Add photo' })).toBeVisible();
+      await expectAccessible(page, label('details without a photo'));
+
+      await openMyRecipeViaUi(page, 'Pictured paneer');
+      await expect(page.getByRole('img', { name: 'Photo of Pictured paneer' })).toBeVisible();
+      await expectAccessible(page, label('details with a photo'));
+      await page.getByRole('button', { name: 'Remove photo' }).click();
+      await expect(page.getByRole('dialog', { name: 'Remove this photo?' })).toBeVisible();
+      await expectAccessible(page, label('remove photo dialog'));
+      await page.keyboard.press('Escape');
+
+      await page.goto('/');
+      await expect(page.getByRole('link', { name: 'Pictured paneer' })).toBeVisible();
+      await expectAccessible(page, label('My Recipes with a thumbnail and a placeholder'));
     });
   });
 }

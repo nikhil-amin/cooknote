@@ -7,6 +7,7 @@ import { mockViewport, scrollIntoView } from '../../test/browserMocks';
 import { card } from '../explore/testData';
 import { okResult, problem } from '../submissions/testData';
 import { ProfileView } from './ProfileView';
+import { expectCardPhoto, photo } from '../../components/photo/testData';
 import { profileRecipes, profileSummary } from './testData';
 
 vi.mock('../../api/client', async (importOriginal) => {
@@ -127,6 +128,16 @@ describe('ProfileView', () => {
       'data-state',
       JSON.stringify({ fromProfile: 'asha_cooks' }),
     );
+  });
+
+  it('shows each card thumbnail or the placeholder (008)', async () => {
+    answer(loaded(2, [{ ...PANEER, photo: photo() }, CHICKEN]));
+    show();
+    await heading();
+
+    const [first, second] = screen.getAllByRole('listitem') as [HTMLElement, HTMLElement];
+    expectCardPhoto(first, photo());
+    expectCardPhoto(second, null);
   });
 
   it('says when nothing has been published', async () => {

@@ -47,7 +47,8 @@ class PublicRecipeApiIT {
         "totalMinutes",
         "servings",
         "creatorUsername",
-        "publishedAt"
+        "publishedAt",
+        "photo"
     };
 
     @LocalServerPort
@@ -55,6 +56,9 @@ class PublicRecipeApiIT {
 
     @Autowired
     private JdbcTemplate jdbc;
+
+    @Autowired
+    private com.nikhilamin.cooknote.photo.PhotoStorageProperties photoStorage;
 
     private static String path(Object id) {
         return "/api/v1/public/recipes/" + id;
@@ -97,6 +101,23 @@ class PublicRecipeApiIT {
             assertThat(recipe.path("servings").asString()).isEqualTo("Serves 4");
             assertThat(recipe.path("creatorUsername").asString()).isEqualTo(usernameOf(owner.id()));
             assertThat(Instant.parse(recipe.path("publishedAt").asString())).isEqualTo(PUBLISHED);
+        }
+    }
+
+    /** 008 FR-012: the public view carries the photo member, null without a photo. */
+    @Test
+    void thePublicViewCarriesThePhotoMember() {
+        try (User owner = newUser(port, jdbc, "PhotoChef");
+                ApiClient visitor = anonymous(port)) {
+            UUID without = insertPublicRecipe(jdbc, owner.id(), "Plain dal", "VEG", PUBLISHED);
+            UUID with = insertPublicRecipe(jdbc, owner.id(), "Pictured dal", "VEG", PUBLISHED);
+            UUID photo =
+                    com.nikhilamin.cooknote.photo.PhotoTestSupport.insertPhoto(jdbc, photoStorage, owner.id(), with);
+
+            com.nikhilamin.cooknote.photo.PhotoTestSupport.assertPhotoMember(
+                    visitor.get(path(without)).json(), null);
+            com.nikhilamin.cooknote.photo.PhotoTestSupport.assertPhotoMember(
+                    visitor.get(path(with)).json(), photo);
         }
     }
 

@@ -1,5 +1,6 @@
 package com.nikhilamin.cooknote.shared.config;
 
+import com.nikhilamin.cooknote.photo.PhotoStorageProperties;
 import com.nikhilamin.cooknote.shared.security.SessionProperties;
 import com.nikhilamin.cooknote.submission.SubmissionProperties;
 import java.time.Duration;
@@ -17,7 +18,7 @@ import org.springframework.stereotype.Component;
 /**
  * Logs where the application is running against once it is ready: active profiles, database
  * host, port and name, the current schema version, the session timeouts (FR-019) and the
- * analysis settings (003 contracts/configuration.md). Never logs
+ * analysis settings (003 contracts/configuration.md) and the photo folder (008 research R6). Never logs
  * usernames or passwords (FR-014).
  */
 @Component
@@ -30,18 +31,21 @@ public class StartupDiagnostics {
     private final ObjectProvider<Flyway> flyway;
     private final SessionProperties sessionProperties;
     private final SubmissionProperties submissionProperties;
+    private final PhotoStorageProperties photoProperties;
 
     public StartupDiagnostics(
             Environment environment,
             ObjectProvider<JdbcConnectionDetails> connectionDetails,
             ObjectProvider<Flyway> flyway,
             SessionProperties sessionProperties,
-            SubmissionProperties submissionProperties) {
+            SubmissionProperties submissionProperties,
+            PhotoStorageProperties photoProperties) {
         this.environment = environment;
         this.connectionDetails = connectionDetails;
         this.flyway = flyway;
         this.sessionProperties = sessionProperties;
         this.submissionProperties = submissionProperties;
+        this.photoProperties = photoProperties;
     }
 
     @EventListener(ApplicationReadyEvent.class)
@@ -65,6 +69,8 @@ public class StartupDiagnostics {
                 submissionProperties.timeout().toSeconds(),
                 submissionProperties.retryCooldown().toSeconds(),
                 submissionProperties.maxRetries());
+        // The absolute path is not a secret, and shows where a relative setting points.
+        log.info("Photo storage: {}", photoProperties.root());
     }
 
     private String schemaVersion() {

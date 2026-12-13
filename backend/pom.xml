@@ -24,6 +24,9 @@
         <bouncycastle.version>1.87</bouncycastle.version>
         <maven-enforcer-plugin.version>3.7.0</maven-enforcer-plugin.version>
         <spotless-maven-plugin.version>3.12.0</spotless-maven-plugin.version>
+        <webp-imageio.version>0.11.0</webp-imageio.version>
+        <!-- The WebP library loads a JNI library; Java 24+ asks for an explicit opt-in (ADR-0015). -->
+        <native-access.arg>--enable-native-access=ALL-UNNAMED</native-access.arg>
     </properties>
 
     <dependencies>
@@ -67,6 +70,12 @@
             <groupId>org.bouncycastle</groupId>
             <artifactId>bcprov-jdk18on</artifactId>
             <version>${bouncycastle.version}</version>
+        </dependency>
+        <!-- WebP reading and writing for recipe photos (008 research R2, ADR-0015). -->
+        <dependency>
+            <groupId>com.github.usefulness</groupId>
+            <artifactId>webp-imageio</artifactId>
+            <version>${webp-imageio.version}</version>
         </dependency>
         <dependency>
             <groupId>org.postgresql</groupId>
@@ -117,6 +126,9 @@
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
+                <configuration>
+                    <jvmArguments>${native-access.arg}</jvmArguments>
+                </configuration>
             </plugin>
 
             <plugin>
@@ -180,6 +192,7 @@
                     <excludes>
                         <exclude>**/*IT.java</exclude>
                     </excludes>
+                    <argLine>${native-access.arg}</argLine>
                     <systemPropertyVariables>
                         <spring.profiles.active>test</spring.profiles.active>
                     </systemPropertyVariables>
@@ -193,6 +206,7 @@
                     <includes>
                         <include>**/*IT.java</include>
                     </includes>
+                    <argLine>${native-access.arg}</argLine>
                     <systemPropertyVariables>
                         <spring.profiles.active>test</spring.profiles.active>
                     </systemPropertyVariables>

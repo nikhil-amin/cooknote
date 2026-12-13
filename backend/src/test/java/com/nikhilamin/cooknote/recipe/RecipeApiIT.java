@@ -11,6 +11,8 @@ import com.nikhilamin.cooknote.MutableTestClock.MutableClock;
 import com.nikhilamin.cooknote.PostgresTestcontainer;
 import com.nikhilamin.cooknote.account.ApiClient;
 import com.nikhilamin.cooknote.account.ApiClient.Response;
+import com.nikhilamin.cooknote.photo.PhotoStorageProperties;
+import com.nikhilamin.cooknote.photo.PhotoTestSupport;
 import com.nikhilamin.cooknote.recipe.RecipeTestSupport.User;
 import java.time.Duration;
 import java.time.Instant;
@@ -43,6 +45,9 @@ class RecipeApiIT {
 
     @Autowired
     private MutableClock clock;
+
+    @Autowired
+    private PhotoStorageProperties photoStorage;
 
     @AfterEach
     void resetClock() {
@@ -107,6 +112,30 @@ class RecipeApiIT {
             } else {
                 assertThat(recipe.path("totalMinutes").asInt()).isEqualTo(total);
             }
+        }
+    }
+
+    /** 008 contracts/photos-api.md: the photo member is null without a photo and filled in with one. */
+    @Test
+    void detailsAndEditsCarryThePhotoMember() {
+        try (User user = newUser(port, jdbc, "PhotoReader")) {
+            UUID id = insertRecipe(jdbc, user.id(), "Paneer Butter Masala");
+            JsonNode before = user.client().get("/api/v1/recipes/" + id).json();
+            assertThat(before.has("photo")).isTrue();
+            assertThat(before.path("photo").isNull()).isTrue();
+
+            UUID photo = PhotoTestSupport.insertPhoto(jdbc, photoStorage, user.id(), id);
+
+            JsonNode after = user.client().get("/api/v1/recipes/" + id).json().path("photo");
+            assertThat(after.path("thumbnailUrl").asString()).isEqualTo("/api/v1/photos/" + photo + "/thumbnail");
+            assertThat(after.path("displayUrl").asString()).isEqualTo("/api/v1/photos/" + photo + "/display");
+            assertThat(after.path("width").asInt()).isEqualTo(PhotoTestSupport.WIDTH);
+            assertThat(after.path("height").asInt()).isEqualTo(PhotoTestSupport.HEIGHT);
+            Response edited =
+                    put(user, id, editBody("Edited", before.path("version").asLong()));
+            assertThat(edited.status()).as(edited.body()).isEqualTo(200);
+            assertThat(edited.json().path("photo").path("displayUrl").asString())
+                    .isEqualTo("/api/v1/photos/" + photo + "/display");
         }
     }
 

@@ -1,5 +1,7 @@
 package com.nikhilamin.cooknote.submission;
 
+import com.nikhilamin.cooknote.photo.PhotoService;
+import com.nikhilamin.cooknote.photo.ProcessedPhoto;
 import com.nikhilamin.cooknote.recipe.Recipe;
 import com.nikhilamin.cooknote.recipe.RecipeContent;
 import com.nikhilamin.cooknote.recipe.RecipeContentRules;
@@ -21,6 +23,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -40,6 +43,7 @@ public class SubmissionService {
 
     private final SubmissionRepository submissions;
     private final RecipeService recipeService;
+    private final PhotoService photoService;
     private final RecipeRepository recipes;
     private final SubmissionProperties properties;
     private final SubmissionEventLog events;
@@ -48,12 +52,14 @@ public class SubmissionService {
     public SubmissionService(
             SubmissionRepository submissions,
             RecipeService recipeService,
+            PhotoService photoService,
             RecipeRepository recipes,
             SubmissionProperties properties,
             SubmissionEventLog events,
             Clock clock) {
         this.submissions = submissions;
         this.recipeService = recipeService;
+        this.photoService = photoService;
         this.recipes = recipes;
         this.properties = properties;
         this.events = events;
@@ -163,18 +169,24 @@ public class SubmissionService {
      */
     @Transactional
     public Recipe save(UUID ownerId, UUID id, RecipeContent reviewed, List<FieldError> requestErrors) {
+        return save(ownerId, id, reviewed, requestErrors, null);
+    }
+
+    /**
+     * As {@link #save(UUID, UUID, RecipeContent, List)}, and stores the already checked and converted
+     * photo with the new recipe in the same transaction: all or nothing (008 FR-002, research R8).
+     * Field errors are found before the recipe is created, so then no photo file is written.
+     */
+    @Transactional
+    public Recipe save(
+            UUID ownerId,
+            UUID id,
+            RecipeContent reviewed,
+            List<FieldError> requestErrors,
+            @Nullable ProcessedPhoto photo) {
         Instant now = clock.instant();
         if (submissions.markSaved(id, ownerId, now) == 0) {
-            SubmissionRow row = owned(id, ownerId);
-            if (row.status() == SubmissionStatus.SAVED) {
-                UUID recipeId = row.recipeId() != null
-                        ? row.recipeId()
-                        : recipes.findBySourceSubmissionId(id)
-                                .map(Recipe::getId)
-                                .orElseThrow();
-                throw new SubmissionAlreadySavedException(recipeId);
-            }
-            throw new SubmissionStatusConflictException(row.status());
+            throw notSavable(id, owned(id, ownerId));
         }
         if (!requestErrors.isEmpty()) {
             List<FieldError> errors = new ArrayList<>(RecipeContentRules.validate(
@@ -183,8 +195,35 @@ public class SubmissionService {
             throw new ValidationFailedException(errors);
         }
         Recipe recipe = recipeService.createFromReview(ownerId, id, reviewed, now);
+        if (photo != null) {
+            photoService.attachToNewRecipe(ownerId, recipe.getId(), photo, now);
+        }
         events.record(Event.RECIPE_SAVED, id, ownerId, null, null);
         return recipe;
+    }
+
+    /**
+     * Refuses, before a photo is processed, a save that {@link #save} would refuse anyway: another
+     * user's or an unknown submission, or one that is not ready for review (008 FR-014). Answers the
+     * same errors as {@code save}, which checks again atomically.
+     */
+    @Transactional(readOnly = true)
+    public void requireSavable(UUID ownerId, UUID id) {
+        SubmissionRow row = owned(id, ownerId);
+        if (row.status() != SubmissionStatus.ANALYSIS_READY) {
+            throw notSavable(id, row);
+        }
+    }
+
+    /** Why a submission that is not {@code ANALYSIS_READY} cannot be saved. */
+    private RuntimeException notSavable(UUID id, SubmissionRow row) {
+        if (row.status() == SubmissionStatus.SAVED) {
+            UUID recipeId = row.recipeId() != null
+                    ? row.recipeId()
+                    : recipes.findBySourceSubmissionId(id).map(Recipe::getId).orElseThrow();
+            return new SubmissionAlreadySavedException(recipeId);
+        }
+        return new SubmissionStatusConflictException(row.status());
     }
 
     private SubmissionRow owned(UUID id, UUID ownerId) {

@@ -1,5 +1,8 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
 import {
+  addRecipeViaUi,
   bookmarkRecipeViaUi,
   expectVisibleFocus,
   FR_AI_01_EXAMPLE,
@@ -14,6 +17,7 @@ import {
   saveRecipeViaUi,
   tabTo,
   uniqueUsername,
+  waitForStatusText,
 } from './helpers';
 
 // SC-008: the account flows work with the keyboard alone, with visible focus on each step.
@@ -182,6 +186,7 @@ test('load more of Explore using only the keyboard', async ({ page }) => {
     classification: 'VEG',
     totalMinutes: 30,
     creatorUsername: 'someone',
+    photo: null,
   });
   await page.route(
     (url) => url.pathname === '/api/v1/public/recipes',
@@ -359,4 +364,62 @@ test('save a recipe and remove it from Saved using only the keyboard', async ({
   await saver.keyboard.press('Enter');
   await expect(saver.getByRole('heading', { name: 'No saved recipes yet' })).toBeFocused();
   await saver.context().close();
+});
+
+// 008 FR-022: add a photo in review and on details, and use the remove dialog, by keyboard alone.
+test('add, replace and remove a recipe photo using only the keyboard', async ({ page }) => {
+  test.setTimeout(90_000);
+  const dish = path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtures', 'dish.jpg');
+  await registerViaUi(page, uniqueUsername('KeyPhoto'));
+  await addRecipeViaUi(page, FR_AI_01_EXAMPLE);
+  await page.getByRole('link', { name: 'Review draft' }).click({ timeout: 10_000 });
+  await page.getByLabel('Recipe name').fill('Keyboard paneer');
+
+  // Review: the picker's button opens the file chooser from the keyboard.
+  await tabTo(page, page.getByRole('button', { name: 'Choose photo' }), 120);
+  let chooser = page.waitForEvent('filechooser');
+  await page.keyboard.press('Enter');
+  await (await chooser).setFiles(dish);
+  await expect(page.getByRole('img', { name: 'Preview of your photo' })).toBeVisible();
+  await tabTo(page, page.getByRole('button', { name: 'Save Recipe' }));
+  await page.keyboard.press('Enter');
+  await waitForStatusText(page, 'Recipe saved. Only you can see it.');
+
+  // Details: replace through the file chooser.
+  await openMyRecipeViaUi(page, 'Keyboard paneer');
+  const photo = page.getByRole('img', { name: 'Photo of Keyboard paneer' });
+  await expect(photo).toBeVisible();
+  const before = await photo.getAttribute('src');
+  await tabTo(page, page.getByRole('button', { name: 'Replace photo' }));
+  chooser = page.waitForEvent('filechooser');
+  await page.keyboard.press('Enter');
+  await (await chooser).setFiles(dish);
+  await expect(photo).not.toHaveAttribute('src', before ?? '');
+
+  // The remove dialog keeps focus inside, closes on Escape and returns focus.
+  const remove = page.getByRole('button', { name: 'Remove photo' });
+  await tabTo(page, remove);
+  await page.keyboard.press('Enter');
+  const dialog = page.getByRole('dialog', { name: 'Remove this photo?' });
+  await expect(dialog.getByRole('button', { name: 'Keep photo' })).toBeFocused();
+  for (let i = 0; i < 4; i++) {
+    await page.keyboard.press('Tab');
+    // Focus stays in the dialog, or leaves for the browser's own controls: never the page behind.
+    expect(
+      await dialog.evaluate(
+        (element) =>
+          document.activeElement === document.body || element.contains(document.activeElement),
+      ),
+    ).toBe(true);
+  }
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(remove).toBeFocused();
+  await expectVisibleFocus(remove);
+
+  await page.keyboard.press('Enter');
+  await tabTo(page, dialog.getByRole('button', { name: 'Remove photo' }), 4);
+  await page.keyboard.press('Enter');
+  await expect(photo).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Add photo' })).toBeFocused();
 });

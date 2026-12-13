@@ -2,7 +2,7 @@
 
 **Product:** CookNote
 **Tagline:** Your recipes, your way.
-**Document status:** Approved baseline — 2026-12-06; amended 2026-12-10 (OD-03, OD-04, OD-05, OD-06, OD-07, OD-09 resolved)
+**Document status:** Approved baseline — 2026-12-06; amended 2026-12-10 (OD-03, OD-04, OD-05, OD-06, OD-07, OD-09 resolved); amended 2026-12-13 (OD-08 resolved)
 **Owner:** Project owner (approval required for any change to this document)
 
 ---
@@ -547,7 +547,7 @@ To be resolved at or before the feature specification that needs them:
 | OD-05 | ~~Source of the common-weak-password list~~ **Resolved 2026-12-10** (see below) | Authentication feature |
 | OD-06 | ~~Scope of optional follow-up clarification (FR-AI-18)~~ **Resolved 2026-12-10** (see below) | AI submission feature |
 | OD-07 | ~~Sort options for My Recipes~~ **Resolved 2026-12-10** (see below) | Recipe management feature |
-| OD-08 | Thumbnail sizes and output format | Photo feature |
+| OD-08 | ~~Thumbnail sizes and output format~~ **Resolved 2026-12-13** (see below) | Photo feature |
 | OD-09 | ~~Whether servings is a number or free text~~ **Resolved 2026-12-10** (see below) | AI submission feature |
 | OD-10 | Separate admin login screen vs. standard login with role-based redirect | Admin feature |
 
@@ -561,3 +561,4 @@ To be resolved at or before the feature specification that needs them:
 | OD-06 | Optional follow-up clarification (FR-AI-18) is **deferred** and not part of the AI recipe creation feature. | 2026-12-10, project owner | `specs/003-ai-recipe-creation/spec.md` (Scope) |
 | OD-09 | Servings is **free text**, preserving the user's wording. | 2026-12-10, project owner | `specs/003-ai-recipe-creation/spec.md` (FR-008, FR-022) |
 | OD-07 | My Recipes offers four sorts: **recently updated** (default), **newest created**, **oldest created** and **name A–Z** (case-insensitive). | 2026-12-10, project owner | `specs/004-recipe-management/spec.md` (FR-004) |
+| OD-08 | Every uploaded photo is re-encoded to **WebP** in two versions: a card **thumbnail** of at most **400 px** and a **display** version of at most **1600 px**, each on the longest side and never enlarged. The uploaded original is not kept. | 2026-12-13, project owner | `specs/008-recipe-photos/spec.md` (FR-010) |

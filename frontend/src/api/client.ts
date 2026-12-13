@@ -72,6 +72,20 @@ export function putJson<T>(path: string, body?: unknown): Promise<ApiResult<T>> 
   return sendStateChanging<T>('PUT', path, body);
 }
 
+/**
+ * POST of a multipart form (for example a recipe with a photo) with the CSRF header. The browser
+ * sets the multipart Content-Type with its boundary, so none is set here (008 research R17). Never
+ * throws.
+ */
+export function postMultipart<T>(path: string, form: FormData): Promise<ApiResult<T>> {
+  return sendStateChanging<T>('POST', path, form);
+}
+
+/** PUT of a multipart form with the CSRF header, as {@link postMultipart}. Never throws. */
+export function putMultipart<T>(path: string, form: FormData): Promise<ApiResult<T>> {
+  return sendStateChanging<T>('PUT', path, form);
+}
+
 /** DELETE with the CSRF header. Never throws. */
 export function deleteJson<T>(path: string): Promise<ApiResult<T>> {
   return sendStateChanging<T>('DELETE', path, undefined);
@@ -117,14 +131,15 @@ async function sendStateChanging<T>(
   if (token !== null) {
     headers[CSRF_HEADER] = token;
   }
-  if (body !== undefined) {
+  const multipart = body instanceof FormData;
+  if (body !== undefined && !multipart) {
     headers['Content-Type'] = JSON_TYPE;
   }
 
   const result = await send<T>(path, {
     method,
     headers,
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: body === undefined ? undefined : multipart ? body : JSON.stringify(body),
   });
 
   // A stale or missing token: fetch a fresh one for the next attempt, but never resend this

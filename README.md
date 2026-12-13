@@ -45,12 +45,14 @@ specs/        Spec Kit feature specifications, one folder per feature
 ## 🚧 Project Status
 
 Project foundation, accounts, AI recipe creation, recipe management, publishing with Explore,
-saved recipes and public profiles are in place: you can register, log in and out, change your username and password,
+saved recipes, public profiles and recipe photos are in place: you can register, log in and out, change your username and password,
 delete your account, add a recipe by describing it in your own words, review the AI draft and save
 it as a private recipe, then find, view, edit and delete your saved recipes, make one public and
 share its link. Anyone, signed in or not, can browse and search public recipes in Explore, and
-signed-in users can save other people's public recipes and visit each cook's profile. Analysis uses
-a local fake analyzer; no real AI service is called. Photos come later.
+signed-in users can save other people's public recipes and visit each cook's profile. A recipe can
+have one finished-dish photo, added while reviewing the draft or later from the recipe; it is
+shown on every card and recipe view and is exactly as private as its recipe. Analysis uses a local
+fake analyzer; no real AI service is called.
 Development proceeds feature by feature using [GitHub Spec Kit](https://github.com/github/spec-kit).
 
 ## 🚀 Local Setup
@@ -98,6 +100,7 @@ Copy-Item .env.example .env     # then edit .env and set COOKNOTE_DB_PASSWORD
   | `COOKNOTE_ANALYSIS_LEASE` | `2m` | How long an analysis may run before it is treated as interrupted and started again (longer than the timeout) |
   | `COOKNOTE_ANALYSIS_MAX_RECOVERIES` | `3` | Automatic restarts per submission before it fails |
   | `COOKNOTE_FAKE_ANALYZER_FAILURE_SIMULATION` | `false` (`true` in `.env.example`) | Honour `#fake:` lines in recipe text to simulate analyzer failures; local development only |
+  | `COOKNOTE_PHOTO_STORAGE_DIR` | `../data/photos` | Folder for recipe photo files; a relative path is relative to `backend/`, so the default is `data/photos` in the repository root (git-ignored) |
 
 - **Safari:** Chrome, Edge and Firefox accept the secure session cookie on
   `http://localhost`; Safari does not, so you could not stay logged in. When developing with
@@ -114,6 +117,11 @@ Copy-Item .env.example .env     # then edit .env and set COOKNOTE_DB_PASSWORD
 
 The schema is created and migrated by Flyway automatically when the backend starts.
 
+Recipe photos are files, not database rows: they live in the photo folder
+(`COOKNOTE_PHOTO_STORAGE_DIR`, by default `data/photos` in the repository root). Resetting the
+database does not delete them; delete that folder too for a clean start. An hourly sweep removes
+files no stored photo owns.
+
 ### 4. Backend
 
 ```powershell
@@ -122,8 +130,9 @@ cd backend
 ```
 
 The backend listens on `http://localhost:8080`. Startup logs show the active profile, the
-database host, port and name, the schema version and the session timeouts (never
-credentials). Stop it with `Ctrl+C`.
+database host, port and name, the schema version, the session timeouts and the photo folder
+(never credentials). Photo conversion uses a native WebP library (ADR-0015); the backend is started
+with `--enable-native-access=ALL-UNNAMED`, which the Maven Wrapper commands already pass. Stop it with `Ctrl+C`.
 
 - Status endpoint: `GET http://localhost:8080/api/v1/status`
 - API documentation: `http://localhost:8080/swagger-ui.html` (OpenAPI JSON at `/v3/api-docs`)
@@ -206,7 +215,7 @@ protection rely on. Stop it with `Ctrl+C`.
 | Frontend auto-format | `npm run format` | `frontend/` |
 | Frontend production build | `npm run build` | `frontend/` |
 | Install the e2e browser (once) | `npx playwright install chromium` | `frontend/` |
-| End-to-end tests (status, account, recipe creation, management, publishing and Explore, saved recipe and public profile journeys, failure and retry, keyboard, accessibility) | `npm run test:e2e` | `frontend/` |
+| End-to-end tests (status, account, recipe creation, management, publishing and Explore, saved recipe, public profile and recipe photo journeys, failure and retry, keyboard, accessibility) | `npm run test:e2e` | `frontend/` |
 
 - Backend integration tests (`*IT`) run against a disposable PostgreSQL container started by
   Testcontainers. Docker Desktop must be running; your local database and `.env` are never used.
@@ -234,6 +243,7 @@ protection rely on. Stop it with `Ctrl+C`.
 | `npm run test:e2e` fails with a browser-not-installed error | Run `npx playwright install chromium`. |
 | Logged out right after logging in (Safari) | Set `COOKNOTE_SESSION_COOKIE_SECURE=false` in `.env` for local development and restart the backend. |
 | Login answers "Too many attempts" | Login protection blocked the username or client after repeated failures. Wait for the block to end (default 15 minutes) or restart the backend, which clears the counters. |
+| Backend fails: `COOKNOTE_PHOTO_STORAGE_DIR: the photo folder … cannot be created or written to` | The folder is not writable or its path is invalid. Point `COOKNOTE_PHOTO_STORAGE_DIR` in `.env` at a writable folder. |
 
 ## 📖 Documentation
 

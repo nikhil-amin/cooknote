@@ -22,7 +22,8 @@ public record RecipeResponse(
         Instant updatedAt,
         long version,
         RecipeVisibility visibility,
-        @Nullable Instant publishedAt) {
+        @Nullable Instant publishedAt,
+        @Nullable RecipePhoto photo) {
 
     public record Ingredient(
             String name,
@@ -30,7 +31,7 @@ public record RecipeResponse(
             @Nullable String unit) {}
 
     /** Must be called inside the transaction that loaded the recipe (lazy collections). */
-    public static RecipeResponse from(Recipe recipe) {
+    public static RecipeResponse from(Recipe recipe, @Nullable RecipePhoto photo) {
         return new RecipeResponse(
                 recipe.getId(),
                 recipe.getName(),
@@ -47,7 +48,8 @@ public record RecipeResponse(
                 recipe.getUpdatedAt(),
                 recipe.getVersion(),
                 recipe.getVisibility(),
-                recipe.getPublishedAt());
+                recipe.getPublishedAt(),
+                photo);
     }
 
     @Override

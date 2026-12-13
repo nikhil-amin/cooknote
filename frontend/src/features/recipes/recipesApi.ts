@@ -1,3 +1,4 @@
+import type { RecipePhoto } from '../../components/photo/types';
 import { type ApiResult, deleteJson, getJson, putJson } from '../../api/client';
 import {
   type Classification,
@@ -20,6 +21,8 @@ export interface Recipe extends RecipeContent {
   visibility: RecipeVisibility;
   /** When the recipe last became Public; null while Private. */
   publishedAt: string | null;
+  /** 008: the recipe's photo, or null. */
+  photo: RecipePhoto | null;
 }
 
 /** The part of a recipe a visibility change can alter. */
@@ -32,6 +35,7 @@ export interface RecipeSummary {
   totalMinutes: number | null;
   updatedAt: string;
   visibility: RecipeVisibility;
+  photo: RecipePhoto | null;
 }
 
 export interface RecipePage {

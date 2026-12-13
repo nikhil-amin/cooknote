@@ -304,4 +304,43 @@ class SensitiveLoggingIT {
         client.sessionId().ifPresent(secrets::add);
         client.csrfToken().ifPresent(secrets::add);
     }
+
+    /** 008 FR-015, research R16: photo events carry IDs, codes and sizes, never names, metadata or bytes. */
+    @Test
+    void photoUploadsNeverLogTheFileNameMetadataOrBytes(CapturedOutput output) {
+        String marker = UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+        String fileName = "grandmas-kitchen-" + marker + ".jpg";
+        String rejectedName = "bank-statement-" + marker + ".jpg";
+        try (RecipeTestSupport.User owner = RecipeTestSupport.newUser(port, jdbc, "PhotoLog")) {
+            UUID recipe = RecipeTestSupport.insertRecipe(jdbc, owner.id(), "Dal");
+            byte[] upload = com.nikhilamin.cooknote.photo.TestImages.jpegWithExif(
+                    com.nikhilamin.cooknote.photo.TestImages.quadrants(320, 240, false), 6);
+            String path = "/api/v1/recipes/" + recipe + "/photo";
+
+            assertThat(com.nikhilamin.cooknote.photo.PhotoTestSupport.multipart(
+                                    owner.client(),
+                                    "PUT",
+                                    path,
+                                    com.nikhilamin.cooknote.photo.PhotoTestSupport.Part.photo(
+                                            upload, "image/jpeg", fileName))
+                            .status())
+                    .isEqualTo(200);
+            assertThat(com.nikhilamin.cooknote.photo.PhotoTestSupport.multipart(
+                                    owner.client(),
+                                    "PUT",
+                                    path,
+                                    com.nikhilamin.cooknote.photo.PhotoTestSupport.Part.photo(
+                                            com.nikhilamin.cooknote.photo.TestImages.pdf(), "image/jpeg", rejectedName))
+                            .status())
+                    .isEqualTo(415);
+        }
+
+        assertThat(output.getOut())
+                .contains("event=PHOTO_ADDED")
+                .contains("event=PHOTO_REJECTED code=PHOTO_UNSUPPORTED_TYPE")
+                .doesNotContain(marker)
+                .doesNotContain(com.nikhilamin.cooknote.photo.TestImages.CAMERA_MAKE)
+                .doesNotContain("JFIF")
+                .doesNotContain("%PDF");
+    }
 }

@@ -41,6 +41,9 @@ class ExploreListIT {
     @Autowired
     private JdbcTemplate jdbc;
 
+    @Autowired
+    private com.nikhilamin.cooknote.photo.PhotoStorageProperties photoStorage;
+
     /** Explore shows everyone's recipes, so each test starts with none public. */
     @BeforeEach
     void nothingIsPublic() {
@@ -150,6 +153,31 @@ class ExploreListIT {
         }
     }
 
+    /** 008 FR-011: cards carry the photo member; order and paging are unchanged by photos. */
+    @Test
+    void cardsCarryThePhotoMemberAndPagingIsUnchanged() {
+        try (User owner = newUser(port, jdbc, "PhotoExplore");
+                ApiClient visitor = anonymous(port)) {
+            java.util.Map<UUID, UUID> photos = new java.util.HashMap<>();
+            for (int n = 0; n < 6; n++) {
+                UUID recipe = publish(owner, "Dish " + n, "VEG", n / 2);
+                if (n % 2 == 0) {
+                    photos.put(
+                            recipe,
+                            com.nikhilamin.cooknote.photo.PhotoTestSupport.insertPhoto(
+                                    jdbc, photoStorage, owner.id(), recipe));
+                }
+            }
+
+            assertThat(allPages(visitor, "", 4)).containsExactlyElementsOf(publicIdsInOrder());
+            explore(visitor, "")
+                    .json()
+                    .path("items")
+                    .forEach(item -> com.nikhilamin.cooknote.photo.PhotoTestSupport.assertPhotoMember(
+                            item, photos.get(UUID.fromString(item.path("id").asString()))));
+        }
+    }
+
     @Test
     void cardsCarryOnlyTheDocumentedFields() {
         try (User user = newUser(port, jdbc, "Fields");
@@ -164,7 +192,8 @@ class ExploreListIT {
 
             JsonNode card = items.get(0);
             assertThat(card.propertyNames())
-                    .containsExactlyInAnyOrder("id", "name", "classification", "totalMinutes", "creatorUsername");
+                    .containsExactlyInAnyOrder(
+                            "id", "name", "classification", "totalMinutes", "creatorUsername", "photo");
             assertThat(card.path("id").asString()).isEqualTo(id.toString());
             assertThat(card.path("name").asString()).isEqualTo("Paneer");
             assertThat(card.path("classification").asString()).isEqualTo("VEG");

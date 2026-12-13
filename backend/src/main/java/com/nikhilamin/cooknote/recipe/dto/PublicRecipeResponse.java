@@ -20,7 +20,8 @@ public record PublicRecipeResponse(
         @Nullable Integer totalMinutes,
         @Nullable String servings,
         String creatorUsername,
-        Instant publishedAt) {
+        Instant publishedAt,
+        @Nullable RecipePhoto photo) {
 
     @Override
     public String toString() {

@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
+import { expectCardPhoto, photo } from '../../components/photo/testData';
 import { card } from '../explore/testData';
 import { SavedCard } from './SavedCard';
 
@@ -46,6 +47,16 @@ describe('SavedCard', () => {
     expect(item).toHaveTextContent('Total 30 min');
     expect(item).toHaveTextContent('by asha_cooks');
     expect(remove()).toHaveTextContent('Remove from Saved');
+  });
+
+  it('shows the thumbnail, or the placeholder without a photo (008)', () => {
+    show({ recipe: card({ id: 'a', photo: photo() }) });
+    expectCardPhoto(screen.getByRole('listitem'), photo());
+  });
+
+  it('shows the placeholder without a photo (008)', () => {
+    show();
+    expectCardPhoto(screen.getByRole('listitem'), null);
   });
 
   it('says when there is no total time', () => {
