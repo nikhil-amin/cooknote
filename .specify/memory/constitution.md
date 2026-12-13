@@ -1,3 +1,16 @@
+<!--
+Sync Impact Report
+- Version change: 1.0.1 → 2.0.0 (MAJOR: Principle V redefined)
+- Modified principles: V. Trustworthy AI Processing — the owner's text may be edited by its owner
+  before analysis starts or after it fails; a validated analysis creates the recipe automatically,
+  always private; AI and admin actions never publish (feature 010, approved by the project owner
+  on 2026-12-13).
+- Added sections: none. Removed sections: none.
+- Templates requiring updates: .specify/templates/*.md ✅ no references to the changed wording.
+- Follow-up: requirements.md (FR-AI-02, FR-AI-16, FR-AI-17, BR-07, BR-08) and ADR-0007 amended in
+  the same change (specs/010-guided-recipe-creation).
+-->
+
 # CookNote Constitution
 
 ## Core Principles
@@ -69,13 +82,16 @@ cannot be undone by users.
 
 ### V. Trustworthy AI Processing
 
-- The original submission text MUST be persisted before analysis and stored independently
-  of AI output; it MUST never be modified, overwritten or lost.
+- The user's submitted text MUST be persisted before analysis and stored independently of AI
+  output; analysis MUST never modify or overwrite it, and it MUST never be lost. Only its owner
+  may edit it, and only before analysis starts or after analysis fails.
 - Business logic MUST depend only on the analyzer contract, never on a specific provider.
 - Every analyzer result (fake or real) MUST be validated against a strict schema and
-  business rules before becoming a draft; invalid output results in a recorded failure.
-- AI MUST NOT invent ingredients, quantities or durations, and MUST NOT save or publish a
-  recipe. Only an explicit owner action saves a recipe; admin actions never do.
+  business rules before a recipe is created from it; invalid output results in a recorded
+  failure.
+- AI MUST NOT invent ingredients, quantities or durations. A recipe is created only from a
+  validated analysis of its owner's text, and always as private. AI and admin actions MUST
+  never publish a recipe; publishing is always the owner's own action.
 - Analysis MUST run asynchronously through PostgreSQL-backed jobs with defined state
   transitions, concurrency control, idempotent retries and crash recovery (ADR-0007).
 - No paid or live AI API call may be made until an accepted ADR selects the provider, model
@@ -191,4 +207,4 @@ assumed or added without that decision.
 - Runtime working guidance for AI assistants lives in `CLAUDE.md` and MUST NOT contradict
   this constitution.
 
-**Version**: 1.0.1 | **Ratified**: 2026-12-07 | **Last Amended**: 2026-12-09
+**Version**: 2.0.0 | **Ratified**: 2026-12-07 | **Last Amended**: 2026-12-13

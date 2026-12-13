@@ -35,9 +35,10 @@ class RecipeListPerformanceIT {
                 WITH ids AS (
                     SELECT gen_random_uuid() AS submission_id, n FROM generate_series(1, ?) AS n
                 ), submissions AS (
-                    INSERT INTO submission (id, owner_id, original_text, status, created_at, status_changed_at,
-                                            next_attempt_trigger, draft)
-                    SELECT submission_id, ?, 'Chop onions.', 'SAVED', now(), now(), 'SUBMISSION', '{}'::jsonb FROM ids
+                    INSERT INTO submission (id, owner_id, method_text, planned_recipe_id, status, created_at,
+                                            status_changed_at, next_attempt_trigger)
+                    SELECT submission_id, ?, 'Chop onions.', gen_random_uuid(), 'SAVED', now(), now(), 'SUBMISSION'
+                      FROM ids
                 )
                 INSERT INTO recipe (id, owner_id, source_submission_id, name, classification, prep_minutes,
                                     cook_minutes, created_at, updated_at)

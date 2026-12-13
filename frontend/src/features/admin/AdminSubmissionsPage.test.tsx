@@ -37,7 +37,7 @@ describe('AdminSubmissionsPage', () => {
     mockedGet.mockReset();
   });
 
-  it('offers the four statuses, never Saved, and marks the chosen one', async () => {
+  it('offers the three unfinished statuses, never Saved, and marks the chosen one', async () => {
     mockedGet.mockResolvedValue(page([]));
 
     show('/admin/submissions?status=PROCESSING');
@@ -46,7 +46,6 @@ describe('AdminSubmissionsPage', () => {
       'Waiting',
       'In progress',
       'Failed',
-      'Ready for review',
     ]);
     expect(statusLinks()[1]).toHaveAttribute('aria-current', 'page');
     expect(screen.queryByRole('link', { name: /saved/i })).not.toBeInTheDocument();
@@ -77,8 +76,8 @@ describe('AdminSubmissionsPage', () => {
       within(table)
         .getAllByRole('columnheader')
         .map((header) => header.textContent),
-    ).toEqual(['Submitted text', 'Owner', 'Submitted', 'Last change', 'Attempts']);
-    expect(within(table).getByRole('link', { name: 'I take two onions…' })).toHaveAttribute(
+    ).toEqual(['Title', 'Owner', 'Submitted', 'Last change', 'Attempts']);
+    expect(within(table).getByRole('link', { name: 'Onion fry' })).toHaveAttribute(
       'href',
       '/admin/submissions/6f1c2a3b-0d4e-4f5a-8b6c-7d8e9f0a1b2c',
     );
@@ -90,9 +89,9 @@ describe('AdminSubmissionsPage', () => {
   it('appends the next page and moves focus to its first row', async () => {
     const user = userEvent.setup();
     mockedGet
-      .mockResolvedValueOnce(page([summary({ textPreview: 'First' })], 'next'))
+      .mockResolvedValueOnce(page([summary({ title: 'First' })], 'next'))
       .mockResolvedValue(
-        page([summary({ id: '00000000-0000-0000-0000-000000000002', textPreview: 'Second' })]),
+        page([summary({ id: '00000000-0000-0000-0000-000000000002', title: 'Second' })]),
       );
     show();
 

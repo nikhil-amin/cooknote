@@ -1,0 +1,245 @@
+import { type ReactNode, type SyntheticEvent, useRef, useState } from 'react';
+import { FormErrorSummary } from '../../components/forms/FormErrorSummary';
+import { codePointLength, TextAreaField } from '../../components/forms/TextAreaField';
+import { describedByIds, FieldErrorText } from '../../components/forms/TextField';
+import { isPhotoErrorCode } from '../../components/photo/photoMessages';
+import { PhotoPicker } from '../../components/photo/PhotoPicker';
+import { PhotoThumbnail } from '../../components/photo/PhotoThumbnail';
+import type { RecipePhoto } from '../../components/photo/types';
+import { summaryItems } from '../auth/formHelpers';
+import type { RecipeEntry, SubmissionFailure } from './submissionsApi';
+import './submissions.css';
+
+export const TITLE_MAX = 200;
+export const INGREDIENTS_MAX = 5_000;
+export const METHOD_MAX = 10_000;
+
+export const INGREDIENTS_HINT =
+  'One ingredient per line, in your own words, for example ‘2 onions’ or ‘a little oil’.';
+export const METHOD_HINT = 'How you cook it, in your own words.';
+
+export const ENTRY_MESSAGES = {
+  title: { required: 'Add a title.', tooLong: 'Use 200 characters or fewer for the title.' },
+  ingredients: {
+    required: 'Add the ingredients.',
+    tooLong: 'Use 5,000 characters or fewer for the ingredients.',
+  },
+  method: {
+    required: 'Add the method.',
+    tooLong: 'Use 10,000 characters or fewer for the method.',
+  },
+} as const;
+
+const FIELDS = ['title', 'ingredients', 'method'] as const;
+const LIMITS = { title: TITLE_MAX, ingredients: INGREDIENTS_MAX, method: METHOD_MAX } as const;
+
+/** The browser's own check, so a missing field is named without a request. */
+function checkEntry(entry: RecipeEntry): Partial<Record<string, string>> {
+  const errors: Partial<Record<string, string>> = {};
+  for (const field of FIELDS) {
+    if (entry[field].trim() === '') {
+      errors[field] = ENTRY_MESSAGES[field].required;
+    } else if (codePointLength(entry[field]) > LIMITS[field]) {
+      errors[field] = ENTRY_MESSAGES[field].tooLong;
+    }
+  }
+  return errors;
+}
+
+export interface RecipeEntryFormProps {
+  entry: RecipeEntry;
+  onChange: (entry: RecipeEntry) => void;
+  /** A newly chosen photo, or null. */
+  photo: File | null;
+  onPhotoChange: (photo: File | null) => void;
+  /** The photo already stored with the entry, and the way to mark it for removal. */
+  currentPhoto?: RecipePhoto | null;
+  removePhoto?: boolean;
+  onRemovePhotoChange?: (remove: boolean) => void;
+  readOnly?: boolean;
+  /** Called only when the texts pass the browser's checks; returns the server's refusal. */
+  onSubmit: () => Promise<SubmissionFailure | null>;
+  submitLabel: string;
+  busyLabel: string;
+  /** Other actions next to the submit button. */
+  children?: ReactNode;
+}
+
+/**
+ * The three texts and the optional photo of a recipe (010 contracts/ui-screens.md
+ * `RecipeEntryForm`), shared by Add Recipe and Recipe in review. Whatever is typed or chosen stays
+ * on screen after a refusal.
+ */
+export function RecipeEntryForm({
+  entry,
+  onChange,
+  photo,
+  onPhotoChange,
+  currentPhoto = null,
+  removePhoto = false,
+  onRemovePhotoChange,
+  readOnly = false,
+  onSubmit,
+  submitLabel,
+  busyLabel,
+  children,
+}: RecipeEntryFormProps) {
+  const [failure, setFailure] = useState<SubmissionFailure | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const [busy, setBusy] = useState(false);
+  // A second click before React re-renders the disabled button must not send again (FR-005).
+  const sending = useRef(false);
+
+  function fail(next: SubmissionFailure) {
+    setFailure(next);
+    setAttempt((value) => value + 1);
+  }
+
+  async function send(event: SyntheticEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (sending.current || readOnly) {
+      return;
+    }
+    const fieldErrors = checkEntry(entry);
+    if (Object.keys(fieldErrors).length > 0) {
+      fail({ fieldErrors, transient: false });
+      return;
+    }
+    sending.current = true;
+    setBusy(true);
+    const refusal = await onSubmit();
+    sending.current = false;
+    setBusy(false);
+    if (refusal === null) {
+      setFailure(null);
+    } else {
+      fail(refusal);
+    }
+  }
+
+  const errors = failure?.fieldErrors ?? {};
+  const code = failure?.code;
+  // A problem with the photo belongs next to the picker, not at the top of the form.
+  const photoError =
+    isPhotoErrorCode(code) || code === 'PHOTO_PROCESSING_BUSY' ? failure?.message : errors.photo;
+  const message = photoError === failure?.message ? undefined : failure?.message;
+  const summary = summaryItems(errors, [...FIELDS]);
+  if (photoError !== undefined && !readOnly) {
+    summary.push({ fieldId: 'photo', message: photoError });
+  }
+  const titleDescribedBy = describedByIds('title', undefined, errors.title);
+
+  return (
+    <form className="form" noValidate onSubmit={(event) => void send(event)}>
+      <FormErrorSummary errors={summary} message={message} attempt={attempt} />
+      <div className="field">
+        <label className="field__label" htmlFor="title">
+          Title
+        </label>
+        {errors.title !== undefined && <FieldErrorText id="title-error" message={errors.title} />}
+        <input
+          id="title"
+          name="title"
+          className="field__input"
+          type="text"
+          value={entry.title}
+          maxLength={TITLE_MAX}
+          required
+          readOnly={readOnly}
+          aria-invalid={errors.title !== undefined ? true : undefined}
+          aria-describedby={titleDescribedBy}
+          onChange={(event) => {
+            onChange({ ...entry, title: event.target.value });
+          }}
+        />
+      </div>
+      <TextAreaField
+        id="ingredients"
+        label="Ingredients"
+        hint={INGREDIENTS_HINT}
+        value={entry.ingredients}
+        onChange={(ingredients) => {
+          onChange({ ...entry, ingredients });
+        }}
+        error={errors.ingredients}
+        rows={8}
+        maxLength={INGREDIENTS_MAX}
+        required
+        readOnly={readOnly}
+      />
+      <TextAreaField
+        id="method"
+        label="Method"
+        hint={METHOD_HINT}
+        value={entry.method}
+        onChange={(method) => {
+          onChange({ ...entry, method });
+        }}
+        error={errors.method}
+        rows={12}
+        maxLength={METHOD_MAX}
+        required
+        readOnly={readOnly}
+      />
+
+      {currentPhoto !== null && photo === null && !removePhoto && (
+        <div className="entry-photo">
+          <p className="field__label">Current photo</p>
+          <PhotoThumbnail photo={currentPhoto} />
+          {!readOnly && onRemovePhotoChange !== undefined && (
+            <div className="form__actions">
+              <button
+                type="button"
+                className="button button--secondary"
+                onClick={() => {
+                  onRemovePhotoChange(true);
+                }}
+              >
+                Remove current photo
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+      {currentPhoto !== null && removePhoto && !readOnly && (
+        <div className="entry-photo">
+          <p role="status">The current photo will be removed when you save.</p>
+          <div className="form__actions">
+            <button
+              type="button"
+              className="button button--secondary"
+              onClick={() => {
+                onRemovePhotoChange?.(false);
+              }}
+            >
+              Keep current photo
+            </button>
+          </div>
+        </div>
+      )}
+      {!readOnly && (
+        <PhotoPicker
+          id="photo"
+          file={photo}
+          onChange={(file) => {
+            onPhotoChange(file);
+            if (file !== null) {
+              onRemovePhotoChange?.(false);
+            }
+          }}
+          error={photoError}
+          disabled={busy}
+        />
+      )}
+
+      <div className="form__actions">
+        {!readOnly && (
+          <button type="submit" className="button button--primary" disabled={busy}>
+            {busy ? busyLabel : submitLabel}
+          </button>
+        )}
+        {children}
+      </div>
+    </form>
+  );
+}

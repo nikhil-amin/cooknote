@@ -30,9 +30,9 @@ import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.multipart.MultipartFile;
 
 /**
- * Recipe photo use cases (FR-001 to FR-018): checking and converting uploads, attaching a photo to
- * a new recipe, adding, replacing and removing the photo of a saved recipe, and serving the images
- * to those who may see the recipe at that moment.
+ * Recipe photo use cases (FR-001 to FR-018): checking and converting uploads, keeping the photo of
+ * an unfinished entry until it becomes a recipe (010 research R5), adding, replacing and removing
+ * the photo of a saved recipe, and serving the images to those who may see them at that moment.
  *
  * <p>Image work runs before any transaction. Every change then locks the recipe row, writes the new
  * files before the row (ADR-0011), and leaves file removal to listeners that run after commit or
@@ -45,6 +45,7 @@ public class PhotoService {
     private final PhotoProcessor processor;
     private final PhotoStorage storage;
     private final PhotoRepository photos;
+    private final SubmissionPhotoRepository entryPhotos;
     private final RecipeService recipes;
     private final ApplicationEventPublisher publisher;
     private final PhotoEventLog events;
@@ -57,6 +58,7 @@ public class PhotoService {
             PhotoProcessor processor,
             PhotoStorage storage,
             PhotoRepository photos,
+            SubmissionPhotoRepository entryPhotos,
             RecipeService recipes,
             ApplicationEventPublisher publisher,
             PhotoEventLog events,
@@ -67,6 +69,7 @@ public class PhotoService {
         this.processor = processor;
         this.storage = storage;
         this.photos = photos;
+        this.entryPhotos = entryPhotos;
         this.recipes = recipes;
         this.publisher = publisher;
         this.events = events;
@@ -103,19 +106,71 @@ public class PhotoService {
     }
 
     /**
-     * Stores the photo of a recipe created in the caller's transaction, when a draft is saved with a
-     * photo (FR-002, research R8). If that transaction rolls back, the files are removed again.
+     * Stores the photo of an entry created in the caller's transaction, in the folder of the recipe
+     * it will become (010 FR-003, research R4). If that transaction rolls back, the files are
+     * removed again.
      */
     @Transactional(propagation = Propagation.MANDATORY)
-    public RecipePhoto attachToNewRecipe(UUID ownerId, UUID recipeId, ProcessedPhoto photo, Instant now) {
-        UUID photoId = store(ownerId, recipeId, photo, now);
+    public void attachToNewSubmission(
+            UUID ownerId, UUID submissionId, UUID folderId, ProcessedPhoto photo, Instant now) {
+        UUID photoId = writeFiles(ownerId, folderId, photo);
+        entryPhotos.insert(submissionId, photoId, photo.width(), photo.height(), now);
+        recordAfterCommit(Event.PHOTO_ADDED, folderId, ownerId, photoId);
+    }
+
+    /**
+     * Replaces the entry's photo, or adds one, in the caller's transaction, which holds the entry's
+     * row lock. The old files are removed after commit.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void replaceOnSubmission(UUID ownerId, UUID submissionId, UUID folderId, ProcessedPhoto photo, Instant now) {
+        Optional<PhotoRow> previous = releaseFromSubmission(ownerId, submissionId, folderId);
+        UUID photoId = writeFiles(ownerId, folderId, photo);
+        entryPhotos.insert(submissionId, photoId, photo.width(), photo.height(), now);
+        recordAfterCommit(previous.isPresent() ? Event.PHOTO_REPLACED : Event.PHOTO_ADDED, folderId, ownerId, photoId);
+    }
+
+    /** Removes the entry's photo, if any, when the owner removes it or deletes the entry. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void removeFromSubmission(UUID ownerId, UUID submissionId, UUID folderId) {
+        releaseFromSubmission(ownerId, submissionId, folderId)
+                .ifPresent(old -> recordAfterCommit(Event.PHOTO_REMOVED, folderId, ownerId, old.id()));
+    }
+
+    /**
+     * Gives the entry's photo, if any, to its new recipe in the caller's transaction. The files are
+     * already in the recipe's folder, so only rows change (010 research R4).
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void promoteSubmissionPhoto(UUID submissionId, UUID recipeId) {
+        entryPhotos.copyToRecipe(submissionId, recipeId);
+        entryPhotos.deleteBySubmission(submissionId);
+    }
+
+    /** The entry's photo as its owner sees it, or null. */
+    public @Nullable RecipePhoto photoOfSubmission(UUID submissionId) {
+        return entryPhotos
+                .findBySubmission(submissionId)
+                .map(row -> RecipePhoto.of(row.id(), row.width(), row.height()))
+                .orElse(null);
+    }
+
+    private Optional<PhotoRow> releaseFromSubmission(UUID ownerId, UUID submissionId, UUID folderId) {
+        Optional<PhotoRow> previous = entryPhotos.findBySubmission(submissionId);
+        previous.ifPresent(old -> {
+            entryPhotos.deleteBySubmission(submissionId);
+            publisher.publishEvent(new PhotoFilesReleased(ownerId, folderId, old.id()));
+        });
+        return previous;
+    }
+
+    private void recordAfterCommit(Event event, UUID recipeId, UUID ownerId, UUID photoId) {
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCommit() {
-                events.record(Event.PHOTO_ADDED, recipeId, ownerId, photoId);
+                events.record(event, recipeId, ownerId, photoId);
             }
         });
-        return RecipePhoto.of(photoId, photo.width(), photo.height());
     }
 
     /**
@@ -163,10 +218,15 @@ public class PhotoService {
 
     /** Files first, then the row; the files go again if the transaction does not commit. */
     private UUID store(UUID ownerId, UUID recipeId, ProcessedPhoto photo, Instant now) {
-        UUID photoId = photoIdGenerator.get();
-        publisher.publishEvent(new PhotoFilesWritten(ownerId, recipeId, photoId));
-        storage.write(ownerId, recipeId, photoId, photo);
+        UUID photoId = writeFiles(ownerId, recipeId, photo);
         photos.insert(recipeId, photoId, photo.width(), photo.height(), now);
+        return photoId;
+    }
+
+    private UUID writeFiles(UUID ownerId, UUID folderId, ProcessedPhoto photo) {
+        UUID photoId = photoIdGenerator.get();
+        publisher.publishEvent(new PhotoFilesWritten(ownerId, folderId, photoId));
+        storage.write(ownerId, folderId, photoId, photo);
         return photoId;
     }
 

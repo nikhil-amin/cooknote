@@ -5,8 +5,8 @@ import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 /**
- * A validated analyzer result offered for review (data-model.md, Non-persistent models). Same
- * shape as the analyzer output schema and as stored in {@code submission.draft}.
+ * A validated analyzer result (data-model.md, Non-persistent models), with the shape of the
+ * analyzer output schema. It becomes a recipe at once and is never stored as it is.
  */
 public record Draft(
         String name,
@@ -15,13 +15,11 @@ public record Draft(
         List<String> steps,
         @Nullable Integer prepMinutes,
         @Nullable Integer cookMinutes,
-        @Nullable String servings,
-        List<String> notes) {
+        @Nullable String servings) {
 
     public Draft {
         ingredients = List.copyOf(ingredients);
         steps = List.copyOf(steps);
-        notes = List.copyOf(notes);
     }
 
     public record Ingredient(
@@ -29,7 +27,7 @@ public record Draft(
             @Nullable String quantity,
             @Nullable String unit) {}
 
-    /** The recipe values of this draft; notes are a review aid and never saved (FR-022). */
+    /** The recipe values of this draft. */
     public RecipeContent toRecipeContent() {
         return new RecipeContent(
                 name,

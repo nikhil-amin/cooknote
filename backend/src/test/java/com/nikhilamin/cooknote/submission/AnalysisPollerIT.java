@@ -24,7 +24,7 @@ import org.springframework.context.ConfigurableApplicationContext;
 class AnalysisPollerIT {
 
     @Test
-    void submittedTextBecomesReadyWithoutAnyManualStep() throws InterruptedException {
+    void addedEntryBecomesARecipeWithoutAnyManualStep() throws InterruptedException {
         ConnectionDetails db = PostgresTestcontainer.connectionDetails();
         try (ConfigurableApplicationContext app = new SpringApplicationBuilder(CookNoteApplication.class)
                         .profiles("test")
@@ -41,13 +41,13 @@ class AnalysisPollerIT {
             String status = "PENDING_ANALYSIS";
             while (System.nanoTime() < deadline) {
                 status = get(client, id).json().path("status").asString();
-                if (status.equals("ANALYSIS_READY")) {
+                if (status.equals("SAVED")) {
                     break;
                 }
                 Thread.sleep(100);
             }
 
-            assertThat(status).isEqualTo("ANALYSIS_READY");
+            assertThat(status).isEqualTo("SAVED");
         }
     }
 

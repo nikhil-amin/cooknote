@@ -1,63 +1,44 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { type ApiResult, postJson } from '../../api/client';
+import { type ApiResult, postJson, postMultipart } from '../../api/client';
 import { renderRoute } from '../../test/renderRoute';
-import { ADD_MESSAGES, AddRecipePage } from './AddRecipePage';
+import { ADD_INTRO, ADDED_MESSAGE, AddRecipePage } from './AddRecipePage';
 import type { Submission } from './submissionsApi';
-import { ID, okResult, submission } from './testData';
+import { ENTRY, okResult, problem, submission } from './testData';
 
 vi.mock('../../api/client', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../api/client')>();
-  return { ...actual, postJson: vi.fn() };
+  return { ...actual, postJson: vi.fn(), postMultipart: vi.fn() };
 });
 
 const mockedPost = vi.mocked(postJson);
+const mockedMultipart = vi.mocked(postMultipart);
+
+async function type(user: ReturnType<typeof userEvent.setup>) {
+  await user.type(screen.getByLabelText('Title'), ENTRY.title);
+  await user.type(screen.getByLabelText('Ingredients'), ENTRY.ingredients);
+  await user.type(screen.getByLabelText('Method'), ENTRY.method);
+}
+
+const addButton = () => screen.getByRole('button', { name: 'Add recipe' });
 
 describe('AddRecipePage', () => {
   afterEach(() => {
     mockedPost.mockReset();
+    mockedMultipart.mockReset();
   });
 
-  it('has a heading, a labelled description field with its hint and a count', () => {
+  it('has a heading, an introduction and the form', () => {
     renderRoute(<AddRecipePage />, { path: '/recipes/new' });
 
     expect(screen.getByRole('heading', { level: 1, name: 'Add a recipe' })).toBeInTheDocument();
-    const field = screen.getByLabelText('Recipe description');
-    expect(field).toHaveAccessibleDescription('Describe how you cook it, in your own words.');
-    expect(field).toHaveAttribute('rows', '12');
-    expect(screen.getByText('0 / 10,000')).toBeInTheDocument();
+    expect(screen.getByText(ADD_INTRO)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Cancel' })).toHaveAttribute('href', '/');
     expect(document.title).toBe('Add a recipe · CookNote');
   });
 
-  it('shows a field error for blank text without sending', async () => {
-    const user = userEvent.setup();
-    renderRoute(<AddRecipePage />, { path: '/recipes/new' });
-
-    await user.type(screen.getByLabelText('Recipe description'), '   ');
-    await user.click(screen.getByRole('button', { name: 'Analyse Recipe' }));
-
-    expect(screen.getByLabelText('Recipe description')).toHaveAccessibleDescription(
-      expect.stringContaining(ADD_MESSAGES.required),
-    );
-    expect(mockedPost).not.toHaveBeenCalled();
-  });
-
-  it('shows a field error over 10,000 characters without sending', async () => {
-    const user = userEvent.setup();
-    renderRoute(<AddRecipePage />, { path: '/recipes/new' });
-
-    fireEvent.change(screen.getByLabelText('Recipe description'), {
-      target: { value: 'x'.repeat(10_001) },
-    });
-    await user.click(screen.getByRole('button', { name: 'Analyse Recipe' }));
-
-    expect(screen.getByLabelText('Recipe description')).toHaveAttribute('aria-invalid', 'true');
-    expect(screen.getAllByText(ADD_MESSAGES.tooLong).length).toBeGreaterThan(0);
-    expect(mockedPost).not.toHaveBeenCalled();
-  });
-
-  it('is busy while sending, sends once on a double click and opens the submission', async () => {
+  it('is busy while sending, sends once on a double click and goes to My Recipes', async () => {
     const user = userEvent.setup();
     let resolve: (value: ApiResult<Submission>) => void = () => undefined;
     mockedPost.mockReturnValue(
@@ -67,27 +48,46 @@ describe('AddRecipePage', () => {
     );
     renderRoute(<AddRecipePage />, { path: '/recipes/new' });
 
-    await user.type(screen.getByLabelText('Recipe description'), 'Two onions, fried.');
-    const button = screen.getByRole('button', { name: 'Analyse Recipe' });
-    await user.dblClick(button);
+    await type(user);
+    await user.dblClick(addButton());
 
-    expect(screen.getByRole('button', { name: 'Sending…' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Adding…' })).toBeDisabled();
     expect(mockedPost).toHaveBeenCalledTimes(1);
-    expect(mockedPost).toHaveBeenCalledWith('/api/v1/submissions', { text: 'Two onions, fried.' });
+    expect(mockedPost).toHaveBeenCalledWith('/api/v1/submissions', ENTRY);
 
     resolve(okResult(submission(), 201));
-    expect(await screen.findByTestId('location')).toHaveTextContent(`/submissions/${ID}`);
+    const location = await screen.findByTestId('location');
+    expect(location).toHaveTextContent(/^\/$/);
+    expect(location).toHaveAttribute('data-state', JSON.stringify({ flash: ADDED_MESSAGE }));
   });
 
-  it('keeps the text and explains when the server cannot be reached', async () => {
+  it('keeps everything typed and explains when the server cannot be reached', async () => {
     const user = userEvent.setup();
     mockedPost.mockResolvedValue({ kind: 'unreachable' });
     renderRoute(<AddRecipePage />, { path: '/recipes/new' });
 
-    await user.type(screen.getByLabelText('Recipe description'), 'My grandmother’s dal');
-    await user.click(screen.getByRole('button', { name: 'Analyse Recipe' }));
+    await type(user);
+    await user.click(addButton());
 
     expect(await screen.findByText(/can’t reach its server/)).toBeVisible();
-    expect(screen.getByLabelText('Recipe description')).toHaveValue('My grandmother’s dal');
+    expect(screen.getByLabelText('Title')).toHaveValue(ENTRY.title);
+    expect(screen.getByLabelText('Ingredients')).toHaveValue(ENTRY.ingredients);
+    expect(screen.getByLabelText('Method')).toHaveValue(ENTRY.method);
+  });
+
+  it('shows the server’s field errors at their fields', async () => {
+    const user = userEvent.setup();
+    mockedPost.mockResolvedValue(
+      problem(400, 'VALIDATION_FAILED', {
+        errors: [{ field: 'method', code: 'TOO_LONG', message: 'The method is too long.' }],
+      }),
+    );
+    renderRoute(<AddRecipePage />, { path: '/recipes/new' });
+
+    await type(user);
+    await user.click(addButton());
+
+    expect(await screen.findByLabelText('Method')).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getAllByText('The method is too long.').length).toBeGreaterThan(0);
   });
 });

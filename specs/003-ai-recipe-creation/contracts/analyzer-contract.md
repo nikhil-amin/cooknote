@@ -1,5 +1,8 @@
 # Contract: Recipe Analyzer
 
+> **Superseded in part by feature 010** — see the
+> [010 contract](../../010-guided-recipe-creation/contracts/analyzer-contract.md). The analyzer receives the three texts, and a draft no longer has `notes`.
+
 The internal contract every analyzer implements (ADR-0005). Business logic depends only on
 this. The MVP has one implementation, `FakeRecipeAnalyzer`; no paid or live AI service is ever
 called (FR-009, Constitution V).

@@ -2,17 +2,15 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { type APIRequestContext, expect, type Page, test } from '@playwright/test';
 import {
-  addRecipeViaUi,
   bookmarkRecipeViaUi,
-  FR_AI_01_EXAMPLE,
   navLink,
   openAnonymousPage,
   openMyRecipeViaUi,
   publishRecipeViaUi,
+  recipeText,
   registerViaUi,
   saveRecipeViaUi,
   uniqueUsername,
-  waitForStatusText,
 } from './helpers';
 
 // Feature 008: recipe photos (SC-001, SC-003, SC-005).
@@ -57,17 +55,19 @@ async function choosePhotoOnDetails(
   await (await chooser).setFiles(file);
 }
 
-test('a draft saved with a photo shows it on details and My Recipes (US1, SC-001)', async ({
+test('a recipe added with a photo shows it on details and My Recipes (US1, SC-001)', async ({
   page,
 }) => {
   test.setTimeout(90_000);
   await registerViaUi(page, uniqueUsername('PhotoDraft'));
   const name = 'Photographed paneer';
 
-  await addRecipeViaUi(page, FR_AI_01_EXAMPLE);
-  await page.getByRole('link', { name: 'Review draft' }).click({ timeout: 10_000 });
+  await page.goto('/recipes/new');
+  const text = recipeText(name);
   const opened = Date.now();
-  await page.getByLabel('Recipe name').fill(name);
+  await page.getByLabel('Title').fill(text.title);
+  await page.getByLabel('Ingredients').fill(text.ingredients);
+  await page.getByLabel('Method').fill(text.method);
 
   // Browser checks: a wrong type and an oversize file are refused with their messages.
   const input = page.locator('input[type="file"]');
@@ -86,13 +86,13 @@ test('a draft saved with a photo shows it on details and My Recipes (US1, SC-001
   });
   await expect(page.getByRole('alert').filter({ hasText: 'larger than 5 MB' })).toBeVisible();
 
-  // SC-001: after choosing the file, two actions (choose, Save).
+  // SC-001: after choosing the file, two actions (choose, Add).
   const chooser = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: 'Choose photo' }).click();
   await (await chooser).setFiles(DISH);
   await expect(page.getByRole('img', { name: 'Preview of your photo' })).toBeVisible();
-  await page.getByRole('button', { name: 'Save Recipe' }).click();
-  await waitForStatusText(page, 'Recipe saved. Only you can see it.');
+  await page.getByRole('button', { name: 'Add recipe' }).click();
+  await expect(page.getByRole('link', { name, exact: true })).toBeVisible({ timeout: 10_000 });
 
   await openMyRecipeViaUi(page, name);
   const photo = page.getByRole('img', { name: `Photo of ${name}` });

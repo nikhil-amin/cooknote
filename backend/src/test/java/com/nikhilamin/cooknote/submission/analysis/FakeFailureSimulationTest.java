@@ -39,7 +39,7 @@ class FakeFailureSimulationTest {
     @ParameterizedTest(name = "{0}")
     @MethodSource("modes")
     void eachModeProducesItsCategory(String mode, FailureCategory category) {
-        AnalyzerResult result = simulating.analyze(new AnalysisRequest(RECIPE + "\n#fake:" + mode, 1));
+        AnalyzerResult result = simulating.analyze(request(RECIPE + "\n#fake:" + mode, 1));
 
         assertThat(categoryOf(result)).isEqualTo(category);
     }
@@ -49,8 +49,8 @@ class FakeFailureSimulationTest {
     void onceAppliesToTheFirstAttemptOnly(String mode, FailureCategory category) {
         String text = "#fake:" + mode + "-once\n" + RECIPE;
 
-        assertThat(categoryOf(simulating.analyze(new AnalysisRequest(text, 1)))).isEqualTo(category);
-        AnalyzerResult retry = simulating.analyze(new AnalysisRequest(text, 2));
+        assertThat(categoryOf(simulating.analyze(request(text, 1)))).isEqualTo(category);
+        AnalyzerResult retry = simulating.analyze(request(text, 2));
         assertThat(DraftValidator.validate(((AnalyzerResult.RawOutput) retry).body()))
                 .isInstanceOf(DraftValidator.Result.Valid.class);
     }
@@ -58,8 +58,7 @@ class FakeFailureSimulationTest {
     @Test
     void directiveLineNeverBecomesAStep() {
         String text = "#fake:provider-error-once\n" + RECIPE;
-        Draft draft = DraftValidator.fromStoredJson(
-                ((AnalyzerResult.RawOutput) simulating.analyze(new AnalysisRequest(text, 2))).body());
+        Draft draft = draftOf(((AnalyzerResult.RawOutput) simulating.analyze(request(text, 2))).body());
 
         assertThat(draft.steps()).containsExactly("Chop two onions.", "Fry them for 10 minutes.");
         assertThat(draft.steps()).noneMatch(step -> step.contains("fake"));
@@ -67,16 +66,16 @@ class FakeFailureSimulationTest {
 
     @Test
     void withSimulationOffTheDirectiveIsOrdinaryText() {
-        AnalyzerResult result = plain.analyze(new AnalysisRequest(RECIPE + "\n#fake:provider-error", 1));
+        AnalyzerResult result = plain.analyze(request(RECIPE + "\n#fake:provider-error", 1));
 
         assertThat(result).isInstanceOf(AnalyzerResult.RawOutput.class);
-        Draft draft = DraftValidator.fromStoredJson(((AnalyzerResult.RawOutput) result).body());
+        Draft draft = draftOf(((AnalyzerResult.RawOutput) result).body());
         assertThat(draft.steps()).anyMatch(step -> step.contains("#fake:provider-error"));
     }
 
     @Test
     void unknownModeIsOrdinaryText() {
-        AnalyzerResult result = simulating.analyze(new AnalysisRequest("#fake:explode\n" + RECIPE, 1));
+        AnalyzerResult result = simulating.analyze(request("#fake:explode\n" + RECIPE, 1));
 
         assertThat(result).isInstanceOf(AnalyzerResult.RawOutput.class);
     }
@@ -85,7 +84,7 @@ class FakeFailureSimulationTest {
     void timeoutBlocksUntilInterrupted() throws Exception {
         try (ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor()) {
             Future<AnalyzerResult> call =
-                    executor.submit(() -> simulating.analyze(new AnalysisRequest("#fake:timeout\n" + RECIPE, 1)));
+                    executor.submit(() -> simulating.analyze(request("#fake:timeout\n" + RECIPE, 1)));
 
             Assertions.assertThrows(TimeoutException.class, () -> call.get(300, TimeUnit.MILLISECONDS));
             call.cancel(true);
@@ -95,6 +94,14 @@ class FakeFailureSimulationTest {
             assertThat(Duration.ofNanos(System.nanoTime() - start)).isLessThan(Duration.ofSeconds(2));
         }
         assertThat(Mode.TIMEOUT.directive()).isEqualTo("timeout");
+    }
+
+    private static AnalysisRequest request(String method, int attempt) {
+        return new AnalysisRequest(null, null, method, attempt);
+    }
+
+    private static Draft draftOf(String body) {
+        return ((DraftValidator.Result.Valid) DraftValidator.validate(body)).draft();
     }
 
     private static FailureCategory categoryOf(AnalyzerResult result) {

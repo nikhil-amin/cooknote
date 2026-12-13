@@ -29,7 +29,7 @@ class AdminPerformanceIT {
 
     private static final int RUNS = 20;
     private static final String MARK = "Bulk_";
-    private static final List<String> STATUSES = List.of("PENDING_ANALYSIS", "PROCESSING", "FAILED", "ANALYSIS_READY");
+    private static final List<String> STATUSES = List.of("PENDING_ANALYSIS", "PROCESSING", "FAILED");
 
     @LocalServerPort
     private int port;
@@ -48,19 +48,18 @@ class AdminPerformanceIT {
                 SELECT gen_random_uuid(), ? || n, '{argon2}not-a-real-hash', 'USER', now()
                   FROM generate_series(1, 10000) AS n
                 """, MARK + run + "_");
-        // Ten each, spread over the four unfinished statuses, one change a second apart.
+        // Ten each, spread over the three unfinished statuses, one change a second apart.
         jdbc.update("""
-                INSERT INTO submission (id, owner_id, original_text, status, created_at, status_changed_at,
+                INSERT INTO submission (id, owner_id, method_text, planned_recipe_id, status, created_at, status_changed_at,
                         attempt_count, next_attempt_trigger, lease_expires_at, last_failed_at,
-                        last_failure_category, draft)
-                SELECT gen_random_uuid(), u.id, repeat('two onions ', 30), s.status, s.at, s.at, 1, 'SUBMISSION',
+                        last_failure_category)
+                SELECT gen_random_uuid(), u.id, repeat('two onions ', 30), gen_random_uuid(), s.status, s.at, s.at, 1, 'SUBMISSION',
                        CASE WHEN s.status = 'PROCESSING' THEN now() + interval '1 day' END,
                        CASE WHEN s.status = 'FAILED' THEN s.at END,
-                       CASE WHEN s.status = 'FAILED' THEN 'PROVIDER_ERROR' END,
-                       CASE WHEN s.status = 'ANALYSIS_READY' THEN '{}'::jsonb END
+                       CASE WHEN s.status = 'FAILED' THEN 'PROVIDER_ERROR' END
                   FROM (SELECT id, row_number() OVER () AS u_no FROM user_account WHERE username LIKE ?) u
                  CROSS JOIN LATERAL (
-                       SELECT (ARRAY['PENDING_ANALYSIS', 'PROCESSING', 'FAILED', 'ANALYSIS_READY'])[n % 4 + 1]
+                       SELECT (ARRAY['PENDING_ANALYSIS', 'PROCESSING', 'FAILED'])[n % 3 + 1]
                                       AS status,
                               timestamptz '2025-01-01' + make_interval(secs => u.u_no * 10 + n) AS at
                          FROM generate_series(1, 10) AS n) s
@@ -114,7 +113,7 @@ class AdminPerformanceIT {
                                   FROM submission s
                                   JOIN user_account u ON u.id = s.owner_id
                                  WHERE s.status = 'FAILED'
-                                   AND s.status IN ('PENDING_ANALYSIS', 'PROCESSING', 'FAILED', 'ANALYSIS_READY')
+                                   AND s.status IN ('PENDING_ANALYSIS', 'PROCESSING', 'FAILED')
                                  ORDER BY s.status_changed_at DESC, s.id DESC
                                  LIMIT 21
                         """, String.class));

@@ -58,16 +58,16 @@ public final class RecipeTestSupport {
             Instant createdAt,
             Instant updatedAt) {
         UUID submission = UUID.randomUUID();
+        UUID id = UUID.randomUUID();
         jdbc.update("""
-                INSERT INTO submission (id, owner_id, original_text, status, created_at, status_changed_at,
-                                        next_attempt_trigger, attempt_count, draft)
-                VALUES (?, ?, 'Chop onions.', 'SAVED', ?, ?, 'SUBMISSION', 1, '{}'::jsonb)
-                """, submission, owner, Timestamp.from(createdAt), Timestamp.from(createdAt));
+                INSERT INTO submission (id, owner_id, title, ingredients_text, method_text, planned_recipe_id,
+                                        status, created_at, status_changed_at, next_attempt_trigger, attempt_count)
+                VALUES (?, ?, 'Onions', '1 onion', 'Chop onions.', ?, 'SAVED', ?, ?, 'SUBMISSION', 1)
+                """, submission, owner, id, Timestamp.from(createdAt), Timestamp.from(createdAt));
         jdbc.update("""
                 INSERT INTO analysis_attempt (submission_id, attempt_no, trigger, started_at, finished_at, outcome)
                 VALUES (?, 1, 'SUBMISSION', now(), now(), 'SUCCEEDED')
                 """, submission);
-        UUID id = UUID.randomUUID();
         jdbc.update(
                 """
                 INSERT INTO recipe (id, owner_id, source_submission_id, name, classification, prep_minutes,
@@ -126,9 +126,9 @@ public final class RecipeTestSupport {
                     SELECT gen_random_uuid() AS submission_id, gen_random_uuid() AS recipe_id, n
                       FROM generate_series(1, ?) AS n
                 ), submissions AS (
-                    INSERT INTO submission (id, owner_id, original_text, status, created_at, status_changed_at,
-                                            next_attempt_trigger, draft)
-                    SELECT submission_id, ?, 'Chop onions.', 'SAVED', now(), now(), 'SUBMISSION', '{}'::jsonb FROM ids
+                    INSERT INTO submission (id, owner_id, method_text, planned_recipe_id, status, created_at,
+                                            status_changed_at, next_attempt_trigger)
+                    SELECT submission_id, ?, 'Chop onions.', recipe_id, 'SAVED', now(), now(), 'SUBMISSION' FROM ids
                 ), recipes AS (
                     INSERT INTO recipe (id, owner_id, source_submission_id, name, classification, prep_minutes,
                                         cook_minutes, created_at, updated_at, visibility, published_at)

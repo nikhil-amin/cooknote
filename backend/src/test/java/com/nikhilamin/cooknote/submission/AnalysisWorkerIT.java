@@ -2,14 +2,16 @@ package com.nikhilamin.cooknote.submission;
 
 import static com.nikhilamin.cooknote.submission.SubmissionTestSupport.RECIPE;
 import static com.nikhilamin.cooknote.submission.SubmissionTestSupport.get;
+import static com.nikhilamin.cooknote.submission.SubmissionTestSupport.method;
 import static com.nikhilamin.cooknote.submission.SubmissionTestSupport.newUser;
-import static com.nikhilamin.cooknote.submission.SubmissionTestSupport.originalText;
 import static com.nikhilamin.cooknote.submission.SubmissionTestSupport.ownerOf;
+import static com.nikhilamin.cooknote.submission.SubmissionTestSupport.recipeCount;
 import static com.nikhilamin.cooknote.submission.SubmissionTestSupport.status;
 import static com.nikhilamin.cooknote.submission.SubmissionTestSupport.submit;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 
 import com.nikhilamin.cooknote.MutableTestClock;
@@ -24,6 +26,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
@@ -50,8 +53,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import tools.jackson.databind.JsonNode;
 
 /**
- * Background analysis: claim, analyse, validate, complete (FR-006, FR-013, FR-018; spec US1
- * scenario 2, US2 scenarios 1–2, US4 scenario 3). The timeout is 1 s so the timeout case is fast.
+ * Background analysis: claim, analyse, validate, save (FR-006 to FR-009, FR-013, FR-018; 010
+ * research R3). The timeout is 1 s so the timeout case is fast.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Import({PostgresTestcontainer.class, MutableTestClock.class})
@@ -80,21 +83,25 @@ class AnalysisWorkerIT {
     }
 
     @Test
-    void successMakesTheDraftReadyAndRecordsTheAttempt() {
+    void successSavesAPrivateRecipeAndRecordsTheAttempt() {
         try (ApiClient client = newUser(port, "Worker")) {
-            UUID id = submit(client, RECIPE);
+            UUID id = submit(client, "Weekday curry", "2 onions\n200g paneer", RECIPE);
 
             assertThat(worker.runOnce()).isGreaterThanOrEqualTo(1);
 
             JsonNode json = get(client, id).json();
-            assertThat(json.path("status").asString()).isEqualTo("ANALYSIS_READY");
-            assertThat(json.path("draft").path("classification").asString()).isEqualTo("VEG");
-            assertThat(json.path("draft")
-                            .path("ingredients")
-                            .get(0)
-                            .path("quantity")
-                            .asString())
-                    .isEqualTo("two");
+            assertThat(json.path("status").asString()).isEqualTo("SAVED");
+            assertThat(json.path("editable").asBoolean()).isFalse();
+            assertThat(json.path("lockReason").asString()).isEqualTo("SAVED");
+            assertThat(recipeCount(jdbc, id)).isEqualTo(1);
+            Map<String, Object> recipe = jdbc.queryForMap("SELECT * FROM recipe WHERE source_submission_id = ?", id);
+            assertThat(recipe.get("id").toString())
+                    .isEqualTo(json.path("recipeId").asString())
+                    .isEqualTo(jdbc.queryForObject(
+                            "SELECT planned_recipe_id::text FROM submission WHERE id = ?", String.class, id));
+            assertThat(recipe.get("name")).isEqualTo("Weekday curry");
+            assertThat(recipe.get("visibility")).isEqualTo("PRIVATE");
+            assertThat(recipe.get("published_at")).isNull();
             List<AttemptRow> rows = attempts.findAll(id);
             assertThat(rows).hasSize(1);
             AttemptRow attempt = rows.getFirst();
@@ -106,6 +113,27 @@ class AnalysisWorkerIT {
             assertThat(attempt.failureCategory()).isNull();
             assertThat(jdbc.queryForObject("SELECT lease_expires_at FROM submission WHERE id = ?", Object.class, id))
                     .isNull();
+        }
+    }
+
+    @Test
+    void aResultThatCannotBeSavedAsARecipeFails() {
+        doReturn(new AnalyzerResult.RawOutput(
+                        "{\"name\":\"n\",\"classification\":\"VEG\",\"ingredients\":[],\"steps\":[\"s\"],"
+                                + "\"prepMinutes\":null,\"cookMinutes\":null,\"servings\":null}"))
+                .when(analyzer)
+                .analyze(any());
+        try (ApiClient client = newUser(port, "Empty")) {
+            UUID id = submit(client, RECIPE);
+
+            worker.runOnce();
+
+            assertThat(status(jdbc, id)).isEqualTo("FAILED");
+            assertThat(recipeCount(jdbc, id)).isZero();
+            AttemptRow attempt = attempts.findAll(id).getFirst();
+            assertThat(attempt.outcome()).isEqualTo(AttemptOutcome.FAILED);
+            assertThat(attempt.failureCategory()).isEqualTo(FailureCategory.RULE_VIOLATION);
+            assertThat(attempt.failureDetail()).isEqualTo("ingredients: TOO_FEW");
         }
     }
 
@@ -146,7 +174,7 @@ class AnalysisWorkerIT {
 
             claimedByA.forEach(worker::processClaimed);
             claimedByB.forEach(worker::processClaimed);
-            mine.forEach(id -> assertThat(status(jdbc, id)).isEqualTo("ANALYSIS_READY"));
+            mine.forEach(id -> assertThat(status(jdbc, id)).isEqualTo("SAVED"));
         }
     }
 
@@ -159,7 +187,15 @@ class AnalysisWorkerIT {
                     .findFirst()
                     .orElseThrow();
             Claimed stale = new Claimed(
-                    id, current.ownerId(), current.originalText(), current.attemptNo() + 7, current.trigger(), null);
+                    id,
+                    current.ownerId(),
+                    current.title(),
+                    current.ingredients(),
+                    current.method(),
+                    current.plannedRecipeId(),
+                    current.attemptNo() + 7,
+                    current.trigger(),
+                    null);
 
             worker.processClaimed(stale);
 
@@ -168,7 +204,7 @@ class AnalysisWorkerIT {
             assertThat(output.getAll()).contains("event=STALE_RESULT_DISCARDED submissionId=" + id);
 
             worker.processClaimed(current);
-            assertThat(status(jdbc, id)).isEqualTo("ANALYSIS_READY");
+            assertThat(status(jdbc, id)).isEqualTo("SAVED");
         }
     }
 
@@ -195,7 +231,7 @@ class AnalysisWorkerIT {
             worker.runOnce();
 
             assertThat(status(jdbc, id)).isEqualTo("FAILED");
-            assertThat(originalText(jdbc, id)).isEqualTo(text);
+            assertThat(method(jdbc, id)).isEqualTo(text);
             assertThat(jdbc.queryForObject(
                             "SELECT last_failure_category FROM submission WHERE id = ?", String.class, id))
                     .isEqualTo(category.name());

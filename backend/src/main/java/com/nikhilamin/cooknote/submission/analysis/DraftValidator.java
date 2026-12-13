@@ -32,7 +32,7 @@ public final class DraftValidator {
             .build();
 
     private static final Set<String> MEMBERS =
-            Set.of("name", "classification", "ingredients", "steps", "prepMinutes", "cookMinutes", "servings", "notes");
+            Set.of("name", "classification", "ingredients", "steps", "prepMinutes", "cookMinutes", "servings");
     private static final Set<String> INGREDIENT_MEMBERS = Set.of("name", "quantity", "unit");
 
     private DraftValidator() {}
@@ -67,8 +67,8 @@ public final class DraftValidator {
             return new Result.Invalid(FailureCategory.SCHEMA_VIOLATION, detail(schemaProblems));
         }
 
-        List<FieldError> ruleProblems = RecipeContentRules.validate(
-                draft.toRecipeContent(), draft.notes(), RecipeContentRules.Mode.ANALYZER_OUTPUT);
+        List<FieldError> ruleProblems =
+                RecipeContentRules.validate(draft.toRecipeContent(), RecipeContentRules.Mode.ANALYZER_OUTPUT);
         if (!ruleProblems.isEmpty()) {
             return new Result.Invalid(
                     FailureCategory.RULE_VIOLATION,
@@ -79,16 +79,7 @@ public final class DraftValidator {
         return new Result.Valid(draft);
     }
 
-    /** Reads a draft stored by {@link #toJson}; it was validated before it was stored. */
-    public static Draft fromStoredJson(String json) {
-        Result result = validate(json);
-        if (result instanceof Result.Valid(Draft draft)) {
-            return draft;
-        }
-        throw new IllegalStateException("Stored draft is not valid: " + ((Result.Invalid) result).category());
-    }
-
-    /** Canonical JSON for {@code submission.draft}, members in schema order. */
+    /** A draft in the analyzer output schema, members in schema order. */
     public static String toJson(Draft draft) {
         ObjectNode root = JSON.createObjectNode();
         root.put("name", draft.name());
@@ -105,8 +96,6 @@ public final class DraftValidator {
         root.put("prepMinutes", draft.prepMinutes());
         root.put("cookMinutes", draft.cookMinutes());
         root.put("servings", draft.servings());
-        ArrayNode notes = root.putArray("notes");
-        draft.notes().forEach(notes::add);
         return JSON.writeValueAsString(root);
     }
 
@@ -139,12 +128,11 @@ public final class DraftValidator {
         Integer prepMinutes = nullableInteger(root, "prepMinutes", problems);
         Integer cookMinutes = nullableInteger(root, "cookMinutes", problems);
         String servings = nullableString(root, "servings", "servings", problems);
-        List<String> notes = stringArray(root, "notes", problems);
 
         if (!problems.isEmpty()) {
             return null;
         }
-        return new Draft(name, classification, ingredients, steps, prepMinutes, cookMinutes, servings, notes);
+        return new Draft(name, classification, ingredients, steps, prepMinutes, cookMinutes, servings);
     }
 
     private static void checkMembers(JsonNode node, Set<String> expected, String prefix, List<String> problems) {

@@ -1,4 +1,4 @@
-import { Route, Routes } from 'react-router';
+import { Navigate, Route, Routes, useParams } from 'react-router';
 import { RequireAnonymous } from './auth/RequireAnonymous';
 import { RequireAuth } from './auth/RequireAuth';
 import { OpenLayout } from './components/OpenLayout';
@@ -23,9 +23,13 @@ import { RecipePage } from './features/recipes/RecipePage';
 import { SavedPage } from './features/saved/SavedPage';
 import { StatusPage } from './features/status/StatusPage';
 import { AddRecipePage } from './features/submissions/AddRecipePage';
-import { ReviewPage } from './features/submissions/ReviewPage';
-import { SubmissionPage } from './features/submissions/SubmissionPage';
-import { SubmissionsPage } from './features/submissions/SubmissionsPage';
+import { InReviewPage } from './features/submissions/InReviewPage';
+
+/** An address from before feature 010: the entry is now on its In review page. */
+function ToInReview() {
+  const { id = '' } = useParams();
+  return <Navigate to={`/in-review/${encodeURIComponent(id)}`} replace />;
+}
 
 /** Routes from contracts/ui-screens.md. */
 export function App() {
@@ -44,9 +48,10 @@ export function App() {
         <Route path="/profile" element={<PersonalProfilePage />} />
         <Route path="/recipes/new" element={<AddRecipePage />} />
         <Route path="/recipes/:id/edit" element={<EditRecipePage />} />
-        <Route path="/submissions" element={<SubmissionsPage />} />
-        <Route path="/submissions/:id" element={<SubmissionPage />} />
-        <Route path="/submissions/:id/review" element={<ReviewPage />} />
+        <Route path="/in-review/:id" element={<InReviewPage />} />
+        <Route path="/submissions" element={<Navigate to="/" replace />} />
+        <Route path="/submissions/:id" element={<ToInReview />} />
+        <Route path="/submissions/:id/review" element={<ToInReview />} />
         <Route path="/account" element={<AccountSettingsPage />} />
         <Route path="/account/password" element={<ChangePasswordPage />} />
         <Route path="/account/delete" element={<DeleteAccountPage />} />

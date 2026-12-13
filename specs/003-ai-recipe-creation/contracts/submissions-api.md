@@ -1,5 +1,8 @@
 # Contract: Submissions API
 
+> **Superseded in part by feature 010** — see the
+> [010 contract](../../010-guided-recipe-creation/contracts/submissions-api.md). Submissions take a title, ingredients and method, can be edited and deleted while unfinished, and are saved as a private recipe automatically; the save endpoint and the draft are gone.
+
 All paths are under `/api/v1`. Common rules from
 [002 accounts-api contract](../../002-accounts-auth/contracts/accounts-api.md#common-rules)
 apply unchanged: session cookie, `X-XSRF-TOKEN` on every `POST`, 401 `NOT_AUTHENTICATED`, 403

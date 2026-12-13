@@ -41,19 +41,19 @@ class FlywayMigrationIT {
     }
 
     @Test
-    void schemaIsAtVersion11() {
+    void schemaIsAtVersion12() {
         assertThat(flyway.info().current()).isNotNull();
-        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("11");
+        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("12");
     }
 
     @Test
-    void historyHasElevenSuccessfulMigrations() {
+    void historyHasTwelveSuccessfulMigrations() {
         Integer total = jdbcTemplate.queryForObject("SELECT count(*) FROM flyway_schema_history", Integer.class);
         Integer successful =
                 jdbcTemplate.queryForObject("SELECT count(*) FROM flyway_schema_history WHERE success", Integer.class);
 
-        assertThat(total).isEqualTo(11);
-        assertThat(successful).isEqualTo(11);
+        assertThat(total).isEqualTo(12);
+        assertThat(successful).isEqualTo(12);
     }
 
     @Test
@@ -76,6 +76,7 @@ class FlywayMigrationIT {
                         "spring_session",
                         "spring_session_attributes",
                         "submission",
+                        "submission_photo",
                         "user_account");
     }
 
@@ -175,6 +176,92 @@ class FlywayMigrationIT {
                     .containsEntry("published_at", null);
         } finally {
             jdbcTemplate.execute("DROP DATABASE before_v7 WITH (FORCE)");
+        }
+    }
+
+    /** 010 research R10: drafts waiting for review become private recipes. A database of its own. */
+    @Test
+    void version12SavesWaitingDraftsAsPrivateRecipes() {
+        String current = jdbcTemplate.queryForObject("SELECT current_database()", String.class);
+        jdbcTemplate.execute("CREATE DATABASE before_v12");
+        try {
+            String url = connection.getJdbcUrl().replace("/" + current, "/before_v12");
+            var dataSource = new DriverManagerDataSource(url, connection.getUsername(), connection.getPassword());
+            Flyway.configure().dataSource(dataSource).target("11").load().migrate();
+            var old = new JdbcTemplate(dataSource);
+            old.update(INSERT_ACCOUNT, "Waiting_Cook", "USER");
+            String ready = """
+                    {"name": " Dal ", "classification": "VEG",
+                     "ingredients": [{"name": "toor dal", "quantity": "1", "unit": " cup "},
+                                     {"name": "salt", "quantity": null, "unit": ""}],
+                     "steps": ["Wash.", "Boil."], "prepMinutes": null, "cookMinutes": 20,
+                     "servings": "  ", "notes": []}
+                    """;
+            String empty = """
+                    {"name": "Nothing", "classification": "VEG", "ingredients": [], "steps": ["Stir."],
+                     "prepMinutes": null, "cookMinutes": null, "servings": null, "notes": []}
+                    """;
+            for (String[] row : new String[][] {{"ready", ready}, {"empty", empty}, {"saved", ready}}) {
+                old.update("""
+                        INSERT INTO submission (id, owner_id, original_text, status, created_at,
+                                                status_changed_at, next_attempt_trigger, draft)
+                        SELECT gen_random_uuid(), id, ?, ?, now(), now(), 'SUBMISSION', CAST(? AS jsonb)
+                          FROM user_account
+                        """, row[0], row[0].equals("saved") ? "SAVED" : "ANALYSIS_READY", row[1]);
+            }
+            old.update("""
+                    INSERT INTO recipe (id, owner_id, source_submission_id, name, classification, created_at,
+                                        updated_at)
+                    SELECT gen_random_uuid(), owner_id, id, 'Saved', 'VEG', now(), now()
+                      FROM submission WHERE original_text = 'saved'
+                    """);
+
+            Flyway.configure().dataSource(dataSource).load().migrate();
+
+            var converted = old.queryForMap("""
+                    SELECT s.status, s.title, s.ingredients_text, s.planned_recipe_id = r.id AS reserved,
+                           r.id, r.name, r.cook_minutes, r.servings, r.visibility, r.published_at
+                      FROM submission s JOIN recipe r ON r.source_submission_id = s.id
+                     WHERE s.method_text = 'ready'
+                    """);
+            assertThat(converted)
+                    .containsEntry("status", "SAVED")
+                    .containsEntry("title", null)
+                    .containsEntry("ingredients_text", null)
+                    .containsEntry("reserved", true)
+                    .containsEntry("name", "Dal")
+                    .containsEntry("cook_minutes", 20)
+                    .containsEntry("servings", null)
+                    .containsEntry("visibility", "PRIVATE")
+                    .containsEntry("published_at", null);
+            assertThat(old.queryForList(
+                            "SELECT position || '|' || name || '|' || coalesce(quantity, '-') || '|'"
+                                    + " || coalesce(unit, '-') FROM recipe_ingredient WHERE recipe_id = ?"
+                                    + " ORDER BY position",
+                            String.class,
+                            converted.get("id")))
+                    .containsExactly("0|toor dal|1|cup", "1|salt|-|-");
+            assertThat(old.queryForList(
+                            "SELECT position || '|' || text FROM recipe_step WHERE recipe_id = ? ORDER BY position",
+                            String.class,
+                            converted.get("id")))
+                    .containsExactly("0|Wash.", "1|Boil.");
+            assertThat(old.queryForMap(
+                            "SELECT status, last_failure_category FROM submission WHERE method_text = 'empty'"))
+                    .containsEntry("status", "FAILED")
+                    .containsEntry("last_failure_category", "RULE_VIOLATION");
+            assertThat(old.queryForObject(
+                            "SELECT s.planned_recipe_id = r.id FROM submission s"
+                                    + " JOIN recipe r ON r.source_submission_id = s.id WHERE s.method_text = 'saved'",
+                            Boolean.class))
+                    .isTrue();
+            assertThat(old.queryForObject(
+                            "SELECT count(*) FROM information_schema.columns"
+                                    + " WHERE table_name = 'submission' AND column_name = 'draft'",
+                            Integer.class))
+                    .isZero();
+        } finally {
+            jdbcTemplate.execute("DROP DATABASE before_v12 WITH (FORCE)");
         }
     }
 
@@ -447,9 +534,9 @@ class FlywayMigrationIT {
     private java.util.UUID insertSubmission(java.util.UUID owner, String text) {
         java.util.UUID id = java.util.UUID.randomUUID();
         jdbcTemplate.update("""
-                INSERT INTO submission (id, owner_id, original_text, status, created_at, status_changed_at,
-                                        next_attempt_trigger)
-                VALUES (?, ?, ?, 'PENDING_ANALYSIS', now(), now(), 'SUBMISSION')
+                INSERT INTO submission (id, owner_id, method_text, planned_recipe_id, status, created_at,
+                                        status_changed_at, next_attempt_trigger)
+                VALUES (?, ?, ?, gen_random_uuid(), 'PENDING_ANALYSIS', now(), now(), 'SUBMISSION')
                 """, id, owner, text);
         return id;
     }
@@ -464,10 +551,10 @@ class FlywayMigrationIT {
                 .hasMessageContaining("submission_status_ck");
         assertThatThrownBy(() -> insertSubmission(owner, ""))
                 .isInstanceOf(DataIntegrityViolationException.class)
-                .hasMessageContaining("submission_text_length_ck");
+                .hasMessageContaining("submission_method_length_ck");
         assertThatThrownBy(() -> insertSubmission(owner, "x".repeat(10_001)))
                 .isInstanceOf(DataIntegrityViolationException.class)
-                .hasMessageContaining("submission_text_length_ck");
+                .hasMessageContaining("submission_method_length_ck");
         assertThat(insertSubmission(owner, "x".repeat(10_000))).isNotNull();
         assertThatThrownBy(() -> jdbcTemplate.update("UPDATE submission SET status = 'PROCESSING' WHERE id = ?", id))
                 .isInstanceOf(DataIntegrityViolationException.class)
@@ -475,25 +562,13 @@ class FlywayMigrationIT {
         assertThatThrownBy(
                         () -> jdbcTemplate.update("UPDATE submission SET status = 'ANALYSIS_READY' WHERE id = ?", id))
                 .isInstanceOf(DataIntegrityViolationException.class)
-                .hasMessageContaining("submission_draft_ck");
+                .hasMessageContaining("submission_status_ck");
+        assertThatThrownBy(() -> jdbcTemplate.update("UPDATE submission SET title = 'Dal' WHERE id = ?", id))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("submission_title_ingredients_ck");
         assertThatThrownBy(() -> jdbcTemplate.update("UPDATE submission SET status = 'FAILED' WHERE id = ?", id))
                 .isInstanceOf(DataIntegrityViolationException.class)
                 .hasMessageContaining("submission_failure_ck");
-    }
-
-    @Test
-    void originalTextAndOwnerCannotBeUpdated() {
-        java.util.UUID owner = schemaUser();
-        java.util.UUID id = insertSubmission(owner, "Chop onions.");
-
-        assertThatThrownBy(
-                        () -> jdbcTemplate.update("UPDATE submission SET original_text = 'changed' WHERE id = ?", id))
-                .hasMessageContaining("submission.original_text is immutable");
-        assertThatThrownBy(() ->
-                        jdbcTemplate.update("UPDATE submission SET owner_id = gen_random_uuid() WHERE id = ?", id))
-                .hasMessageContaining("submission.owner_id is immutable");
-        assertThat(jdbcTemplate.queryForObject("SELECT original_text FROM submission WHERE id = ?", String.class, id))
-                .isEqualTo("Chop onions.");
     }
 
     @Test

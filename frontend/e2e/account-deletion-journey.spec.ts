@@ -2,9 +2,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
 import {
-  addRecipeViaUi,
   bookmarkRecipeViaUi,
-  FR_AI_01_EXAMPLE,
   loginAsAdmin,
   loginViaUi,
   navLink,
@@ -14,7 +12,10 @@ import {
   PASSWORD,
   publishRecipeViaUi,
   registerViaUi,
+  openEntryViaUi,
+  recipeText,
   saveRecipeViaUi,
+  submitRecipeViaUi,
   uniqueUsername,
   waitForStatusText,
 } from './helpers';
@@ -46,8 +47,10 @@ test('delete an account and confirm all associated data is removed', async ({ pa
   await expect(photo).toBeVisible();
   const photoUrl = new URL((await photo.getAttribute('src')) ?? '', page.url()).toString();
   await publishRecipeViaUi(page);
-  await addRecipeViaUi(page, `${marker} ${FR_AI_01_EXAMPLE}\n#fake:provider-error`);
-  await waitForStatusText(page, 'We couldn’t analyse this recipe.');
+  const stuck = recipeText(`${marker} paneer`);
+  await submitRecipeViaUi(page, { ...stuck, method: `${stuck.method}\n#fake:provider-error` });
+  await openEntryViaUi(page, stuck.title);
+  await waitForStatusText(page, 'The AI review failed.');
 
   // Another user saves the public recipe.
   const fan = await openAnonymousPage(browser);

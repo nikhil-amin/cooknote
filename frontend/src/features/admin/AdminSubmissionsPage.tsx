@@ -5,13 +5,12 @@ import { type AdminStatus, type AdminSummary, listSubmissions } from './adminApi
 import { formatDateTime, STATUS_LABELS } from './adminMessages';
 import './admin.css';
 
-const STATUSES: AdminStatus[] = ['PENDING_ANALYSIS', 'PROCESSING', 'FAILED', 'ANALYSIS_READY'];
+const STATUSES: AdminStatus[] = ['PENDING_ANALYSIS', 'PROCESSING', 'FAILED'];
 
 const EMPTY: Record<AdminStatus, string> = {
   PENDING_ANALYSIS: 'No submissions are waiting right now.',
   PROCESSING: 'No submissions are being analysed right now.',
   FAILED: 'No failed submissions right now.',
-  ANALYSIS_READY: 'No submissions are ready for review right now.',
 };
 
 /** Failed is what an administrator comes for, so it is the default and the fallback. */
@@ -135,7 +134,7 @@ function StatusList({ status }: { status: AdminStatus }) {
           <caption>{STATUS_LABELS[status]} submissions</caption>
           <thead>
             <tr>
-              <th scope="col">Submitted text</th>
+              <th scope="col">Title</th>
               <th scope="col">Owner</th>
               <th scope="col">Submitted</th>
               <th scope="col">Last change</th>
@@ -152,7 +151,7 @@ function StatusList({ status }: { status: AdminStatus }) {
                     to={`/admin/submissions/${item.id}`}
                     state={{ from: status }}
                   >
-                    {item.textPreview}
+                    {item.title}
                   </Link>
                 </td>
                 <td>{item.ownerUsername}</td>

@@ -25,8 +25,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Recipe use cases. A recipe is created only by the owner's save of a reviewed draft (003 FR-023);
- * its owner can then find, view, edit, publish and delete it. Every lookup includes the owner (004
+ * Recipe use cases. A recipe is created only from a validated analysis of its owner's texts, and
+ * starts private (010 FR-007, FR-008); its owner can then find, view, edit, publish and delete it. Every lookup includes the owner (004
  * research R7).
  */
 @Service
@@ -55,18 +55,18 @@ public class RecipeService {
     }
 
     /**
-     * Validates the reviewed values (FR-022), normalises them (trimmed, empty optional values as
-     * null) and stores the recipe. Joins the caller's transaction; a validation failure rolls it
-     * back, so nothing is saved.
+     * Stores the private recipe of a successful analysis under the ID reserved for it (010 research
+     * R3). Joins the caller's transaction; content that breaks a rule rolls it back.
      */
     @Transactional(propagation = Propagation.MANDATORY)
-    public Recipe createFromReview(UUID ownerId, UUID submissionId, RecipeContent reviewed, Instant now) {
-        RecipeContent content = RecipeContentRules.normalise(reviewed);
-        List<FieldError> errors = RecipeContentRules.validate(content, null, RecipeContentRules.Mode.SAVE);
+    public void createFromAnalysis(
+            UUID ownerId, UUID submissionId, UUID recipeId, RecipeContent analysed, Instant now) {
+        RecipeContent content = RecipeContentRules.normalise(analysed);
+        List<FieldError> errors = RecipeContentRules.validate(content, RecipeContentRules.Mode.SAVE);
         if (!errors.isEmpty()) {
             throw new ValidationFailedException(errors);
         }
-        return recipes.saveAndFlush(Recipe.create(ownerId, submissionId, content, now));
+        recipes.saveAndFlush(Recipe.create(recipeId, ownerId, submissionId, content, now));
     }
 
     /** One page of the owner's recipes (004 FR-001–FR-005). */
@@ -140,7 +140,7 @@ public class RecipeService {
         }
         List<FieldError> errors = new ArrayList<>();
         RecipeContent content = RecipeContentRules.normalise(request.toContent(errors));
-        errors.addAll(RecipeContentRules.validate(content, null, RecipeContentRules.Mode.SAVE));
+        errors.addAll(RecipeContentRules.validate(content, RecipeContentRules.Mode.SAVE));
         if (request.version() == null) {
             errors.add(FieldError.required("version"));
         }

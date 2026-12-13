@@ -19,8 +19,8 @@ frontend polls the submission's status.
 ### State model
 
 ```text
-            submit                claim               valid output
-  (new) ──────────► PENDING_ANALYSIS ──────► PROCESSING ──────────► ANALYSIS_READY ──save──► SAVED
+            submit                claim          valid output (recipe saved, private)
+  (new) ──────────► PENDING_ANALYSIS ──────► PROCESSING ────────────────────────────────► SAVED
                         ▲    ▲                  │   │
                         │    └── lease expired ─┘   │ failure (any category)
                         │       (auto-recovery,     ▼
@@ -31,16 +31,26 @@ frontend polls the submission's status.
 No other transitions are permitted. `SAVED` is terminal. Lease expiry beyond the recovery
 limit moves the submission to `FAILED`.
 
+*Amended 2026-12-13 (feature 010, approved by the project owner):* `ANALYSIS_READY` and the
+owner's save step are removed. A valid result moves `PROCESSING → SAVED` and creates the private
+recipe in the same transaction. The owner may edit the text (and photo) of a `PENDING_ANALYSIS`
+or `FAILED` submission, and delete one in either status; neither is allowed while `PROCESSING`
+or once `SAVED`. Saving an edit to a `FAILED` submission returns it to `PENDING_ANALYSIS` as an
+owner retry without the cooldown (it counts toward the owner retry limit). See
+`specs/010-guided-recipe-creation/spec.md`.
+
 ### Transaction boundaries
 
 | Step | Transaction | Notes |
 |---|---|---|
-| Submit | Insert submission (original text, `PENDING_ANALYSIS`) | Committed before the API responds. Text is never updated afterwards. |
+| Submit | Insert submission (original text, `PENDING_ANALYSIS`) | Committed before the API responds. Text is never updated by analysis; since feature 010 only the owner's Edit changes it. |
 | Claim | Short transaction: select pending rows `FOR UPDATE SKIP LOCKED`, set `PROCESSING`, set lease expiry, increment attempt number, insert attempt row | Concurrent pollers never claim the same row. |
 | Analyze | **No transaction held** | The analyzer call and validation run outside any database transaction. |
-| Complete | Short transaction: conditional update `WHERE id = ? AND status = 'PROCESSING' AND attempt_no = ?` storing the validated draft (`ANALYSIS_READY`) or failure details (`FAILED`); finalize attempt row | The attempt number fences out stale workers: if zero rows update, the result is discarded. |
+| Complete | Short transaction: conditional update `WHERE id = ? AND status = 'PROCESSING' AND attempt_no = ?` storing failure details (`FAILED`), or, since feature 010, setting `SAVED` and inserting the private recipe; finalize attempt row | The attempt number fences out stale workers: if zero rows update, the result is discarded. |
 | Retry | Conditional update `WHERE id = ? AND status = 'FAILED'` (plus cooldown check for owners) setting `PENDING_ANALYSIS` and recording who triggered it | A second simultaneous retry updates zero rows and returns the current state; idempotent. Admin retries are audit-logged. |
-| Save | One transaction: conditional update `ANALYSIS_READY → SAVED` and insert the recipe | Prevents double saves. |
+| Save | *Removed by feature 010:* saving is part of Complete. | The attempt-number fence prevents double saves. |
+| Edit (feature 010) | Conditional update `WHERE id = ? AND status IN ('PENDING_ANALYSIS','FAILED') AND version = ?` replacing the text; from `FAILED` it also sets `PENDING_ANALYSIS` like a retry | Zero rows means analysis started, the entry was saved, or the form was stale; the edit is refused. |
+| Delete (feature 010) | Conditional delete `WHERE id = ? AND status IN ('PENDING_ANALYSIS','FAILED')` with its attempts; photo files removed after commit | Cannot race a running analysis. |
 
 ### Retry behaviour
 

@@ -5,7 +5,6 @@ export const STATUS_LABELS: Record<AdminStatus, string> = {
   PENDING_ANALYSIS: 'Waiting',
   PROCESSING: 'In progress',
   FAILED: 'Failed',
-  ANALYSIS_READY: 'Ready for review',
 };
 
 export const OUTCOME_LABELS: Record<AttemptOutcome, string> = {

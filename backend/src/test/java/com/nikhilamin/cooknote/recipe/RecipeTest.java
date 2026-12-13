@@ -42,7 +42,8 @@ class RecipeTest {
                 "null, null, null"
             })
     void totalTimeNeedsBothValues(Integer prep, Integer cook, Integer total) {
-        Recipe recipe = Recipe.create(UUID.randomUUID(), UUID.randomUUID(), content(prep, cook), CREATED);
+        Recipe recipe =
+                Recipe.create(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), content(prep, cook), CREATED);
 
         assertThat(recipe.totalMinutes()).isEqualTo(total);
     }
@@ -51,7 +52,7 @@ class RecipeTest {
     void updateReplacesEveryEditableValueAndKeepsIdentity() {
         UUID owner = UUID.randomUUID();
         UUID submission = UUID.randomUUID();
-        Recipe recipe = Recipe.create(owner, submission, content(10, 20), CREATED);
+        Recipe recipe = Recipe.create(UUID.randomUUID(), owner, submission, content(10, 20), CREATED);
         UUID id = recipe.getId();
         Instant later = CREATED.plusSeconds(3600);
 

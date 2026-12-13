@@ -17,6 +17,10 @@ const ALLOWED = new Set([
 const SUBMISSION_ROUTE =
   /^\/submissions\/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}(\/review)?$/;
 
+/** An unfinished recipe, matched the same way. */
+const IN_REVIEW_ROUTE =
+  /^\/in-review\/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
+
 /** Routes with a recipe ID, matched the same way. */
 const RECIPE_ROUTE =
   /^\/recipes\/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}(\/edit)?$/;
@@ -43,6 +47,7 @@ export function safeReturnTo(value: string | null | undefined): string {
     ALLOWED.has(value) ||
     ADMIN_ROUTE.test(value) ||
     SUBMISSION_ROUTE.test(value) ||
+    IN_REVIEW_ROUTE.test(value) ||
     RECIPE_ROUTE.test(value) ||
     EXPLORE_ROUTE.test(value) ||
     PROFILE_ROUTE.test(value);

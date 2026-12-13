@@ -3,15 +3,16 @@ import { fileURLToPath } from 'node:url';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 import {
-  addRecipeViaUi,
   bookmarkRecipeViaUi,
-  FR_AI_01_EXAMPLE,
   loginAsAdmin,
   openAnonymousPage,
   openMyRecipeViaUi,
+  openEntryViaUi,
   publishRecipeViaUi,
+  recipeText,
   registerViaUi,
   saveRecipeViaUi,
+  submitRecipeViaUi,
   uniqueUsername,
   waitForStatusText,
 } from './helpers';
@@ -45,10 +46,9 @@ const SIGNED_IN: Screen[] = [
   { path: '/account/delete', primary: 'Delete my account', errorState: true },
 ];
 
-// Feature 003 screens that need no data (SC-011).
+// The recipe screen that needs no data (SC-011).
 const RECIPE_SCREENS: Screen[] = [
-  { path: '/recipes/new', primary: 'Analyse Recipe', errorState: true },
-  { path: '/submissions', primary: 'Add Recipe', primaryRole: 'link' },
+  { path: '/recipes/new', primary: 'Add recipe', errorState: true },
 ];
 
 async function checkScreen(page: Page, screen: Screen, label: string) {
@@ -105,14 +105,14 @@ for (const viewport of VIEWPORTS) {
   });
 }
 
-// SC-011: every 003 screen and submission state. The failed state needs the backend to run with
+// SC-011: Add Recipe and every state of a recipe in review. Needs the backend to run with
 // COOKNOTE_FAKE_ANALYZER_FAILURE_SIMULATION=true.
 for (const viewport of VIEWPORTS) {
   test.describe(`AI recipe screens, ${viewport.name}`, () => {
     test.use({ viewport: { width: viewport.width, height: viewport.height } });
 
-    test('add recipe, submission states, review and pending list', async ({ page }) => {
-      test.setTimeout(60_000);
+    test('add recipe, the In review group and recipe in review', async ({ page }) => {
+      test.setTimeout(90_000);
       await registerViaUi(page, uniqueUsername('AxeCook'));
       const label = (name: string) => `${name} (${viewport.name})`;
 
@@ -121,49 +121,44 @@ for (const viewport of VIEWPORTS) {
         await checkScreen(page, screen, label(`${screen.path} empty`));
       }
 
-      await addRecipeViaUi(page, `${FR_AI_01_EXAMPLE}\n#fake:rule-violation`);
-      await waitForStatusText(page, 'We couldn’t analyse this recipe.');
-      await checkScreen(page, { path: '', primary: 'Copy text' }, label('failed submission'));
+      const failing = recipeText('Failing paneer');
+      await submitRecipeViaUi(page, {
+        ...failing,
+        method: `${failing.method}\n#fake:rule-violation`,
+      });
+      await openEntryViaUi(page, failing.title);
+      await waitForStatusText(page, 'The AI review failed.');
+      await checkScreen(page, { path: '', primary: 'Save changes' }, label('failed entry'));
+      await page.getByRole('button', { name: 'Delete', exact: true }).click();
+      await expect(page.getByRole('dialog', { name: 'Delete this recipe?' })).toBeVisible();
+      await expectAccessible(page, label('delete entry dialog'));
+      await page.keyboard.press('Escape');
 
-      await addRecipeViaUi(page, FR_AI_01_EXAMPLE);
-      await waitForStatusText(page, 'Your recipe draft is ready.');
-      await checkScreen(
-        page,
-        { path: '', primary: 'Review draft', primaryRole: 'link' },
-        label('ready submission'),
+      await saveRecipeViaUi(page, 'Paneer curry', 'Veg');
+      await expectAccessible(page, label('My Recipes with an entry and a recipe'));
+
+      // The read-only screen, answered by the test: a real analysis is over too quickly to scan.
+      await page.route(
+        (url) => /^\/api\/v1\/submissions\/[0-9a-f-]{36}$/.test(url.pathname),
+        async (route) => {
+          const response = await route.fetch();
+          const body = (await response.json()) as Record<string, unknown>;
+          await route.fulfill({
+            response,
+            json: {
+              ...body,
+              status: 'PROCESSING',
+              editable: false,
+              lockReason: 'ANALYSING',
+              failure: null,
+              retry: null,
+            },
+          });
+        },
       );
-
-      await page.goto('/submissions');
-      await expect(page.getByRole('link', { name: 'Review draft' })).toBeVisible();
-      await checkScreen(
-        page,
-        { path: '', primary: 'Review draft', primaryRole: 'link' },
-        label('pending list filled'),
-      );
-
-      // The card opens the submission screen; Review draft there opens the review.
-      await page.getByRole('link', { name: 'Review draft' }).click();
-      await expect(
-        page.getByRole('heading', { level: 1, name: 'Recipe submission' }),
-      ).toBeVisible();
-      await page.getByRole('link', { name: 'Review draft' }).click();
-      await expect(
-        page.getByRole('heading', { level: 1, name: 'Review your recipe' }),
-      ).toBeVisible();
-      await checkScreen(page, { path: '', primary: 'Save Recipe' }, label('review'));
-      await page.getByLabel('Recipe name').fill('');
-      await page.getByRole('button', { name: 'Save Recipe' }).click();
-      await expect(page.locator('.form-summary')).toBeVisible();
-      await expectAccessible(page, label('review with errors'));
-
-      await page.getByLabel('Recipe name').fill('Paneer curry');
-      await page.getByRole('button', { name: 'Save Recipe' }).click();
-      await waitForStatusText(page, 'Recipe saved. Only you can see it.');
-      await checkScreen(
-        page,
-        { path: '', primary: 'Add another recipe', primaryRole: 'link' },
-        label('saved submission'),
-      );
+      await openEntryViaUi(page, failing.title);
+      await waitForStatusText(page, 'The AI is reviewing your recipe.');
+      await expectAccessible(page, label('entry being reviewed'));
     });
   });
 }
@@ -398,10 +393,13 @@ for (const viewport of VIEWPORTS) {
       const dish = path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtures', 'dish.jpg');
       await registerViaUi(page, uniqueUsername('AxePhoto'));
 
-      await addRecipeViaUi(page, FR_AI_01_EXAMPLE);
-      await page.getByRole('link', { name: 'Review draft' }).click({ timeout: 10_000 });
+      await page.goto('/recipes/new');
+      const pictured = recipeText('Pictured paneer');
+      await page.getByLabel('Title').fill(pictured.title);
+      await page.getByLabel('Ingredients').fill(pictured.ingredients);
+      await page.getByLabel('Method').fill(pictured.method);
       await expect(page.getByRole('button', { name: 'Choose photo' })).toBeVisible();
-      await expectAccessible(page, label('review with the photo picker'));
+      await expectAccessible(page, label('add recipe with the photo picker'));
       const input = page.locator('input[type="file"]');
       await input.setInputFiles({
         name: 'notes.pdf',
@@ -411,13 +409,14 @@ for (const viewport of VIEWPORTS) {
       await expect(
         page.getByText('This file is not a supported photo.', { exact: false }),
       ).toBeVisible();
-      await expectAccessible(page, label('review with a refused photo'));
+      await expectAccessible(page, label('add recipe with a refused photo'));
       await input.setInputFiles(dish);
       await expect(page.getByRole('img', { name: 'Preview of your photo' })).toBeVisible();
-      await expectAccessible(page, label('review with a photo attached'));
-      await page.getByLabel('Recipe name').fill('Pictured paneer');
-      await page.getByRole('button', { name: 'Save Recipe' }).click();
-      await waitForStatusText(page, 'Recipe saved. Only you can see it.');
+      await expectAccessible(page, label('add recipe with a photo attached'));
+      await page.getByRole('button', { name: 'Add recipe' }).click();
+      await expect(page.getByRole('link', { name: pictured.title, exact: true })).toBeVisible({
+        timeout: 10_000,
+      });
 
       await saveRecipeViaUi(page, 'Plain dal', 'Veg');
       await openMyRecipeViaUi(page, 'Plain dal');
@@ -455,8 +454,13 @@ for (const viewport of VIEWPORTS) {
         viewport: { width: viewport.width, height: viewport.height },
       });
       await registerViaUi(owner, uniqueUsername('AxeOwner'));
-      await addRecipeViaUi(owner, `${marker} ${FR_AI_01_EXAMPLE}\n#fake:provider-error-once`);
-      await waitForStatusText(owner, 'We couldn’t analyse this recipe.');
+      const stuck = recipeText(`${marker} paneer`);
+      await submitRecipeViaUi(owner, {
+        ...stuck,
+        method: `${stuck.method}\n#fake:provider-error-once`,
+      });
+      await openEntryViaUi(owner, stuck.title);
+      await waitForStatusText(owner, 'The AI review failed.');
       await owner.goto('/admin');
       await expect(owner.getByText('This part of CookNote is for administrators.')).toBeVisible();
       await expectAccessible(owner, label('no access'));
@@ -466,7 +470,7 @@ for (const viewport of VIEWPORTS) {
       await expect(page.getByRole('link', { name: 'View failed submissions' })).toBeVisible();
       await expectAccessible(page, label('dashboard'));
 
-      for (const status of ['PENDING_ANALYSIS', 'PROCESSING', 'FAILED', 'ANALYSIS_READY']) {
+      for (const status of ['PENDING_ANALYSIS', 'PROCESSING', 'FAILED']) {
         await page.goto(`/admin/submissions?status=${status}`);
         await expect(page.getByRole('navigation', { name: 'Submission status' })).toBeVisible();
         await expect(page.getByText('Loading submissions…')).toHaveCount(0);
@@ -478,9 +482,9 @@ for (const viewport of VIEWPORTS) {
       await expect(page.getByRole('button', { name: 'Retry analysis' })).toBeVisible();
       await expectAccessible(page, label('failed details'));
       await page.getByRole('button', { name: 'Retry analysis' }).click();
-      await expect(page.getByText('The owner can now review the draft.')).toBeVisible({
-        timeout: 20_000,
-      });
+      await expect(
+        page.getByRole('heading', { level: 1, name: 'This submission no longer exists' }),
+      ).toBeVisible({ timeout: 20_000 });
       await expectAccessible(page, label('details after retry'));
 
       await page.goto('/admin/password');

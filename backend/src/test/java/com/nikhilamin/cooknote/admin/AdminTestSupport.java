@@ -97,8 +97,6 @@ public final class AdminTestSupport {
 
     /** Runs the worker until this submission is no longer waiting; other tests may have queued some. */
     public static void analyse(JdbcTemplate jdbc, AnalysisWorker worker, UUID submission) {
-        for (int i = 0; i < 50 && "PENDING_ANALYSIS".equals(SubmissionTestSupport.status(jdbc, submission)); i++) {
-            worker.runOnce();
-        }
+        SubmissionTestSupport.runAnalysis(jdbc, worker, submission);
     }
 }

@@ -33,7 +33,7 @@ class AdminSubmissionListIT {
 
     private static final String PATH = "/api/v1/admin/submissions";
     private static final Instant FUTURE = Instant.parse("2100-01-01T00:00:00Z");
-    private static final List<String> VISIBLE = List.of("PENDING_ANALYSIS", "PROCESSING", "FAILED", "ANALYSIS_READY");
+    private static final List<String> VISIBLE = List.of("PENDING_ANALYSIS", "PROCESSING", "FAILED");
 
     @LocalServerPort
     private int port;
@@ -69,16 +69,14 @@ class AdminSubmissionListIT {
         UUID id = UUID.randomUUID();
         Timestamp changed = Timestamp.from(FUTURE.plusSeconds(seconds));
         jdbc.update("""
-                INSERT INTO submission (id, owner_id, original_text, status, created_at, status_changed_at,
-                                        next_attempt_trigger, attempt_count, lease_expires_at, last_failed_at,
-                                        last_failure_category, draft)
-                VALUES (?, ?, ?, ?, ?, ?, 'SUBMISSION', 2,
+                INSERT INTO submission (id, owner_id, method_text, planned_recipe_id, status, created_at,
+                                        status_changed_at, next_attempt_trigger, attempt_count, lease_expires_at,
+                                        last_failed_at, last_failure_category)
+                VALUES (?, ?, ?, gen_random_uuid(), ?, ?, ?, 'SUBMISSION', 2,
                         CASE WHEN ? = 'PROCESSING' THEN '2100-01-02T00:00:00Z'::timestamptz END,
                         CASE WHEN ? = 'FAILED' THEN now() END,
-                        CASE WHEN ? = 'FAILED' THEN 'PROVIDER_ERROR' END,
-                        CASE WHEN ? IN ('ANALYSIS_READY', 'SAVED')
-                             THEN '{"ingredients": [{"name": "secretsaffron"}]}'::jsonb END)
-                """, id, cook.id(), text, status, changed, changed, status, status, status, status);
+                        CASE WHEN ? = 'FAILED' THEN 'PROVIDER_ERROR' END)
+                """, id, cook.id(), text, status, changed, changed, status, status, status);
         return id;
     }
 
@@ -113,9 +111,18 @@ class AdminSubmissionListIT {
             assertThat(item.path("submittedAt").asString()).isEqualTo("2100-01-01T00:00:20Z");
             assertThat(item.path("statusChangedAt").asString()).isEqualTo("2100-01-01T00:00:20Z");
             assertThat(item.path("attemptCount").asInt()).isEqualTo(2);
-            assertThat(item.path("textPreview").asString()).isEqualTo("Newer " + status);
-            assertThat(response.body()).doesNotContain("secretsaffron");
+            assertThat(item.path("title").asString()).isEqualTo("Newer " + status);
         }
+    }
+
+    @Test
+    void anEntryIsListedByItsTitle() {
+        UUID id = submission("FAILED", 60, "The method");
+        jdbc.update("UPDATE submission SET title = 'My dal', ingredients_text = 'dal' WHERE id = ?", id);
+
+        JsonNode item = list("status=FAILED&size=1").json().path("items").get(0);
+
+        assertThat(item.path("title").asString()).isEqualTo("My dal");
     }
 
     @Test
@@ -125,8 +132,8 @@ class AdminSubmissionListIT {
 
         JsonNode items = list("status=FAILED&size=2").json().path("items");
 
-        assertThat(items.get(0).path("textPreview").asString()).isEqualTo("x".repeat(120) + "…");
-        assertThat(items.get(1).path("textPreview").asString()).isEqualTo("y".repeat(120));
+        assertThat(items.get(0).path("title").asString()).isEqualTo("x".repeat(120) + "…");
+        assertThat(items.get(1).path("title").asString()).isEqualTo("y".repeat(120));
     }
 
     private void assertFieldError(String query, String field, String code) {
@@ -143,6 +150,7 @@ class AdminSubmissionListIT {
     void invalidParametersAreRefused() {
         assertFieldError("size=20", "status", "REQUIRED");
         assertFieldError("status=SAVED", "status", "INVALID");
+        assertFieldError("status=ANALYSIS_READY", "status", "INVALID");
         assertFieldError("status=DONE", "status", "INVALID");
         assertFieldError("status=FAILED&size=0", "size", "OUT_OF_RANGE");
         assertFieldError("status=FAILED&size=51", "size", "OUT_OF_RANGE");
@@ -178,12 +186,12 @@ class AdminSubmissionListIT {
 
     @Test
     void theLastPageHasNoCursorAndListingIsNotAudited() {
-        submission("ANALYSIS_READY", 300, "Ready");
+        submission("PENDING_ANALYSIS", 300, "Waiting");
         int before = auditEntries(jdbc, adminId).size();
 
-        JsonNode page = list("status=ANALYSIS_READY&size=50").json();
+        JsonNode page = list("status=PENDING_ANALYSIS&size=50").json();
         for (int i = 0; i < 1000 && !page.path("nextCursor").isNull(); i++) {
-            page = list("status=ANALYSIS_READY&size=50&cursor="
+            page = list("status=PENDING_ANALYSIS&size=50&cursor="
                             + page.path("nextCursor").asString())
                     .json();
         }

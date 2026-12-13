@@ -55,7 +55,7 @@ class AdminSubmissionApiIT {
             assertThat(response.header("Cache-Control"))
                     .hasValueSatisfying(v -> assertThat(v).contains("no-store"));
             JsonNode json = response.json();
-            assertThat(json.size()).isEqualTo(7);
+            assertThat(json.size()).isEqualTo(9);
             assertThat(json.path("id").asString()).isEqualTo(id.toString());
             assertThat(json.path("status").asString()).isEqualTo("FAILED");
             assertThat(json.path("ownerUsername").asString())
@@ -63,7 +63,10 @@ class AdminSubmissionApiIT {
                             owner.get("/api/v1/account").json().path("username").asString());
             assertThat(json.path("submittedAt").asString()).isNotBlank();
             assertThat(json.path("statusChangedAt").asString()).isNotBlank();
-            assertThat(json.path("originalText").asString()).isEqualTo(SubmissionTestSupport.originalText(jdbc, id));
+            assertThat(json.path("title").asString()).isEqualTo(SubmissionTestSupport.TITLE);
+            assertThat(json.path("ingredients").asString()).isEqualTo(SubmissionTestSupport.INGREDIENTS);
+            assertThat(json.path("method").asString()).isEqualTo(SubmissionTestSupport.method(jdbc, id));
+            assertThat(json.has("photo")).isFalse();
             JsonNode attempt = json.path("attempts").get(0);
             assertThat(json.path("attempts").size()).isEqualTo(1);
             assertThat(attempt.size()).isEqualTo(8);
@@ -98,35 +101,37 @@ class AdminSubmissionApiIT {
     }
 
     @Test
-    void theOriginalTextComesBackUnchanged() {
+    void theTextsComeBackUnchanged() {
         String text = "Chop <b>onions</b> & fry.\n\n  Add \"ghee\" 🧅\ttill golden.\n#fake:provider-error";
         try (ApiClient admin = admin();
                 ApiClient owner = SubmissionTestSupport.newUser(port, "Owner")) {
             UUID id = SubmissionTestSupport.submit(owner, text);
 
-            assertThat(admin.get(PATH + id).json().path("originalText").asString())
-                    .isEqualTo(text);
+            assertThat(admin.get(PATH + id).json().path("method").asString()).isEqualTo(text);
             AdminTestSupport.analyse(jdbc, worker, id);
         }
     }
 
     @Test
-    void aReadySubmissionShowsNoDraft() {
+    void anOldEntryHasNoTitleOrIngredients() {
         try (ApiClient admin = admin();
                 ApiClient owner = SubmissionTestSupport.newUser(port, "Owner")) {
-            UUID id = SubmissionTestSupport.submit(owner, "Boil water.");
-            AdminTestSupport.analyse(jdbc, worker, id);
-            jdbc.update(
-                    "UPDATE submission SET draft = '{\"ingredients\": [{\"name\": \"secretsaffron\"}]}'::jsonb"
-                            + " WHERE id = ?",
-                    id);
+            UUID existing = AdminTestSupport.failedSubmission(owner, jdbc, worker, "provider-error");
+            UUID id = UUID.randomUUID();
+            jdbc.update("""
+                    INSERT INTO submission (id, owner_id, method_text, planned_recipe_id, status, created_at,
+                                            status_changed_at, next_attempt_trigger, last_failed_at,
+                                            last_failure_category)
+                    SELECT ?, owner_id, 'Boil water.', gen_random_uuid(), 'FAILED', now(), now(), 'SUBMISSION',
+                           now(), 'PROVIDER_ERROR'
+                      FROM submission WHERE id = ?
+                    """, id, existing);
 
-            Response response = admin.get(PATH + id);
+            JsonNode json = admin.get(PATH + id).json();
 
-            assertThat(response.status()).isEqualTo(200);
-            assertThat(response.json().path("status").asString()).isEqualTo("ANALYSIS_READY");
-            assertThat(response.json().has("draft")).isFalse();
-            assertThat(response.body()).doesNotContain("secretsaffron");
+            assertThat(json.get("title").isNull()).isTrue();
+            assertThat(json.get("ingredients").isNull()).isTrue();
+            assertThat(json.path("method").asString()).isEqualTo("Boil water.");
         }
     }
 

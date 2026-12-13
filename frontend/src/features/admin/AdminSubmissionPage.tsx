@@ -227,16 +227,27 @@ export function AdminSubmissionPage() {
                 </button>
               </div>
             )}
-            {submission.status === 'ANALYSIS_READY' && <p>The owner can now review the draft.</p>}
-            <section aria-labelledby="original-text-heading">
-              <h2 id="original-text-heading">Original text</h2>
-              <p className="original-text">{submission.originalText}</p>
-            </section>
+            <EntryText name="title" label="Title" text={submission.title} />
+            <EntryText name="ingredients" label="Ingredients" text={submission.ingredients} />
+            <EntryText name="method" label="Method" text={submission.method} />
             <Attempts attempts={submission.attempts} />
           </>
         )}
       </div>
     </PageShell>
+  );
+}
+
+/** One of the owner's texts, as plain text. Older entries have only a method. */
+function EntryText({ name, label, text }: { name: string; label: string; text: string | null }) {
+  if (text === null) {
+    return null;
+  }
+  return (
+    <section aria-labelledby={`entry-${name}-heading`}>
+      <h2 id={`entry-${name}-heading`}>{label}</h2>
+      <p className="original-text">{text}</p>
+    </section>
   );
 }
 

@@ -3,7 +3,6 @@ package com.nikhilamin.cooknote.submission.analysis;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.nikhilamin.cooknote.submission.analysis.DraftValidator.Result;
-import java.util.List;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
@@ -35,7 +34,6 @@ class DraftValidatorTest {
         root.putNull("prepMinutes");
         root.put("cookMinutes", 20);
         root.put("servings", "Serves 4 " + SECRET);
-        root.putArray("notes").add("No quantity given " + SECRET);
         return root;
     }
 
@@ -88,7 +86,7 @@ class DraftValidatorTest {
                 Arguments.of("missing prepMinutes", mutate(r -> r.remove("prepMinutes")), "prepMinutes"),
                 Arguments.of("missing cookMinutes", mutate(r -> r.remove("cookMinutes")), "cookMinutes"),
                 Arguments.of("missing servings", mutate(r -> r.remove("servings")), "servings"),
-                Arguments.of("missing notes", mutate(r -> r.remove("notes")), "notes"),
+                Arguments.of("notes are no longer a member", mutate(r -> r.putArray("notes")), "(unknown member)"),
                 Arguments.of(
                         "missing ingredient unit",
                         mutate(r -> ((ObjectNode) r.get("ingredients").get(0)).remove("unit")),
@@ -118,9 +116,8 @@ class DraftValidatorTest {
                 Arguments.of(
                         "fractional minutes",
                         "{\"name\":\"n\",\"classification\":\"VEG\",\"ingredients\":[],\"steps\":[\"s\"],"
-                                + "\"prepMinutes\":10.0,\"cookMinutes\":null,\"servings\":null,\"notes\":[]}",
+                                + "\"prepMinutes\":10.0,\"cookMinutes\":null,\"servings\":null}",
                         "prepMinutes"),
-                Arguments.of("notes not an array", mutate(r -> r.put("notes", "x")), "notes"),
                 Arguments.of("partial response", "{\"name\": \"Paneer " + SECRET + "\"}", "steps"));
     }
 
@@ -188,21 +185,7 @@ class DraftValidatorTest {
                 Arguments.of(
                         "long servings",
                         mutate(r -> r.put("servings", SECRET + "x".repeat(100))),
-                        "servings: TOO_LONG"),
-                Arguments.of(
-                        "21 notes",
-                        mutate(r -> {
-                            ArrayNode list = r.putArray("notes");
-                            for (int i = 0; i < 21; i++) {
-                                list.add("note");
-                            }
-                        }),
-                        "notes: TOO_MANY"),
-                Arguments.of("blank note", mutate(r -> r.putArray("notes").add("")), "notes[0]: REQUIRED"),
-                Arguments.of(
-                        "long note",
-                        mutate(r -> r.putArray("notes").add(SECRET + "x".repeat(500))),
-                        "notes[0]: TOO_LONG"));
+                        "servings: TOO_LONG"));
     }
 
     @ParameterizedTest(name = "{0}")
@@ -215,21 +198,6 @@ class DraftValidatorTest {
     void zeroIngredientsIsValidAnalyzerOutput() {
         assertThat(DraftValidator.validate(mutate(r -> r.putArray("ingredients"))))
                 .isInstanceOf(Result.Valid.class);
-    }
-
-    @Test
-    void storedDraftRoundTrips() {
-        Draft draft = new Draft(
-                "Dal",
-                "VEG",
-                List.of(new Draft.Ingredient("toor dal", "1", "cup")),
-                List.of("Cook."),
-                5,
-                null,
-                null,
-                List.of());
-
-        assertThat(DraftValidator.fromStoredJson(DraftValidator.toJson(draft))).isEqualTo(draft);
     }
 
     private static void assertInvalid(String body, FailureCategory category, String detailPart) {

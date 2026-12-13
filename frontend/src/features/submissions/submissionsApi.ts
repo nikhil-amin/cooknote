@@ -1,9 +1,17 @@
-import { type ApiResult, getJson, postJson, postMultipart, problemOf } from '../../api/client';
+import type { RecipePhoto } from '../../components/photo/types';
+import {
+  type ApiResult,
+  deleteJson,
+  getJson,
+  postJson,
+  postMultipart,
+  problemOf,
+  putMultipart,
+} from '../../api/client';
 import { type FormFailure, toFailure } from '../account/accountApi';
 
-/** contracts/submissions-api.md. */
-export type SubmissionStatus =
-  'PENDING_ANALYSIS' | 'PROCESSING' | 'FAILED' | 'ANALYSIS_READY' | 'SAVED';
+/** contracts/submissions-api.md (feature 010). */
+export type SubmissionStatus = 'PENDING_ANALYSIS' | 'PROCESSING' | 'FAILED' | 'SAVED';
 
 export type Classification = 'VEG' | 'NON_VEG';
 
@@ -13,7 +21,7 @@ export interface Ingredient {
   unit: string | null;
 }
 
-/** The reviewed recipe sent to Save Recipe (no notes). */
+/** The structured values of a recipe. */
 export interface RecipeContent {
   name: string;
   classification: Classification;
@@ -24,9 +32,17 @@ export interface RecipeContent {
   servings: string | null;
 }
 
-/** The analyzer's draft (analyzer-contract.md output schema). */
-export interface Draft extends RecipeContent {
-  notes: string[];
+/** The three texts the user writes, in their own words. */
+export interface RecipeEntry {
+  title: string;
+  ingredients: string;
+  method: string;
+}
+
+/** A change to an unfinished entry: the texts, the loaded version and what happens to the photo. */
+export interface EntryUpdate extends RecipeEntry {
+  version: number;
+  removePhoto: boolean;
 }
 
 export interface RetryState {
@@ -37,23 +53,34 @@ export interface RetryState {
   maxRetries: number;
 }
 
+/** Why an entry cannot be changed now. */
+export type LockReason = 'ANALYSING' | 'RETRY_LIMIT_REACHED' | 'SAVED';
+
 export interface Submission {
   id: string;
   status: SubmissionStatus;
-  originalText: string;
+  /** Null only for entries created before feature 010, like `ingredients`. */
+  title: string | null;
+  ingredients: string | null;
+  method: string;
+  /** Sent back with an edit, so a stale one is refused. */
+  version: number;
+  photo: RecipePhoto | null;
   submittedAt: string;
   statusChangedAt: string;
+  editable: boolean;
+  lockReason: LockReason | null;
   failure: { kind: 'ANALYSIS_FAILED' | 'ANALYSER_UNAVAILABLE' } | null;
   retry: RetryState | null;
-  draft: Draft | null;
   recipeId: string | null;
 }
 
 export interface SubmissionSummary {
   id: string;
   status: SubmissionStatus;
+  title: string;
+  photo: RecipePhoto | null;
   submittedAt: string;
-  textPreview: string;
 }
 
 export interface SubmissionPage {
@@ -63,16 +90,11 @@ export interface SubmissionPage {
   hasMore: boolean;
 }
 
-export interface SaveRecipeResult {
-  recipeId: string;
-  submission: Submission;
-}
-
 /** A failed submission request, with the members some codes carry. */
 export interface SubmissionFailure extends FormFailure {
   /** SUBMISSION_ALREADY_SAVED: the existing recipe. */
   recipeId?: string;
-  /** SUBMISSION_STATUS_CONFLICT: the current status. */
+  /** SUBMISSION_STATUS_CONFLICT and SUBMISSION_LOCKED: the current status. */
   currentStatus?: SubmissionStatus;
 }
 
@@ -137,55 +159,61 @@ function isSubmission(value: unknown): boolean {
 
 const BASE = '/api/v1/submissions';
 
-/** POST /api/v1/submissions: Analyse Recipe (FR-001). */
-export async function submit(text: string): Promise<SubmissionOutcome<Submission>> {
-  return outcome(await postJson<Submission>(BASE, { text }), isSubmission);
+const path = (id: string) => `${BASE}/${encodeURIComponent(id)}`;
+
+/** An `entry` JSON part and, when there is one, a `photo` part. */
+function entryForm(entry: RecipeEntry, photo: File | null): FormData {
+  const form = new FormData();
+  form.append('entry', new Blob([JSON.stringify(entry)], { type: 'application/json' }));
+  if (photo !== null) {
+    form.append('photo', photo);
+  }
+  return form;
+}
+
+/** POST /api/v1/submissions: Add recipe. With a photo it is one multipart request. */
+export async function submit(
+  entry: RecipeEntry,
+  photo: File | null = null,
+): Promise<SubmissionOutcome<Submission>> {
+  const result =
+    photo === null
+      ? await postJson<Submission>(BASE, entry)
+      : await postMultipart<Submission>(BASE, entryForm(entry, photo));
+  return outcome(result, isSubmission);
 }
 
 /** GET /api/v1/submissions/{id}: the endpoint the screens poll. */
 export async function getSubmission(id: string): Promise<SubmissionOutcome<Submission>> {
-  return outcome(await getJson<Submission>(`${BASE}/${encodeURIComponent(id)}`), isSubmission);
+  return outcome(await getJson<Submission>(path(id)), isSubmission);
 }
 
-/**
- * POST /api/v1/submissions/{id}/recipe: Save Recipe (FR-023). With a photo (008 FR-002) it is one
- * multipart request with a `recipe` JSON part and a `photo` part; without one, JSON as before.
- */
-export async function saveRecipe(
+/** PUT /api/v1/submissions/{id}: the texts and the photo change together. */
+export async function updateEntry(
   id: string,
-  content: RecipeContent,
+  update: EntryUpdate,
   photo: File | null = null,
-): Promise<SubmissionOutcome<SaveRecipeResult>> {
-  const path = `${BASE}/${encodeURIComponent(id)}/recipe`;
-  let result: ApiResult<SaveRecipeResult>;
-  if (photo === null) {
-    result = await postJson<SaveRecipeResult>(path, content);
-  } else {
-    const form = new FormData();
-    form.append('recipe', new Blob([JSON.stringify(content)], { type: 'application/json' }));
-    form.append('photo', photo);
-    result = await postMultipart<SaveRecipeResult>(path, form);
+): Promise<SubmissionOutcome<Submission>> {
+  return outcome(await putMultipart<Submission>(path(id), entryForm(update, photo)), isSubmission);
+}
+
+/** DELETE /api/v1/submissions/{id}: permanent. */
+export async function deleteEntry(id: string): Promise<SubmissionOutcome<null>> {
+  const result = await deleteJson<null>(path(id));
+  if (result.kind === 'response' && result.ok) {
+    return { ok: true, value: null };
   }
-  return outcome(
-    result,
-    (body) =>
-      typeof body === 'object' &&
-      body !== null &&
-      typeof (body as Record<string, unknown>).recipeId === 'string',
-  );
+  return { ok: false, failure: toSubmissionFailure(result) };
 }
 
 /** POST /api/v1/submissions/{id}/retry: Retry Analysis (FR-015–FR-017); 202 or 200. */
 export async function retrySubmission(id: string): Promise<SubmissionOutcome<Submission>> {
-  return outcome(
-    await postJson<Submission>(`${BASE}/${encodeURIComponent(id)}/retry`),
-    isSubmission,
-  );
+  return outcome(await postJson<Submission>(`${path(id)}/retry`), isSubmission);
 }
 
 export const PAGE_SIZE = 20;
 
-/** GET /api/v1/submissions: open submissions, newest first (FR-020). */
+/** GET /api/v1/submissions: unfinished entries, newest first. */
 export async function listSubmissions(
   page: number,
   size = PAGE_SIZE,

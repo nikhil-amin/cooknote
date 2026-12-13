@@ -1,46 +1,44 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { type ApiResult, postJson, postMultipart } from '../../api/client';
-import { DRAFT } from './testData';
+import { deleteJson, postJson, postMultipart, putMultipart } from '../../api/client';
 import {
+  deleteEntry,
   fieldKey,
   isOpen,
-  type RecipeContent,
-  saveRecipe,
+  submit,
   toSubmissionFailure,
+  updateEntry,
 } from './submissionsApi';
+import { ENTRY, okResult, problem, submission } from './testData';
 
 vi.mock('../../api/client', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../api/client')>();
-  return { ...actual, postJson: vi.fn(), postMultipart: vi.fn() };
+  return {
+    ...actual,
+    postJson: vi.fn(),
+    postMultipart: vi.fn(),
+    putMultipart: vi.fn(),
+    deleteJson: vi.fn(),
+  };
 });
 
 const mockedPost = vi.mocked(postJson);
 const mockedMultipart = vi.mocked(postMultipart);
+const mockedPut = vi.mocked(putMultipart);
+const mockedDelete = vi.mocked(deleteJson);
 
-function problem(
-  status: number,
-  code: string,
-  extra: Record<string, unknown> = {},
-): ApiResult<never> {
-  return {
-    kind: 'response',
-    ok: false,
-    status,
-    body: {
-      type: 'about:blank',
-      title: 'Problem',
-      status,
-      detail: 'Detail from the server.',
-      instance: '/api/v1/submissions',
-      code,
-      ...extra,
-    },
-  };
+afterEach(() => {
+  vi.resetAllMocks();
+});
+
+async function partJson(form: FormData | undefined, name: string): Promise<unknown> {
+  const part = form?.get(name) as Blob;
+  expect(part.type).toBe('application/json');
+  return JSON.parse(await part.text());
 }
 
 describe('fieldKey', () => {
   it.each([
-    ['name', 'name'],
+    ['title', 'title'],
     ['ingredients', 'ingredients'],
     ['ingredients[2].name', 'ingredients-2-name'],
     ['ingredients[10].unit', 'ingredients-10-unit'],
@@ -59,7 +57,7 @@ describe('toSubmissionFailure', () => {
           { field: 'ingredients[1].name', code: 'REQUIRED', message: 'Enter the ingredient name.' },
           { field: 'steps[0]', code: 'TOO_LONG', message: 'Use 2,000 characters or fewer.' },
           { field: 'steps[0]', code: 'REQUIRED', message: 'second' },
-          { field: 'text', code: 'TEXT_TOO_LONG', message: 'Too long.' },
+          { field: 'title', code: 'TOO_LONG', message: 'Too long.' },
         ],
       }),
     );
@@ -68,7 +66,7 @@ describe('toSubmissionFailure', () => {
     expect(failure.fieldErrors).toEqual({
       'ingredients-1-name': 'Enter the ingredient name.',
       'steps-0': 'Use 2,000 characters or fewer.',
-      text: 'Too long.',
+      title: 'Too long.',
     });
     expect(failure.transient).toBe(false);
   });
@@ -78,23 +76,17 @@ describe('toSubmissionFailure', () => {
       problem(429, 'RETRY_NOT_YET_AVAILABLE', { retryAfterSeconds: 38 }),
     );
     expect(failure.retryAfterSeconds).toBe(38);
-    expect(failure.message).toBe('Detail from the server.');
+    expect(failure.message).toBe('Detail of RETRY_NOT_YET_AVAILABLE.');
   });
 
-  it('keeps recipeId of SUBMISSION_ALREADY_SAVED and status of a conflict', () => {
+  it('keeps recipeId of SUBMISSION_ALREADY_SAVED and status of a lock', () => {
     expect(
       toSubmissionFailure(problem(409, 'SUBMISSION_ALREADY_SAVED', { recipeId: 'r-1' })).recipeId,
     ).toBe('r-1');
     expect(
-      toSubmissionFailure(problem(409, 'SUBMISSION_STATUS_CONFLICT', { currentStatus: 'FAILED' }))
+      toSubmissionFailure(problem(409, 'SUBMISSION_LOCKED', { currentStatus: 'PROCESSING' }))
         .currentStatus,
-    ).toBe('FAILED');
-  });
-
-  it.each(['SUBMISSION_NOT_FOUND', 'RETRY_LIMIT_REACHED'])('uses the detail of %s', (code) => {
-    const failure = toSubmissionFailure(problem(code === 'SUBMISSION_NOT_FOUND' ? 404 : 409, code));
-    expect(failure.code).toBe(code);
-    expect(failure.message).toBe('Detail from the server.');
+    ).toBe('PROCESSING');
   });
 
   it('treats an unreachable server as transient', () => {
@@ -109,70 +101,62 @@ describe('isOpen', () => {
     expect(isOpen('PENDING_ANALYSIS')).toBe(true);
     expect(isOpen('PROCESSING')).toBe(true);
     expect(isOpen('FAILED')).toBe(false);
-    expect(isOpen('ANALYSIS_READY')).toBe(false);
     expect(isOpen('SAVED')).toBe(false);
   });
 });
 
-describe('saveRecipe (008)', () => {
-  // The draft without its notes, which are never sent.
-  const content = Object.fromEntries(
-    Object.entries(DRAFT).filter(([key]) => key !== 'notes'),
-  ) as RecipeContent;
-  const saved: ApiResult<unknown> = {
-    kind: 'response',
-    ok: true,
-    status: 201,
-    body: { recipeId: 'r-1', submission: {} },
-  };
-
-  afterEach(() => {
-    mockedPost.mockReset();
-    mockedMultipart.mockReset();
-  });
-
+describe('submit', () => {
   it('sends JSON without a photo', async () => {
-    mockedPost.mockResolvedValue(saved);
+    mockedPost.mockResolvedValue(okResult(submission(), 201));
 
-    const outcome = await saveRecipe('s-1', content);
+    const outcome = await submit(ENTRY);
 
     expect(outcome.ok).toBe(true);
-    expect(mockedPost).toHaveBeenCalledWith('/api/v1/submissions/s-1/recipe', content);
+    expect(mockedPost).toHaveBeenCalledWith('/api/v1/submissions', ENTRY);
     expect(mockedMultipart).not.toHaveBeenCalled();
   });
 
-  it('sends a recipe JSON part and a photo part with a photo', async () => {
-    mockedMultipart.mockResolvedValue(saved);
+  it('sends an entry JSON part and a photo part with a photo', async () => {
+    mockedMultipart.mockResolvedValue(okResult(submission(), 201));
     const photo = new File(['x'], 'dish.png', { type: 'image/png' });
 
-    const outcome = await saveRecipe('s-1', content, photo);
+    await submit(ENTRY, photo);
+
+    const form = mockedMultipart.mock.calls[0]?.[1];
+    expect(mockedMultipart.mock.calls[0]?.[0]).toBe('/api/v1/submissions');
+    expect(form?.get('photo')).toBe(photo);
+    expect(await partJson(form, 'entry')).toEqual(ENTRY);
+  });
+});
+
+describe('updateEntry', () => {
+  it('puts the entry, its version and the photo decision as multipart', async () => {
+    mockedPut.mockResolvedValue(okResult(submission({ version: 3 })));
+    const update = { ...ENTRY, version: 2, removePhoto: true };
+
+    const outcome = await updateEntry('s-1', update);
 
     expect(outcome.ok).toBe(true);
-    const form = mockedMultipart.mock.calls[0]?.[1];
-    expect(mockedMultipart.mock.calls[0]?.[0]).toBe('/api/v1/submissions/s-1/recipe');
-    expect(form?.get('photo')).toBe(photo);
-    const recipe = form?.get('recipe') as Blob;
-    expect(recipe.type).toBe('application/json');
-    expect(JSON.parse(await recipe.text())).toEqual(content);
+    const form = mockedPut.mock.calls[0]?.[1];
+    expect(mockedPut.mock.calls[0]?.[0]).toBe('/api/v1/submissions/s-1');
+    expect(form?.has('photo')).toBe(false);
+    expect(await partJson(form, 'entry')).toEqual(update);
+  });
+});
+
+describe('deleteEntry', () => {
+  it('succeeds on 204', async () => {
+    mockedDelete.mockResolvedValue({ kind: 'response', ok: true, status: 204, body: null });
+
+    expect(await deleteEntry('s-1')).toEqual({ ok: true, value: null });
+    expect(mockedDelete).toHaveBeenCalledWith('/api/v1/submissions/s-1');
   });
 
-  it('maps a photo error to its code and the server message', async () => {
-    mockedMultipart.mockResolvedValue(problem(413, 'PHOTO_TOO_LARGE'));
+  it('reports a conflict code', async () => {
+    mockedDelete.mockResolvedValue(problem(409, 'SUBMISSION_LOCKED'));
 
-    const outcome = await saveRecipe(
-      's-1',
-      content,
-      new File(['x'], 'a.jpg', { type: 'image/jpeg' }),
-    );
+    const outcome = await deleteEntry('s-1');
 
-    expect(outcome).toEqual({
-      ok: false,
-      failure: {
-        fieldErrors: {},
-        message: 'Detail from the server.',
-        code: 'PHOTO_TOO_LARGE',
-        transient: false,
-      },
-    });
+    expect(outcome.ok ? undefined : outcome.failure.code).toBe('SUBMISSION_LOCKED');
   });
 });

@@ -30,15 +30,15 @@ to the owner; do not quietly work around it.
   cookie and `X-XSRF-TOKEN` header, Argon2id password hashes, migrations `V2` (`user_account`)
   and `V3` (Spring Session tables). Frontend routes: `/`, `/login`, `/register`, `/account`,
   `/account/password`, `/account/delete`, `/status`.
-- AI recipe creation (feature `003-ai-recipe-creation`): packages
+- AI recipe creation (feature `003-ai-recipe-creation`, changed by `010` below): packages
   `com.nikhilamin.cooknote.submission` (submission job, worker, poller, recovery, retry; analyzer
   contract, `DraftValidator` and `FakeRecipeAnalyzer` in `submission.analysis`) and
-  `com.nikhilamin.cooknote.recipe` (JPA `Recipe`, saved only from a reviewed draft). Endpoints
-  `/api/v1/submissions` (POST, GET list), `/{id}` (GET), `/{id}/retry` and `/{id}/recipe` (POST)
+  `com.nikhilamin.cooknote.recipe` (JPA `Recipe`). Endpoints
+  `/api/v1/submissions` (POST, GET list), `/{id}` (GET, PUT, DELETE) and `/{id}/retry` (POST)
   — see `specs/003-ai-recipe-creation/contracts/submissions-api.md`. Migrations `V4`
   (`submission`, `analysis_attempt`) and `V5` (`recipe`, `recipe_ingredient`, `recipe_step`).
   Analysis runs in the background (poller + `analysisExecutor`, ADR-0007); the frontend polls.
-  Frontend routes `/recipes/new`, `/submissions`, `/submissions/:id`, `/submissions/:id/review`
+  Frontend routes `/recipes/new` and `/in-review/:id`
   (`frontend/src/features/submissions`). `COOKNOTE_FAKE_ANALYZER_FAILURE_SIMULATION=true` makes
   `#fake:<mode>[-once]` lines in recipe text simulate analyzer failures.
 - Recipe management (feature `004-recipe-management`), in the `recipe` package. Endpoints
@@ -49,7 +49,7 @@ to the owner; do not quietly work around it.
   `RecipeDeleted`, which `submission` handles. Migration `V6` (list indexes). My Recipes is the
   home screen (`/`), with `/recipes/:id` and `/recipes/:id/edit`
   (`frontend/src/features/recipes`). All signed-in routes share `SignedInLayout` (skip link and
-  main navigation). The recipe editor shared by draft review and edit
+  main navigation). The recipe editor used by edit
   is in `frontend/src/components/recipe-editor`.
 - Publishing and Explore (feature `005-publishing-explore`), in the `recipe` package.
   `PUT /api/v1/recipes/{id}/visibility` (owner only) switches `PRIVATE`/`PUBLIC` without changing
@@ -79,9 +79,8 @@ to the owner; do not quietly work around it.
   `frontend/src/features/profile`. Creator usernames link to the profile. Profile replaces Account
   in the main navigation; Log out is on `/profile` and `/account` (`useLogOut`).
 - Recipe photos (feature `008-recipe-photos`), package `com.nikhilamin.cooknote.photo`. One
-  optional finished-dish photo per recipe: added while reviewing a draft (`POST
-  /api/v1/submissions/{id}/recipe` also accepts `multipart/form-data` with a `recipe` JSON part and
-  a `photo` part) or from recipe details (`PUT`/`DELETE /api/v1/recipes/{id}/photo`; the recipe
+  optional finished-dish photo per recipe: added on Add Recipe or Recipe in review (stored for
+  the entry, see `010`) or from recipe details (`PUT`/`DELETE /api/v1/recipes/{id}/photo`; the recipe
   `version` is unchanged). JPEG, PNG or WebP up to 5 MiB and 40 MP, checked by content, converted to
   two metadata-free WebP files (display ≤1600 px, thumbnail ≤400 px) with the native
   `webp-imageio` library (ADR-0015; the JVM runs with `--enable-native-access=ALL-UNNAMED`). Files
@@ -114,6 +113,17 @@ to the owner; do not quietly work around it.
   routes `/admin`, `/admin/submissions`, `/admin/submissions/:id`, `/admin/password`
   (`frontend/src/features/admin`, own `AdminLayout`). End-to-end admin tests need
   `COOKNOTE_E2E_ADMIN_USERNAME`/`PASSWORD`.
+- Guided recipe creation (feature `010-guided-recipe-creation`, constitution 2.0.0). The user
+  writes a title, ingredients and method, with an optional photo; a successful analysis saves a
+  private recipe in the same transaction, with no review step. An unfinished entry is
+  `PENDING_ANALYSIS`, `PROCESSING` or `FAILED`; its owner can change (`PUT`, multipart `entry` and
+  optional `photo`, stale `version` answered 409) or delete it except while `PROCESSING` — see
+  `specs/010-guided-recipe-creation/contracts/`. Migration `V12`: `title`, `ingredients_text`,
+  `planned_recipe_id` (the future recipe ID and photo folder), `submission_photo`; drafts that
+  were waiting for review became private recipes. A database trigger keeps the texts unchanged
+  while an entry is analysed or saved. Frontend: `RecipeEntryForm` on `/recipes/new` and
+  `/in-review/:id`; My Recipes shows an In review group and a Public/Private switch on each card
+  (`features/recipes`); `/submissions*` redirect.
 - API errors use RFC 9457 problem details under `/api/v1` (ADR-0014).
 - Settings come from the root `.env` (git-ignored); every setting is listed in `.env.example`
   and in `specs/001-project-foundation/contracts/configuration.md`.

@@ -2,7 +2,7 @@
 
 **Product:** CookNote
 **Tagline:** Your recipes, your way.
-**Document status:** Approved baseline — 2026-12-06; amended 2026-12-10 (OD-03, OD-04, OD-05, OD-06, OD-07, OD-09 resolved); amended 2026-12-13 (OD-08, OD-10 resolved)
+**Document status:** Approved baseline — 2026-12-06; amended 2026-12-10 (OD-03, OD-04, OD-05, OD-06, OD-07, OD-09 resolved); amended 2026-12-13 (OD-08, OD-10 resolved); amended 2026-12-13 (guided recipe creation, feature 010)
 **Owner:** Project owner (approval required for any change to this document)
 
 ---
@@ -35,14 +35,14 @@ hosting and DNS guidance from that document has been removed from MVP scope (see
 ## 1. Product vision
 
 CookNote is a simple digital recipe notebook. Users describe how they cook in natural
-language; AI turns the description into a structured recipe that the user reviews,
-edits and saves.
+language; AI turns the description into a structured recipe that is saved privately and
+that the user can then edit and publish.
 
 Users can:
 
 - Write down recipes they cook using natural language.
 - Use AI to convert descriptions into structured recipes.
-- Review and edit AI-generated recipes.
+- Edit AI-generated recipes.
 - Save recipes privately.
 - Publish recipes publicly.
 - Discover recipes shared by other users.
@@ -126,21 +126,24 @@ creation workflow.
 
 **Input**
 
-- **FR-AI-01** Recipe creation starts from one large free-text field. Users describe
-  how they cook naturally, without a template.
+- **FR-AI-01** Recipe creation uses three required free-text fields written in the user's
+  own words, **Title**, **Ingredients** and **Method**, plus an optional finished-dish photo.
+  Users describe how they cook naturally; the fields are not a structured template.
+  *(Amended 2026-12-13, feature 010; previously one large free-text field.)*
 
   > Example: *I take two onions and three tomatoes, chop them finely. Heat some oil,
   > add mustard seeds and curry leaves. Then add onions and cook until golden. Add
   > tomatoes, turmeric, chilli powder and salt. Cook until soft. Add paneer and cook
   > for five more minutes.*
 
-- **FR-AI-02** The original submitted text is stored as an independent, immutable
-  record, separate from any AI-generated output. It is never overwritten by analysis,
-  retries, edits or saving.
+- **FR-AI-02** The submitted text is stored as an independent record, separate from any
+  AI-generated output. It is never overwritten by analysis or retries. Only its owner can
+  change it, and only while it is waiting for analysis or has failed (BR-07).
+  *(Amended 2026-12-13, feature 010.)*
 
 **Generated structure**
 
-- **FR-AI-03** Analysis produces a draft containing:
+- **FR-AI-03** Analysis produces a structured result containing:
   1. Recipe name.
   2. Classification: Veg or Non-veg (only these two).
   3. Ingredients, each with quantity and unit as expressed by the user.
@@ -148,7 +151,8 @@ creation workflow.
   5. Preparation duration in minutes, or unspecified.
   6. Cooking duration in minutes, or unspecified.
   7. Servings, if mentioned.
-  8. Notes on ambiguous information.
+
+  *(Amended 2026-12-13, feature 010: item 8, notes on ambiguous information, removed.)*
 
 **Measurements**
 
@@ -169,30 +173,33 @@ creation workflow.
 - **FR-AI-10** Preserve original cooking techniques and the sequence of preparation and
   cooking.
 - **FR-AI-11** Simplify language without changing meaning.
-- **FR-AI-12** Highlight ambiguous information in the draft.
+- **FR-AI-12** ~~Highlight ambiguous information in the draft.~~ *Removed 2026-12-13
+  (feature 010): the finished recipe is shown as is and the owner edits it if needed.*
 - **FR-AI-13** Missing optional fields never block saving.
 
 **Output validation**
 
 - **FR-AI-14** Analyzer output is never trusted blindly. It is validated against a strict
   schema and against business rules (allowed classification values, non-negative
-  durations, non-empty name and instructions, size limits) before a draft is offered.
+  durations, non-empty name and instructions, size limits) before a recipe is saved.
 - **FR-AI-15** The system handles invalid output, missing fields, unexpected formats,
   provider errors, timeouts, rate limits, empty and partial responses. Each results in a
   `FAILED` submission with recorded failure information, never in lost user text.
 
 **Review workflow**
 
-- **FR-AI-16** The workflow is:
-  1. User enters a recipe description.
-  2. User clicks **Analyse Recipe**.
+- **FR-AI-16** The workflow is *(amended 2026-12-13, feature 010)*:
+  1. User enters Title, Ingredients and Method, and optionally adds one finished-dish photo.
+  2. User clicks **Add recipe** and is told the recipe will appear in My Recipes, private,
+     after the AI review. The user does not wait.
   3. The submission is stored and queued for analysis.
-  4. Analysis runs asynchronously; the UI shows progress.
-  5. The structured draft is shown to the user.
-  6. The user reviews and edits the draft.
-  7. The user optionally uploads one finished-dish photo.
-  8. The user explicitly saves the recipe.
-- **FR-AI-17** AI never saves or publishes a recipe automatically.
+  4. Analysis runs asynchronously. Meanwhile the entry is shown in My Recipes; while it is
+     waiting or has failed, the user can edit or delete it, but not while analysis runs.
+  5. On success the structured recipe is saved automatically as private.
+  6. The user edits the recipe like any other, and publishes it if they wish.
+- **FR-AI-17** AI never publishes a recipe. A successful analysis saves the recipe as private
+  for its owner; making it public is always the owner's own action.
+  *(Amended 2026-12-13, feature 010; previously AI never saved a recipe either.)*
 - **FR-AI-18** Optional follow-up clarification of the description may be offered before
   saving. *(Deferred by OD-06 on 2026-12-10; not part of the MVP AI recipe creation feature.)*
 
@@ -212,22 +219,26 @@ creation workflow.
   | `PENDING_ANALYSIS` | Stored and waiting for analysis. |
   | `PROCESSING` | Analysis in progress. |
   | `FAILED` | Analysis failed; original text retained; retry possible. |
-  | `ANALYSIS_READY` | A validated draft is available to the owner for review. |
-  | `SAVED` | The owner saved a recipe from the draft. |
+  | `SAVED` | Analysis succeeded and the private recipe was saved. |
+
+  *(Amended 2026-12-13, feature 010: `ANALYSIS_READY` removed.)*
 
   Allowed transitions are defined in [ADR-0007](../adr/0007-async-ai-processing.md).
 
-- **FR-SUB-02** Users can see their pending, processing, failed and ready submissions.
-- **FR-SUB-03** For a failed submission the user sees the original text, that analysis
-  failed, and a **Retry Analysis** action.
+- **FR-SUB-02** Users see their pending, processing and failed submissions in My Recipes.
+- **FR-SUB-03** For a failed submission the user sees their text, that analysis failed, and
+  a **Retry** action. *(FR-SUB-02 and FR-SUB-03 amended 2026-12-13, feature 010.)*
 - **FR-SUB-04** User retries are subject to a configurable cooldown; the UI shows when
   retry becomes available.
 - **FR-SUB-05** Both the owner and administrators can retry a failed submission.
 - **FR-SUB-06** Retries are idempotent; simultaneous retries of the same submission
   result in at most one analysis.
 - **FR-SUB-07** Every attempt is tracked (who triggered it, when, outcome, failure details).
-- **FR-SUB-08** A successful retry makes the draft available to the owner only. An admin
-  retry never saves or publishes a recipe on the user's behalf.
+- **FR-SUB-08** An admin retry never publishes a recipe. If it succeeds, the owner's recipe
+  is saved privately, as for any successful analysis. *(Amended 2026-12-13, feature 010.)*
+- **FR-SUB-09** The owner can delete a submission that is waiting for analysis or has
+  failed, after an in-app confirmation; its text, attempts and photo are removed.
+  *(Added 2026-12-13, feature 010.)*
 
 ### 3.4 Recipe management
 
@@ -249,8 +260,9 @@ creation workflow.
 - **FR-PHO-02** Limits: maximum 5 MB; JPEG, PNG or WebP.
 - **FR-PHO-03** Both file content and declared MIME type are validated on the server;
   invalid, oversized or corrupted files are rejected.
-- **FR-PHO-04** Users can upload a photo while reviewing a draft, and replace or remove
-  it later.
+- **FR-PHO-04** Users can add a photo on the Add Recipe form or while the submission is
+  waiting or failed, and add, replace or remove it on the recipe later.
+  *(Amended 2026-12-13, feature 010.)*
 - **FR-PHO-05** Optimized thumbnails are generated for recipe cards.
 - **FR-PHO-06** Photos are deleted when their recipe is deleted.
 
@@ -332,8 +344,8 @@ creation workflow.
   2. Registration
   3. My Recipes
   4. Add Recipe
-  5. Pending AI submissions
-  6. AI-generated recipe review
+  5. ~~Pending AI submissions~~ *(removed 2026-12-13, feature 010; shown in My Recipes)*
+  6. ~~AI-generated recipe review~~ *(removed 2026-12-13, feature 010)*
   7. Recipe details
   8. Edit recipe
   9. Explore
@@ -367,9 +379,13 @@ creation workflow.
 - **BR-06 Account deletion is atomic.** All database records owned by the user, and all
   bookmarks referencing their recipes, are removed in one transaction; sessions are
   invalidated; photo files are removed after commit as in BR-05.
-- **BR-07 Original text is sacred.** Submission text is stored before analysis begins and
-  is never modified or lost, regardless of analysis outcome.
-- **BR-08 Explicit save.** A recipe exists only after its owner explicitly saves a draft.
+- **BR-07 Original text belongs to its owner.** Submission text is stored before analysis
+  begins and is never lost or changed by analysis, regardless of outcome. Only the owner may
+  edit it, while it is waiting for analysis or has failed; while analysis runs and after it
+  succeeds it cannot be changed. *(Amended 2026-12-13, feature 010.)*
+- **BR-08 Private automatic save.** A recipe is created only from a successful analysis of
+  its owner's text, always as private. *(Amended 2026-12-13, feature 010; previously the
+  owner explicitly saved a draft.)*
 - **BR-09 Durations.** Preparation and cooking durations are nullable whole minutes
   (≥ 0). `null` means unspecified. Total time is derived, not stored.
 - **BR-10 Authorization on the server.** Hiding UI controls is never the access-control
@@ -480,7 +496,8 @@ analyzer output may be retained for diagnostics.
 
 The MVP is not complete until these journeys pass as automated end-to-end tests:
 
-1. Register, create a recipe through AI analysis and save it.
+1. Register, add a recipe and see it appear, private, in My Recipes after AI analysis.
+   *(Amended 2026-12-13, feature 010.)*
 2. Publish a recipe and view it without logging in.
 3. Bookmark a public recipe from another account.
 4. Edit the original recipe and see the bookmark reflect the change.

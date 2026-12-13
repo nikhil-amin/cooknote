@@ -13,6 +13,8 @@ export interface TextAreaFieldProps {
   /** Shows a "N / max" count of Unicode code points (the unit the backend counts). */
   maxLength?: number;
   textAreaRef?: Ref<HTMLTextAreaElement>;
+  required?: boolean;
+  readOnly?: boolean;
 }
 
 /** Code points, not UTF-16 units: an emoji counts as one character, as on the server. */
@@ -37,6 +39,8 @@ export function TextAreaField({
   rows = 4,
   maxLength,
   textAreaRef,
+  required,
+  readOnly,
 }: TextAreaFieldProps) {
   const describedBy = describedByIds(id, hint, error);
   const length = codePointLength(value);
@@ -59,6 +63,8 @@ export function TextAreaField({
         className="field__input field__textarea"
         rows={rows}
         value={value}
+        required={required}
+        readOnly={readOnly}
         aria-invalid={error !== undefined ? true : undefined}
         aria-describedby={describedBy}
         onChange={(event) => {

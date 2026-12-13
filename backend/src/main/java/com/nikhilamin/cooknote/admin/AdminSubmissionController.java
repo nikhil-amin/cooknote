@@ -39,7 +39,7 @@ public class AdminSubmissionController {
     @GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(
             summary = "List submissions in one status",
-            description = "PENDING_ANALYSIS, PROCESSING, FAILED or ANALYSIS_READY, newest status change first;"
+            description = "PENDING_ANALYSIS, PROCESSING or FAILED, newest status change first;"
                     + " pass nextCursor back as cursor. Saved submissions are never listed (FR-011, FR-012).")
     public ResponseEntity<AdminSubmissionPage> list(
             @RequestParam(name = "status", required = false) @Nullable String status,
@@ -51,8 +51,8 @@ public class AdminSubmissionController {
     @GetMapping(path = "/{id}", produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(
             summary = "View an unfinished submission",
-            description = "Original text and every analysis attempt with its failure detail; never a draft or"
-                    + " recipe. Saved, unknown and malformed IDs are 404. Audited (FR-012–FR-014).")
+            description = "Title, ingredients, method and every analysis attempt with its failure detail; never a"
+                    + " photo or recipe. Saved, unknown and malformed IDs are 404. Audited (FR-012–FR-014).")
     public ResponseEntity<AdminSubmissionDetail> detail(
             @PathVariable("id") String id,
             @Parameter(hidden = true) @AuthenticationPrincipal AccountPrincipal principal) {

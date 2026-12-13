@@ -208,7 +208,7 @@ class AdminRetryIT {
     }
 
     @Test
-    void theOwnerGetsTheDraftAndNothingIsSaved() {
+    void theOwnerGetsAPrivateRecipeAndTheAdministratorNoLongerSeesTheEntry() {
         try (ApiClient admin = admin();
                 ApiClient owner = owner()) {
             UUID id = failed(owner, "provider-error-once");
@@ -217,9 +217,12 @@ class AdminRetryIT {
             AdminTestSupport.analyse(jdbc, worker, id);
 
             var view = SubmissionTestSupport.get(owner, id).json();
-            assertThat(view.path("status").asString()).isEqualTo("ANALYSIS_READY");
-            assertThat(view.path("draft").path("steps").isEmpty()).isFalse();
-            assertThat(recipeCount(jdbc, id)).isZero();
+            assertThat(view.path("status").asString()).isEqualTo("SAVED");
+            assertThat(recipeCount(jdbc, id)).isEqualTo(1);
+            Map<String, Object> recipe = jdbc.queryForMap("SELECT * FROM recipe WHERE source_submission_id = ?", id);
+            assertThat(recipe.get("visibility")).isEqualTo("PRIVATE");
+            assertThat(recipe.get("published_at")).isNull();
+            assertThat(admin.get("/api/v1/admin/submissions/" + id).status()).isEqualTo(404);
         }
     }
 
@@ -250,20 +253,12 @@ class AdminRetryIT {
     }
 
     @Test
-    void aReadySubmissionIsAConflictAndSavedOrUnknownAreNotFound() {
+    void savedOrUnknownSubmissionsAreNotFound() {
         try (ApiClient admin = admin();
-                ApiClient owner = owner();
                 RecipeTestSupport.User cook = RecipeTestSupport.newUser(port, jdbc, "Saver")) {
-            UUID ready = SubmissionTestSupport.submit(owner, SubmissionTestSupport.RECIPE);
-            AdminTestSupport.analyse(jdbc, worker, ready);
             UUID recipe = RecipeTestSupport.insertRecipe(jdbc, cook.id(), "Saved dal");
             UUID saved = RecipeTestSupport.sourceSubmission(jdbc, recipe);
 
-            Response conflict = retry(admin, ready);
-
-            assertThat(conflict.status()).isEqualTo(409);
-            assertThat(conflict.code()).isEqualTo("SUBMISSION_STATUS_CONFLICT");
-            assertThat(conflict.json().path("currentStatus").asString()).isEqualTo("ANALYSIS_READY");
             assertThat(retry(admin, saved).code()).isEqualTo("SUBMISSION_NOT_FOUND");
             assertThat(retry(admin, UUID.randomUUID()).status()).isEqualTo(404);
             assertThat(status(jdbc, saved)).isEqualTo("SAVED");
@@ -288,7 +283,7 @@ class AdminRetryIT {
             assertThat(history.get(1).trigger()).isEqualTo(AttemptTrigger.ADMIN_RETRY);
             assertThat(history.get(1).failureDetail()).isEqualTo("lease expired");
             assertThat(history.get(2).trigger()).isEqualTo(AttemptTrigger.RECOVERY);
-            assertThat(status(jdbc, id)).isEqualTo("ANALYSIS_READY");
+            assertThat(status(jdbc, id)).isEqualTo("SAVED");
         }
     }
 
@@ -367,7 +362,8 @@ class AdminRetryIT {
                     .containsExactly(
                             entry(adminId, id, "SUCCESS", null),
                             entry(adminId, id, "SUCCESS", null),
-                            entry(adminId, id, "REFUSED", "SUBMISSION_STATUS_CONFLICT"),
+                            // Analysed, so saved: administrators no longer see it (010).
+                            entry(adminId, id, "REFUSED", "SUBMISSION_NOT_FOUND"),
                             entry(adminId, unknown, "REFUSED", "SUBMISSION_NOT_FOUND"));
         }
     }

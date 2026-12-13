@@ -1,20 +1,32 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getJson } from '../../api/client';
-import { renderRoute } from '../../test/renderRoute';
-import { okResult, problem } from '../submissions/testData';
+import { listSubmissions } from '../submissions/submissionsApi';
+import { entries, entry, okResult, problem } from '../submissions/testData';
 import { MyRecipesPage } from './MyRecipesPage';
 import { expectCardPhoto, photo } from '../../components/photo/testData';
 import { page, summary } from './testData';
 
 vi.mock('../../api/client', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../api/client')>();
-  return { ...actual, getJson: vi.fn() };
+  return { ...actual, getJson: vi.fn(), putJson: vi.fn(() => new Promise(() => undefined)) };
+});
+
+// The unfinished entries have their own call, so getJson stays the recipe list only.
+vi.mock('../submissions/submissionsApi', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../submissions/submissionsApi')>();
+  return { ...actual, listSubmissions: vi.fn() };
 });
 
 const mockedGet = vi.mocked(getJson);
+const mockedEntries = vi.mocked(listSubmissions);
+
+const unfinished = (items = [entry({ id: 'dal', title: 'Dal' })]) => ({
+  ok: true as const,
+  value: entries(items),
+});
 
 const PANEER = summary({ id: 'a', name: 'Paneer Butter Masala' });
 const CHICKEN = summary({
@@ -65,20 +77,57 @@ function show(entries: (string | { pathname: string; state: unknown })[] = ['/']
 const url = () => screen.getByTestId('url').textContent;
 
 describe('MyRecipesPage', () => {
-  afterEach(() => {
-    mockedGet.mockReset();
+  beforeEach(() => {
+    mockedEntries.mockResolvedValue(unfinished([]));
   });
 
-  it('is headed My Recipes and links to pending AI submissions', async () => {
+  afterEach(() => {
+    mockedGet.mockReset();
+    mockedEntries.mockReset();
+  });
+
+  it('is headed My Recipes and shows the entries in review above the recipes', async () => {
     mockedGet.mockResolvedValue(okResult(page([PANEER])));
-    renderRoute(<MyRecipesPage />, { path: '/' });
+    mockedEntries.mockResolvedValue(unfinished());
+    show();
 
     expect(screen.getByRole('heading', { level: 1, name: 'My Recipes' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Pending AI submissions' })).toHaveAttribute(
-      'href',
-      '/submissions',
-    );
+    expect(await screen.findByRole('heading', { name: 'In review (1)' })).toBeVisible();
     expect(await screen.findByRole('link', { name: PANEER.name })).toBeVisible();
+    expect(screen.queryByRole('link', { name: /pending/i })).not.toBeInTheDocument();
+  });
+
+  it('shows only the entries, without search or empty message, before the first recipe', async () => {
+    mockedGet.mockResolvedValue(okResult(page([])));
+    mockedEntries.mockResolvedValue(unfinished());
+    show();
+
+    expect(await screen.findByRole('link', { name: /Dal/ })).toBeVisible();
+    await waitFor(() => {
+      expect(screen.getByText('Search recipes')).not.toBeVisible();
+    });
+    expect(screen.queryByText('You haven’t saved any recipes yet.')).not.toBeInTheDocument();
+  });
+
+  it('hides the entries while searching', async () => {
+    mockedGet.mockResolvedValue(okResult(page([PANEER])));
+    mockedEntries.mockResolvedValue(unfinished());
+    show(['/?q=butter']);
+
+    expect(await screen.findByRole('link', { name: PANEER.name })).toBeVisible();
+    expect(screen.queryByRole('heading', { name: /In review/ })).not.toBeInTheDocument();
+  });
+
+  it('reads the recipes again when an entry has become one', async () => {
+    mockedGet.mockResolvedValueOnce(okResult(page([PANEER])));
+    mockedGet.mockResolvedValue(okResult(page([CHICKEN, PANEER])));
+    mockedEntries.mockResolvedValueOnce(unfinished()).mockResolvedValue(unfinished([]));
+    show();
+
+    expect(
+      await screen.findByRole('link', { name: CHICKEN.name }, { timeout: 3000 }),
+    ).toBeVisible();
+    expect(screen.queryByRole('heading', { name: /In review/ })).not.toBeInTheDocument();
   });
 
   it('says in words whether each recipe is Public or Private', async () => {
@@ -87,8 +136,23 @@ describe('MyRecipesPage', () => {
     await screen.findByRole('link', { name: PANEER.name });
 
     const [first, second] = screen.getAllByRole('listitem') as [HTMLElement, HTMLElement];
-    expect(within(first).getByText('Public')).toBeVisible();
-    expect(within(second).getByText('Private')).toBeVisible();
+    expect(within(first).getByRole('button', { name: `Public: ${PANEER.name}` })).toHaveTextContent(
+      'Public',
+    );
+    expect(
+      within(second).getByRole('button', { name: `Private: ${CHICKEN.name}` }),
+    ).toHaveTextContent('Private');
+  });
+
+  it('does not open the recipe when its switch is used', async () => {
+    mockedGet.mockResolvedValue(okResult(page([PANEER])));
+    const user = userEvent.setup();
+    show();
+
+    // jsdom cannot show the dialog, and this request is left unanswered: only the URL matters.
+    await user.click(await screen.findByRole('button', { name: `Private: ${PANEER.name}` }));
+
+    expect(url()).toBe('/');
   });
 
   it('shows loading, then a card per recipe', async () => {

@@ -52,12 +52,10 @@ class AdminDashboardIT {
     }
 
     private UUID saveRecipe(ApiClient owner, String name) {
-        UUID submission = SubmissionTestSupport.submit(owner, SubmissionTestSupport.RECIPE);
+        UUID submission = SubmissionTestSupport.submit(
+                owner, name, SubmissionTestSupport.INGREDIENTS, SubmissionTestSupport.RECIPE);
         AdminTestSupport.analyse(jdbc, worker, submission);
-        Response saved =
-                owner.post("/api/v1/submissions/" + submission + "/recipe", SubmissionTestSupport.saveBody(name));
-        assertThat(saved.status()).as(saved.body()).isEqualTo(201);
-        return UUID.fromString(saved.json().path("recipeId").asString());
+        return SubmissionTestSupport.recipeIdOf(jdbc, submission);
     }
 
     @Test
@@ -77,9 +75,6 @@ class AdminDashboardIT {
                         .isEqualTo(200);
 
                 AdminTestSupport.failedSubmission(first, jdbc, worker, "provider-error");
-                // Ready for review: counted by neither submission figure.
-                AdminTestSupport.analyse(
-                        jdbc, worker, SubmissionTestSupport.submit(first, SubmissionTestSupport.RECIPE));
                 // The worker is run only by hand in tests, so these two stay where they are put.
                 SubmissionTestSupport.submit(second, SubmissionTestSupport.RECIPE);
                 jdbc.update(

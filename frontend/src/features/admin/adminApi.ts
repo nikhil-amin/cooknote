@@ -28,7 +28,10 @@ export interface AdminSubmission {
   ownerUsername: string;
   submittedAt: string;
   statusChangedAt: string;
-  originalText: string;
+  /** Null, like ingredients, only for an entry created before feature 010. */
+  title: string | null;
+  ingredients: string | null;
+  method: string;
   attempts: AdminAttempt[];
 }
 
@@ -61,7 +64,7 @@ function isSubmission(value: unknown): value is AdminSubmission {
   return (
     typeof value === 'object' &&
     value !== null &&
-    typeof (value as Record<string, unknown>).originalText === 'string' &&
+    typeof (value as Record<string, unknown>).method === 'string' &&
     Array.isArray((value as Record<string, unknown>).attempts)
   );
 }
@@ -119,7 +122,8 @@ export interface AdminSummary {
   submittedAt: string;
   statusChangedAt: string;
   attemptCount: number;
-  textPreview: string;
+  /** The entry's title, or a preview of the method for an entry without one. */
+  title: string;
 }
 
 export interface AdminSummaryPage {

@@ -23,7 +23,9 @@ export function adminSubmission(overrides: Partial<AdminSubmission> = {}): Admin
     ownerUsername: 'priya_cooks',
     submittedAt: '2026-12-13T09:15:02Z',
     statusChangedAt: '2026-12-13T09:15:40Z',
-    originalText: 'Chop two <b>onions</b>.\nFry until golden.',
+    title: 'Onion fry',
+    ingredients: '2 onions\n1 tbsp oil',
+    method: 'Chop two <b>onions</b>.\nFry until golden.',
     attempts: [attempt()],
     ...overrides,
   };
@@ -37,7 +39,7 @@ export function summary(overrides: Partial<AdminSummary> = {}): AdminSummary {
     submittedAt: '2026-12-13T09:15:02Z',
     statusChangedAt: '2026-12-13T09:15:40Z',
     attemptCount: 3,
-    textPreview: 'I take two onions…',
+    title: 'Onion fry',
     ...overrides,
   };
 }

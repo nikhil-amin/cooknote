@@ -9,12 +9,14 @@ import {
   SORT_OPTIONS,
   toSearchParams,
 } from './listQuery';
+import { InReviewGroup } from './InReviewGroup';
 import { RecipeCard } from './RecipeCard';
 import {
   listRecipes,
   type RecipeListParams,
   type RecipeSort,
   type RecipeSummary,
+  type RecipeVisibility,
 } from './recipesApi';
 import { useDebouncedValue } from './useDebouncedValue';
 import './recipes.css';
@@ -142,6 +144,43 @@ export function MyRecipesPage() {
     });
   }
 
+  // An entry became a recipe: re-read the pages already shown, without losing the place.
+  async function refreshShown() {
+    if (load.state !== 'loaded' || load.key !== key) {
+      setAttempt((value) => value + 1);
+      return;
+    }
+    const items: RecipeSummary[] = [];
+    let hasMore = false;
+    for (let page = 0; page <= load.page; page++) {
+      const outcome = await listRecipes(query, page);
+      if (!outcome.ok) {
+        return;
+      }
+      items.push(...outcome.value.items);
+      hasMore = outcome.value.hasMore;
+    }
+    setLoad((previous) =>
+      previous.state === 'loaded' && previous.key === load.key
+        ? { ...previous, items, hasMore }
+        : previous,
+    );
+  }
+
+  function showVisibility(id: string, visibility: RecipeVisibility) {
+    setLoad((previous) =>
+      previous.state === 'loaded'
+        ? {
+            ...previous,
+            items: previous.items.map((item) => (item.id === id ? { ...item, visibility } : item)),
+          }
+        : previous,
+    );
+  }
+
+  const [entryCount, setEntryCount] = useState<number | null>(null);
+  const searching = query.q !== '' || query.classification !== null;
+
   function clear() {
     setText('');
     show(DEFAULT_QUERY);
@@ -150,6 +189,8 @@ export function MyRecipesPage() {
 
   const loaded = load.state === 'loaded' ? load : null;
   const emptyCollection = loaded !== null && loaded.items.length === 0 && !loaded.filtered;
+  // With entries but no recipes yet, only the In review group shows.
+  const onlyEntries = emptyCollection && !searching && (entryCount ?? 0) > 0;
   const noResults = loaded !== null && loaded.items.length === 0 && loaded.filtered;
 
   return (
@@ -160,12 +201,12 @@ export function MyRecipesPage() {
             {flash}
           </p>
         )}
-        <p>
-          <Link className="nav-link" to="/submissions">
-            Pending AI submissions
-          </Link>
-        </p>
-        <search className="recipe-search" role="search">
+        <InReviewGroup
+          hidden={searching}
+          onCount={setEntryCount}
+          onEntryLeft={() => void refreshShown()}
+        />
+        <search className="recipe-search" role="search" hidden={onlyEntries}>
           <div className="field">
             <label className="field__label" htmlFor="recipe-search">
               Search recipes
@@ -242,7 +283,7 @@ export function MyRecipesPage() {
             </div>
           </div>
         )}
-        {emptyCollection && (
+        {emptyCollection && entryCount === 0 && (
           <div className="stack">
             <p>You haven’t saved any recipes yet.</p>
             <p>
@@ -266,7 +307,14 @@ export function MyRecipesPage() {
           <>
             <ul className="recipe-cards">
               {loaded.items.map((item) => (
-                <RecipeCard key={item.id} recipe={item} listSearch={key === '' ? '' : `?${key}`} />
+                <RecipeCard
+                  key={item.id}
+                  recipe={item}
+                  listSearch={key === '' ? '' : `?${key}`}
+                  onVisibilityChange={(visibility) => {
+                    showVisibility(item.id, visibility);
+                  }}
+                />
               ))}
             </ul>
             {moreError !== null && <p className="notice notice--warning">{moreError}</p>}

@@ -95,27 +95,64 @@ export const FR_AI_01_EXAMPLE =
   'curry leaves. Then add onions and cook until golden. Add tomatoes, turmeric, chilli powder and ' +
   'salt. Cook until soft. Add paneer and cook for five more minutes.';
 
-/** Submits `text` through the Add Recipe screen and waits for the submission screen. */
-export async function addRecipeViaUi(page: Page, text: string) {
-  await page.goto('/recipes/new');
-  await page.getByLabel('Recipe description').fill(text);
-  await page.getByRole('button', { name: 'Analyse Recipe' }).click();
-  await expect(page).toHaveURL(/\/submissions\/[0-9a-f-]{36}$/);
+/** What the user writes on Add Recipe, with an optional photo file. */
+export interface RecipeText {
+  title: string;
+  ingredients: string;
+  method: string;
+  photo?: string;
 }
 
-/**
- * Adds a recipe through AI, reviews the draft with the given name and classification, and saves
- * it. Returns the submission's URL.
- */
+export const FR_AI_01_INGREDIENTS = [
+  'two onions',
+  'three tomatoes',
+  'some oil',
+  'mustard seeds',
+  'curry leaves',
+  'turmeric',
+  'chilli powder',
+  'salt',
+  'paneer',
+].join('\n');
+
+/** A recipe made of the FR-AI-01 example. */
+export function recipeText(title: string, overrides: Partial<RecipeText> = {}): RecipeText {
+  return { title, ingredients: FR_AI_01_INGREDIENTS, method: FR_AI_01_EXAMPLE, ...overrides };
+}
+
+/** Adds a recipe through the Add Recipe screen and waits to be back on My Recipes. */
+export async function submitRecipeViaUi(page: Page, text: RecipeText) {
+  await page.goto('/recipes/new');
+  await page.getByLabel('Title').fill(text.title);
+  await page.getByLabel('Ingredients').fill(text.ingredients);
+  await page.getByLabel('Method').fill(text.method);
+  if (text.photo !== undefined) {
+    await page.locator('input[type="file"]').setInputFiles(text.photo);
+  }
+  await page.getByRole('button', { name: 'Add recipe' }).click();
+  await expect(myRecipesHeading(page)).toBeVisible();
+}
+
+/** Adds a recipe and waits until the analysis has saved it, private, in My Recipes. */
+export async function createRecipe(page: Page, text: RecipeText) {
+  await submitRecipeViaUi(page, text);
+  await expect(page.getByRole('link', { name: text.title, exact: true })).toBeVisible({
+    timeout: 10_000,
+  });
+}
+
+/** `createRecipe` with a name and the classification the analyser should give it. */
 export async function saveRecipeViaUi(page: Page, name: string, classification: 'Veg' | 'Non-veg') {
-  await addRecipeViaUi(page, FR_AI_01_EXAMPLE);
-  const submissionUrl = page.url();
-  await page.getByRole('link', { name: 'Review draft' }).click({ timeout: 10_000 });
-  await page.getByLabel('Recipe name').fill(name);
-  await page.getByRole('radio', { name: classification, exact: true }).check();
-  await page.getByRole('button', { name: 'Save Recipe' }).click();
-  await waitForStatusText(page, 'Recipe saved. Only you can see it.');
-  return submissionUrl;
+  const ingredients =
+    classification === 'Veg' ? FR_AI_01_INGREDIENTS : `500 g chicken\n${FR_AI_01_INGREDIENTS}`;
+  await createRecipe(page, recipeText(name, { ingredients }));
+}
+
+/** Opens an unfinished recipe from the In review group on My Recipes. */
+export async function openEntryViaUi(page: Page, title: string) {
+  await page.goto('/');
+  await page.locator('.entry-card', { hasText: title }).getByRole('link').click();
+  await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
 }
 
 /** Opens a saved recipe from My Recipes. Returns its URL, which is also its shareable link. */
@@ -138,7 +175,7 @@ export async function openAnonymousPage(browser: Browser, options?: BrowserConte
   return context.newPage();
 }
 
-/** Waits until the submission screen's live status line shows `text`. */
+/** Waits until the In review screen’s live status line shows `text`. */
 export async function waitForStatusText(page: Page, text: string, timeout = 10_000) {
   await expect(page.locator('main [role="status"][aria-live="polite"]')).toContainText(text, {
     timeout,

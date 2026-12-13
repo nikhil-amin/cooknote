@@ -2,8 +2,8 @@ package com.nikhilamin.cooknote.submission;
 
 import static com.nikhilamin.cooknote.submission.SubmissionTestSupport.RECIPE;
 import static com.nikhilamin.cooknote.submission.SubmissionTestSupport.get;
+import static com.nikhilamin.cooknote.submission.SubmissionTestSupport.method;
 import static com.nikhilamin.cooknote.submission.SubmissionTestSupport.newUser;
-import static com.nikhilamin.cooknote.submission.SubmissionTestSupport.originalText;
 import static com.nikhilamin.cooknote.submission.SubmissionTestSupport.submit;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -25,7 +25,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import tools.jackson.databind.JsonNode;
 
-/** Submit, get and list (FR-001–FR-004, FR-020; spec US1 scenario 1, US3 scenarios 1–4). */
+/** Add, get and list (010 contracts/submissions-api.md; FR-001 to FR-006, FR-020). */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Import({PostgresTestcontainer.class, MutableTestClock.class})
 class SubmissionApiIT {
@@ -38,12 +38,12 @@ class SubmissionApiIT {
     @Autowired
     private JdbcTemplate jdbc;
 
-    // --- Submit and get ---------------------------------------------------------------------
+    // --- Add and get ------------------------------------------------------------------------
 
     @Test
-    void submitStoresTheTextAndAnswersPending() {
+    void addingStoresTheThreeTextsAndAnswersPending() {
         try (ApiClient client = newUser(port, "Submitter")) {
-            Response response = client.post("/api/v1/submissions", Map.of("text", RECIPE));
+            Response response = client.post("/api/v1/submissions", entry("Dal", "1 cup dal", "Boil it."));
 
             assertThat(response.status()).isEqualTo(201);
             String id = response.json().path("id").asString();
@@ -53,19 +53,24 @@ class SubmissionApiIT {
             assertThat(response.json().path("status").asString()).isEqualTo("PENDING_ANALYSIS");
             assertThat(SubmissionTestSupport.status(jdbc, UUID.fromString(id))).isEqualTo("PENDING_ANALYSIS");
             assertThat(SubmissionTestSupport.attemptCount(jdbc, UUID.fromString(id)))
-                    .as("no analysis before the text is stored")
+                    .as("no analysis before the texts are stored")
                     .isZero();
         }
     }
 
     @Test
-    void textIsStoredByteForByteIncludingSurroundingWhitespace() {
+    void textsAreStoredExactlyIncludingSurroundingWhitespace() {
+        String title = "  My " + EMOJI + " dal  ";
+        String ingredients = "\n2 onions \r\n  salt\n";
         String text = "  \n\tLine one,  spaced \r\nLine two " + EMOJI + "\n\n  ";
         try (ApiClient client = newUser(port, "Exact")) {
-            UUID id = submit(client, text);
+            UUID id = submit(client, title, ingredients, text);
 
-            assertThat(originalText(jdbc, id)).isEqualTo(text);
-            assertThat(get(client, id).json().path("originalText").asString()).isEqualTo(text);
+            assertThat(method(jdbc, id)).isEqualTo(text);
+            JsonNode json = get(client, id).json();
+            assertThat(json.path("title").asString()).isEqualTo(title);
+            assertThat(json.path("ingredients").asString()).isEqualTo(ingredients);
+            assertThat(json.path("method").asString()).isEqualTo(text);
         }
     }
 
@@ -82,59 +87,89 @@ class SubmissionApiIT {
             JsonNode json = response.json();
             assertThat(json.path("id").asString()).isEqualTo(id.toString());
             assertThat(json.path("status").asString()).isEqualTo("PENDING_ANALYSIS");
-            assertThat(json.path("originalText").asString()).isEqualTo(RECIPE);
+            assertThat(json.path("method").asString()).isEqualTo(RECIPE);
+            assertThat(json.path("version").asInt()).isZero();
+            assertThat(json.path("editable").asBoolean()).isTrue();
             assertThat(json.path("submittedAt").asString()).isNotBlank();
             assertThat(json.path("statusChangedAt").asString()).isNotBlank();
-            for (String member : List.of("failure", "retry", "draft", "recipeId")) {
+            for (String member : List.of("photo", "lockReason", "failure", "retry", "recipeId")) {
                 assertThat(json.has(member)).as(member + " present").isTrue();
                 assertThat(json.get(member).isNull()).as(member + " null").isTrue();
             }
+            assertThat(json.has("draft")).isFalse();
         }
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"", " ", "  \n\t \r\n "})
-    void blankTextIsRequired(String text) {
+    void blankFieldsAreAllRequired(String blank) {
         try (ApiClient client = newUser(port, "Blank")) {
-            assertFieldError(client.post("/api/v1/submissions", Map.of("text", text)), "REQUIRED");
+            assertFieldErrors(
+                    client.post("/api/v1/submissions", entry(blank, blank, blank)),
+                    "title:REQUIRED",
+                    "ingredients:REQUIRED",
+                    "method:REQUIRED");
             assertNoSubmissions(client);
         }
     }
 
     @Test
-    void missingTextIsRequired() {
+    void missingFieldsAreRequired() {
         try (ApiClient client = newUser(port, "Missing")) {
-            assertFieldError(client.post("/api/v1/submissions", Map.of()), "REQUIRED");
-            assertFieldError(client.post("/api/v1/submissions", "{\"text\": null}"), "REQUIRED");
+            assertFieldErrors(
+                    client.post("/api/v1/submissions", Map.of()),
+                    "title:REQUIRED",
+                    "ingredients:REQUIRED",
+                    "method:REQUIRED");
+            assertFieldErrors(
+                    client.post("/api/v1/submissions", "{\"title\": \"T\", \"ingredients\": null}"),
+                    "ingredients:REQUIRED",
+                    "method:REQUIRED");
             assertNoSubmissions(client);
         }
     }
 
     @Test
-    void textLimitCountsCodePoints() {
+    void limitsCountCodePoints() {
         try (ApiClient client = newUser(port, "Long")) {
-            assertFieldError(client.post("/api/v1/submissions", Map.of("text", "a".repeat(10_001))), "TEXT_TOO_LONG");
-            assertFieldError(client.post("/api/v1/submissions", Map.of("text", EMOJI.repeat(10_001))), "TEXT_TOO_LONG");
+            assertFieldErrors(
+                    client.post(
+                            "/api/v1/submissions", entry(EMOJI.repeat(201), "a".repeat(5_001), EMOJI.repeat(10_001))),
+                    "title:TOO_LONG",
+                    "ingredients:TOO_LONG",
+                    "method:TOO_LONG");
             assertNoSubmissions(client);
 
-            UUID tenThousandEmoji = submit(client, EMOJI.repeat(10_000));
-            assertThat(originalText(jdbc, tenThousandEmoji)).isEqualTo(EMOJI.repeat(10_000));
-            assertThat(submit(client, "a".repeat(10_000))).isNotNull();
+            UUID id = submit(client, EMOJI.repeat(200), EMOJI.repeat(5_000), EMOJI.repeat(10_000));
+            assertThat(method(jdbc, id)).isEqualTo(EMOJI.repeat(10_000));
         }
     }
 
     @Test
     void nulCharacterIsRefused() {
         try (ApiClient client = newUser(port, "Nul")) {
-            assertFieldError(client.post("/api/v1/submissions", Map.of("text", "Chop\u0000onions")), "TEXT_INVALID");
+            assertFieldErrors(
+                    client.post("/api/v1/submissions", entry("Dal", "salt", "Chop\u0000onions")),
+                    "method:TEXT_INVALID");
             assertNoSubmissions(client);
+        }
+    }
+
+    @Test
+    void theSaveEndpointIsGone() {
+        try (ApiClient client = newUser(port, "Saver")) {
+            UUID id = submit(client, RECIPE);
+
+            Response response = client.post("/api/v1/submissions/" + id + "/recipe", Map.of("name", "Mine"));
+
+            assertThat(response.status()).isEqualTo(404);
         }
     }
 
     @Test
     void signedOutRequestsAre401() {
         try (ApiClient client = new ApiClient(port)) {
-            Response submit = client.post("/api/v1/submissions", Map.of("text", RECIPE));
+            Response submit = client.post("/api/v1/submissions", entry("Dal", "dal", "Boil."));
             assertThat(submit.status()).isEqualTo(401);
             assertThat(submit.code()).isEqualTo("NOT_AUTHENTICATED");
             assertThat(client.get("/api/v1/submissions").status()).isEqualTo(401);
@@ -157,25 +192,25 @@ class SubmissionApiIT {
     // --- List (FR-020) ----------------------------------------------------------------------
 
     @Test
-    void listShowsOnlyTheOwnersOpenSubmissionsNewestFirst() {
+    void listShowsOnlyTheOwnersUnfinishedEntriesNewestFirst() {
         try (ApiClient owner = newUser(port, "Lister");
                 ApiClient other = newUser(port, "Other")) {
             UUID pending = submit(owner, "pending " + RECIPE);
             UUID processing = submit(owner, "processing " + RECIPE);
             UUID failed = submit(owner, "failed " + RECIPE);
-            UUID ready = submit(owner, "ready " + RECIPE);
             UUID saved = submit(owner, "saved " + RECIPE);
             UUID othersSubmission = submit(other, "others " + RECIPE);
-            setStatuses(pending, processing, failed, ready, saved);
+            setStatuses(pending, processing, failed, saved);
 
             JsonNode page = owner.get("/api/v1/submissions").json();
 
-            assertThat(ids(page)).containsExactly(ready, failed, processing, pending);
+            assertThat(ids(page)).containsExactly(failed, processing, pending);
             assertThat(ids(page)).doesNotContain(saved, othersSubmission);
-            assertThat(page.path("items").get(0).path("status").asString()).isEqualTo("ANALYSIS_READY");
-            assertThat(page.path("items").get(1).path("status").asString()).isEqualTo("FAILED");
-            assertThat(page.path("items").get(2).path("status").asString()).isEqualTo("PROCESSING");
-            assertThat(page.path("items").get(3).path("status").asString()).isEqualTo("PENDING_ANALYSIS");
+            assertThat(page.path("items").get(0).path("status").asString()).isEqualTo("FAILED");
+            assertThat(page.path("items").get(1).path("status").asString()).isEqualTo("PROCESSING");
+            assertThat(page.path("items").get(2).path("status").asString()).isEqualTo("PENDING_ANALYSIS");
+            assertThat(page.path("items").get(0).path("title").asString()).isEqualTo(SubmissionTestSupport.TITLE);
+            assertThat(page.path("items").get(0).path("photo").isNull()).isTrue();
             assertThat(page.path("items").get(0).path("submittedAt").asString()).isNotBlank();
             assertThat(page.path("page").asInt()).isZero();
             assertThat(page.path("size").asInt()).isEqualTo(20);
@@ -194,18 +229,18 @@ class SubmissionApiIT {
     }
 
     @Test
-    void previewIsCutAt120CodePointsWithAnEllipsis() {
+    void anOldEntryIsListedByTheStartOfItsMethod() {
         try (ApiClient client = newUser(port, "Preview")) {
             String exact = "b".repeat(120);
-            submit(client, "a".repeat(130));
-            submit(client, EMOJI.repeat(125));
-            submit(client, exact);
+            insertOldEntry(client, "a".repeat(130), 3);
+            insertOldEntry(client, EMOJI.repeat(125), 2);
+            insertOldEntry(client, exact, 1);
 
             JsonNode items = client.get("/api/v1/submissions").json().path("items");
 
-            assertThat(items.get(0).path("textPreview").asString()).isEqualTo(exact);
-            assertThat(items.get(1).path("textPreview").asString()).isEqualTo(EMOJI.repeat(120) + "…");
-            assertThat(items.get(2).path("textPreview").asString()).isEqualTo("a".repeat(120) + "…");
+            assertThat(items.get(0).path("title").asString()).isEqualTo(exact);
+            assertThat(items.get(1).path("title").asString()).isEqualTo(EMOJI.repeat(120) + "…");
+            assertThat(items.get(2).path("title").asString()).isEqualTo("a".repeat(120) + "…");
         }
     }
 
@@ -239,9 +274,26 @@ class SubmissionApiIT {
 
     // --- Helpers ----------------------------------------------------------------------------
 
-    private void setStatuses(UUID pending, UUID processing, UUID failed, UUID ready, UUID saved) {
+    private static Map<String, String> entry(String title, String ingredients, String method) {
+        return Map.of("title", title, "ingredients", ingredients, "method", method);
+    }
+
+    /** An entry from before feature 010, with one text, submitted {@code minutesAgo}. */
+    private void insertOldEntry(ApiClient client, String text, int minutesAgo) {
+        UUID existing = submit(client, RECIPE);
+        jdbc.update("""
+                INSERT INTO submission (id, owner_id, method_text, planned_recipe_id, status, created_at,
+                                        status_changed_at, next_attempt_trigger)
+                SELECT gen_random_uuid(), owner_id, ?, gen_random_uuid(), 'PENDING_ANALYSIS',
+                       now() - make_interval(mins => ?), now(), 'SUBMISSION'
+                  FROM submission WHERE id = ?
+                """, text, minutesAgo, existing);
+        jdbc.update("DELETE FROM submission WHERE id = ?", existing);
+    }
+
+    private void setStatuses(UUID pending, UUID processing, UUID failed, UUID saved) {
         // Distinct, ordered submission times; statuses set directly so no worker is involved.
-        UUID[] ordered = {pending, processing, failed, ready, saved};
+        UUID[] ordered = {pending, processing, failed, saved};
         for (int i = 0; i < ordered.length; i++) {
             jdbc.update(
                     "UPDATE submission SET created_at = now() - make_interval(mins => ?) WHERE id = ?",
@@ -255,11 +307,7 @@ class SubmissionApiIT {
                 "UPDATE submission SET status = 'FAILED', last_failed_at = now(), last_failure_category = 'PROVIDER_ERROR'"
                         + " WHERE id = ?",
                 failed);
-        String draft = "{\"name\":\"n\",\"classification\":\"VEG\",\"ingredients\":[],\"steps\":[\"s\"],"
-                + "\"prepMinutes\":null,\"cookMinutes\":null,\"servings\":null,\"notes\":[]}";
-        jdbc.update(
-                "UPDATE submission SET status = 'ANALYSIS_READY', draft = CAST(? AS jsonb) WHERE id = ?", draft, ready);
-        jdbc.update("UPDATE submission SET status = 'SAVED', draft = CAST(? AS jsonb) WHERE id = ?", draft, saved);
+        jdbc.update("UPDATE submission SET status = 'SAVED' WHERE id = ?", saved);
     }
 
     private static List<UUID> ids(JsonNode page) {
@@ -269,12 +317,16 @@ class SubmissionApiIT {
         return ids;
     }
 
-    private static void assertFieldError(Response response, String code) {
+    /** Each expected error is {@code field:CODE}; all of them are reported together. */
+    private static void assertFieldErrors(Response response, String... expected) {
         assertThat(response.status()).as(response.body()).isEqualTo(400);
         assertThat(response.code()).isEqualTo("VALIDATION_FAILED");
-        JsonNode error = response.json().path("errors").get(0);
-        assertThat(error.path("field").asString()).isEqualTo("text");
-        assertThat(error.path("code").asString()).isEqualTo(code);
+        List<String> errors = new ArrayList<>();
+        response.json()
+                .path("errors")
+                .forEach(error -> errors.add(error.path("field").asString() + ":"
+                        + error.path("code").asString()));
+        assertThat(errors).containsExactlyInAnyOrder(expected);
     }
 
     private static void assertNoSubmissions(ApiClient client) {

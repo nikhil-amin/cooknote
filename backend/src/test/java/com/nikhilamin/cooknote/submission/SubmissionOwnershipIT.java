@@ -3,7 +3,6 @@ package com.nikhilamin.cooknote.submission;
 import static com.nikhilamin.cooknote.submission.SubmissionTestSupport.RECIPE;
 import static com.nikhilamin.cooknote.submission.SubmissionTestSupport.newUser;
 import static com.nikhilamin.cooknote.submission.SubmissionTestSupport.recipeCount;
-import static com.nikhilamin.cooknote.submission.SubmissionTestSupport.saveBody;
 import static com.nikhilamin.cooknote.submission.SubmissionTestSupport.status;
 import static com.nikhilamin.cooknote.submission.SubmissionTestSupport.submit;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -55,7 +54,7 @@ class SubmissionOwnershipIT {
     void foreignIdsAreNotFoundOnEveryEndpoint() {
         try (ApiClient owner = newUser(port, "Owner");
                 ApiClient intruder = newUser(port, "Intruder")) {
-            UUID ready = submit(owner, RECIPE);
+            UUID saved = submit(owner, RECIPE);
             worker.runOnce();
             UUID failed = submit(owner, RECIPE + "\n#fake:provider-error");
             worker.runOnce();
@@ -65,10 +64,10 @@ class SubmissionOwnershipIT {
             List<BiFunction<ApiClient, UUID, Response>> endpoints = List.of(
                     (client, id) -> client.get("/api/v1/submissions/" + id),
                     (client, id) -> client.post("/api/v1/submissions/" + id + "/retry", null),
-                    (client, id) -> client.post("/api/v1/submissions/" + id + "/recipe", saveBody("Mine now")));
+                    (client, id) -> client.delete("/api/v1/submissions/" + id));
 
             for (BiFunction<ApiClient, UUID, Response> endpoint : endpoints) {
-                for (UUID foreign : List.of(ready, failed)) {
+                for (UUID foreign : List.of(saved, failed)) {
                     Response response = endpoint.apply(intruder, foreign);
                     Response unknownResponse = endpoint.apply(intruder, unknown);
 
@@ -82,11 +81,11 @@ class SubmissionOwnershipIT {
             JsonNode list = intruder.get("/api/v1/submissions").json();
             assertThat(list.path("items").isEmpty()).isTrue();
 
-            assertThat(status(jdbc, ready)).isEqualTo("ANALYSIS_READY");
+            assertThat(status(jdbc, saved)).isEqualTo("SAVED");
             assertThat(status(jdbc, failed)).isEqualTo("FAILED");
             assertThat(jdbc.queryForObject("SELECT retry_count FROM submission WHERE id = ?", Integer.class, failed))
                     .isZero();
-            assertThat(recipeCount(jdbc, ready)).isZero();
+            assertThat(recipeCount(jdbc, saved)).isEqualTo(1);
         }
     }
 
