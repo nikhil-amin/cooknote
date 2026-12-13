@@ -16,9 +16,13 @@ interface Props {
  * "Public recipe view"). A visitor is asked to log in first.
  */
 export function SaveRecipeButton(props: Props) {
-  const signedIn = useAuth().status === 'signed-in';
+  const auth = useAuth();
 
-  if (!signedIn) {
+  // Saving belongs to users; an administrator is offered nothing (009 research R4).
+  if (auth.role === 'ADMIN') {
+    return null;
+  }
+  if (auth.status !== 'signed-in') {
     const returnTo = new URLSearchParams({ returnTo: `/recipes/${props.recipeId}` });
     return (
       <div className="form__actions">

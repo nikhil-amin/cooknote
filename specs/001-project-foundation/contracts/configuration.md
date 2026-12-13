@@ -28,6 +28,12 @@ the Vite dev server all read.
 | `COOKNOTE_ANALYSIS_MAX_RECOVERIES` | no | `3` | no | backend | Automatic recoveries per submission before it becomes FAILED (feature 003) |
 | `COOKNOTE_FAKE_ANALYZER_FAILURE_SIMULATION` | no | `false` (`.env.example`: `true`) | no | backend | Honour `#fake:<mode>` lines to simulate analyzer failures; local development and tests only (feature 003) |
 | `COOKNOTE_PHOTO_STORAGE_DIR` | no | `../data/photos` | no | backend | Folder for recipe photo files; relative to the backend's working directory, created at startup if missing (feature 008) |
+| `COOKNOTE_ADMIN_BOOTSTRAP_ENABLED` | no | `false` | no | backend | Create the first administrator at startup if none exists (feature 009, ADR-0012) |
+| `COOKNOTE_ADMIN_BOOTSTRAP_USERNAME` | only when enabled | none | no | backend | Username of the first administrator (feature 009) |
+| `COOKNOTE_ADMIN_BOOTSTRAP_PASSWORD` | only when enabled | none | **yes** | backend | Password of the first administrator; remove after the first run (feature 009) |
+| `COOKNOTE_ADMIN_RETRY_LIMIT_PER_MINUTE` | no | `30` | no | backend | Administrator retries per administrator per minute; at least 1 (feature 009) |
+| `COOKNOTE_E2E_ADMIN_USERNAME` | for end-to-end tests | none | no | Playwright | An existing administrator for the admin journey (feature 009) |
+| `COOKNOTE_E2E_ADMIN_PASSWORD` | for end-to-end tests | none | **yes** | Playwright | Password of that administrator (feature 009) |
 
 ## Rules
 

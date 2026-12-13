@@ -2,7 +2,7 @@
 
 **Product:** CookNote
 **Tagline:** Your recipes, your way.
-**Document status:** Approved baseline — 2026-12-06; amended 2026-12-10 (OD-03, OD-04, OD-05, OD-06, OD-07, OD-09 resolved); amended 2026-12-13 (OD-08 resolved)
+**Document status:** Approved baseline — 2026-12-06; amended 2026-12-10 (OD-03, OD-04, OD-05, OD-06, OD-07, OD-09 resolved); amended 2026-12-13 (OD-08, OD-10 resolved)
 **Owner:** Project owner (approval required for any change to this document)
 
 ---
@@ -347,8 +347,8 @@ creation workflow.
   17. Admin dashboard
   18. Admin AI analysis management
 
-  Whether admin login is a separate screen or the standard login with role-based
-  redirect is open decision OD-10.
+  Admin login is the standard login with a role-based redirect to `/admin` (OD-10,
+  resolved 2026-12-13).
 
 ---
 
@@ -549,7 +549,7 @@ To be resolved at or before the feature specification that needs them:
 | OD-07 | ~~Sort options for My Recipes~~ **Resolved 2026-12-10** (see below) | Recipe management feature |
 | OD-08 | ~~Thumbnail sizes and output format~~ **Resolved 2026-12-13** (see below) | Photo feature |
 | OD-09 | ~~Whether servings is a number or free text~~ **Resolved 2026-12-10** (see below) | AI submission feature |
-| OD-10 | Separate admin login screen vs. standard login with role-based redirect | Admin feature |
+| OD-10 | ~~Separate admin login screen vs. standard login with role-based redirect~~ **Resolved 2026-12-13** (see below) | Admin feature |
 
 ### Resolved decisions
 
@@ -562,3 +562,4 @@ To be resolved at or before the feature specification that needs them:
 | OD-09 | Servings is **free text**, preserving the user's wording. | 2026-12-10, project owner | `specs/003-ai-recipe-creation/spec.md` (FR-008, FR-022) |
 | OD-07 | My Recipes offers four sorts: **recently updated** (default), **newest created**, **oldest created** and **name A–Z** (case-insensitive). | 2026-12-10, project owner | `specs/004-recipe-management/spec.md` (FR-004) |
 | OD-08 | Every uploaded photo is re-encoded to **WebP** in two versions: a card **thumbnail** of at most **400 px** and a **display** version of at most **1600 px**, each on the longest side and never enlarged. The uploaded original is not kept. | 2026-12-13, project owner | `specs/008-recipe-photos/spec.md` (FR-010) |
+| OD-10 | Administrators sign in on the **standard login** screen and are redirected to `/admin` by role; there is no separate admin login screen. An administrator account is **admin-only**: it uses the admin area, changes its own password and signs out, and every user feature is refused for it on the server. | 2026-12-13, project owner | `specs/009-admin-area/spec.md` (FR-006, FR-007) |

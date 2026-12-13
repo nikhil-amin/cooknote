@@ -71,7 +71,7 @@ public class SessionController {
         SessionResponse body = principal == null
                 ? SessionResponse.signedOut()
                 : accountService
-                        .currentUsername(principal.id())
+                        .currentAccount(principal.id())
                         .map(SessionResponse::signedIn)
                         .orElseGet(SessionResponse::signedOut);
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(body);
@@ -104,11 +104,16 @@ public class SessionController {
 
         loginThrottle.recordSuccess(body.username(), client);
         VerifiableAccount account = (VerifiableAccount) authenticated.getPrincipal();
+        // Before the session exists: an administrator whose sign-in cannot be recorded is not signed in.
+        if (account.principal().isAdmin()) {
+            accountService.recordAdminSignIn(account.principal().id());
+        }
         sessionSignIn.signIn(account.principal(), request, response);
         events.record(Event.LOGIN, Outcome.SUCCESS, account.principal().id());
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
-                .body(new AccountResponse(account.storedUsername()));
+                .body(new AccountResponse(
+                        account.storedUsername(), account.principal().role()));
     }
 
     @DeleteMapping
@@ -119,6 +124,9 @@ public class SessionController {
             @Parameter(hidden = true) @AuthenticationPrincipal @Nullable AccountPrincipal principal,
             HttpServletRequest request,
             HttpServletResponse response) {
+        if (principal != null && principal.isAdmin()) {
+            accountService.recordAdminSignOut(principal.id());
+        }
         logoutHandler.logout(
                 request, response, SecurityContextHolder.getContext().getAuthentication());
         if (principal != null) {

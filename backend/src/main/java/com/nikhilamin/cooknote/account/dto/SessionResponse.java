@@ -8,8 +8,8 @@ import org.jspecify.annotations.Nullable;
 public record SessionResponse(
         boolean authenticated, @Nullable AccountResponse account) {
 
-    public static SessionResponse signedIn(String username) {
-        return new SessionResponse(true, new AccountResponse(username));
+    public static SessionResponse signedIn(AccountResponse account) {
+        return new SessionResponse(true, account);
     }
 
     public static SessionResponse signedOut() {

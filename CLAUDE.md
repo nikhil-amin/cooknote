@@ -97,6 +97,23 @@ to the owner; do not quietly work around it.
   nullable `photo` member. Frontend: shared components in `frontend/src/components/photo`
   (`PhotoPicker`, `PhotoThumbnail`, `RecipePhotoImage`), `PhotoSection` and `RemovePhotoDialog` on
   recipe details; the edit page has no photo controls.
+- Admin area (feature `009-admin-area`), packages `com.nikhilamin.cooknote.admin` and `audit`.
+  `/api/v1/admin/**` requires role `ADMIN`; `GET /api/v1/account` and `PUT /api/v1/account/password`
+  any signed-in account; every other non-public endpoint requires `USER` (an administrator is not a
+  user). Account and session responses carry `role`. Endpoints `GET /api/v1/admin/dashboard`,
+  `GET /api/v1/admin/submissions` (`status`, `cursor`, `size`), `GET .../{id}` and
+  `POST .../{id}/retry`, plus the unaudited `GET .../{id}/status` that the details page polls (it
+  re-reads the audited details only when the status changes) — see
+  `specs/009-admin-area/contracts/admin-api.md`. Administrators see only
+  unfinished submissions, never drafts, saved recipes or photos. An admin retry uses trigger
+  `ADMIN_RETRY`, leaves the owner's retry count alone and is rate limited per administrator
+  (`COOKNOTE_ADMIN_RETRY_LIMIT_PER_MINUTE`). Sign-in, sign-out, password change, viewing a
+  submission, retries and the bootstrap are written to the append-only `audit_entry` table
+  (`AuditLog`; enums, IDs and codes only, never content). Migration `V11`. The first administrator
+  comes from the opt-in `AdminBootstrap` runner (ADR-0012, `COOKNOTE_ADMIN_BOOTSTRAP_*`). Frontend
+  routes `/admin`, `/admin/submissions`, `/admin/submissions/:id`, `/admin/password`
+  (`frontend/src/features/admin`, own `AdminLayout`). End-to-end admin tests need
+  `COOKNOTE_E2E_ADMIN_USERNAME`/`PASSWORD`.
 - API errors use RFC 9457 problem details under `/api/v1` (ADR-0014).
 - Settings come from the root `.env` (git-ignored); every setting is listed in `.env.example`
   and in `specs/001-project-foundation/contracts/configuration.md`.

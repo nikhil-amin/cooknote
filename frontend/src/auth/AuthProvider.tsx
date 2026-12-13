@@ -4,17 +4,20 @@ import {
   AuthContext,
   type AuthContextValue,
   type AuthStatus,
+  type Role,
   type SignOutReason,
+  toRole,
 } from './authContext';
 
 interface SessionBody {
   authenticated: boolean;
-  account?: { username: string };
+  account?: { username: string; role?: string };
 }
 
 interface AuthState {
   status: AuthStatus;
   username: string | null;
+  role: Role | null;
   reason: SignOutReason | null;
 }
 
@@ -27,6 +30,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AuthState>({
     status: 'loading',
     username: null,
+    role: null,
     reason: null,
   });
 
@@ -39,11 +43,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const body =
         result.kind === 'response' && result.ok ? (result.body as SessionBody | null) : null;
       if (body?.authenticated === true && typeof body.account?.username === 'string') {
-        setState({ status: 'signed-in', username: body.account.username, reason: null });
+        setState({
+          status: 'signed-in',
+          username: body.account.username,
+          role: toRole(body.account.role),
+          reason: null,
+        });
       } else {
         setState((current) =>
           current.status === 'loading'
-            ? { status: 'signed-out', username: null, reason: null }
+            ? { status: 'signed-out', username: null, role: null, reason: null }
             : current,
         );
       }
@@ -58,19 +67,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       onNotAuthenticated(() => {
         setState((current) =>
           current.status === 'signed-in'
-            ? { status: 'signed-out', username: null, reason: 'ended' }
+            ? { status: 'signed-out', username: null, role: null, reason: 'ended' }
             : current,
         );
       }),
     [],
   );
 
-  const signedIn = useCallback((username: string) => {
-    setState({ status: 'signed-in', username, reason: null });
+  const signedIn = useCallback((username: string, role: Role) => {
+    setState({ status: 'signed-in', username, role, reason: null });
   }, []);
 
   const signedOut = useCallback((reason: SignOutReason = 'logout') => {
-    setState({ status: 'signed-out', username: null, reason });
+    setState({ status: 'signed-out', username: null, role: null, reason });
   }, []);
 
   const value = useMemo<AuthContextValue>(

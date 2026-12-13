@@ -6,9 +6,11 @@ import { AuthContext, type AuthContextValue } from '../auth/authContext';
 
 /** An auth context value with spy callbacks; signed in as Cook_Book unless overridden. */
 export function makeAuth(overrides: Partial<AuthContextValue> = {}): AuthContextValue {
+  const signedIn = (overrides.status ?? 'signed-in') === 'signed-in';
   return {
     status: 'signed-in',
     username: 'Cook_Book',
+    role: signedIn ? 'USER' : null,
     reason: null,
     signedIn: vi.fn(),
     signedOut: vi.fn(),
@@ -32,11 +34,16 @@ function LocationDisplay() {
  */
 export function renderRoute(
   element: ReactElement,
-  { path, url = path, auth = makeAuth() }: { path: string; url?: string; auth?: AuthContextValue },
+  {
+    path,
+    url = path,
+    auth = makeAuth(),
+    state,
+  }: { path: string; url?: string; auth?: AuthContextValue; state?: unknown },
 ) {
   return render(
     <AuthContext value={auth}>
-      <MemoryRouter initialEntries={[url]}>
+      <MemoryRouter initialEntries={[state === undefined ? url : { pathname: url, state }]}>
         <Routes>
           <Route path={path} element={element} />
           <Route path="*" element={<LocationDisplay />} />

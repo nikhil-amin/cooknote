@@ -6,6 +6,7 @@ import {
   addRecipeViaUi,
   bookmarkRecipeViaUi,
   FR_AI_01_EXAMPLE,
+  loginAsAdmin,
   openAnonymousPage,
   openMyRecipeViaUi,
   publishRecipeViaUi,
@@ -434,6 +435,60 @@ for (const viewport of VIEWPORTS) {
       await page.goto('/');
       await expect(page.getByRole('link', { name: 'Pictured paneer' })).toBeVisible();
       await expectAccessible(page, label('My Recipes with a thumbnail and a placeholder'));
+    });
+  });
+}
+
+// 009 SC-009: the administration screens, and what a user sees at their address.
+for (const viewport of VIEWPORTS) {
+  test.describe(`admin screens, ${viewport.name}`, () => {
+    test.use({ viewport: { width: viewport.width, height: viewport.height } });
+
+    test('dashboard, lists, details, retry, change password and no access', async ({
+      page,
+      browser,
+    }) => {
+      test.setTimeout(120_000);
+      const label = (name: string) => `${name} (${viewport.name})`;
+      const marker = uniqueUsername('AxeFail');
+      const owner = await openAnonymousPage(browser, {
+        viewport: { width: viewport.width, height: viewport.height },
+      });
+      await registerViaUi(owner, uniqueUsername('AxeOwner'));
+      await addRecipeViaUi(owner, `${marker} ${FR_AI_01_EXAMPLE}\n#fake:provider-error-once`);
+      await waitForStatusText(owner, 'We couldn’t analyse this recipe.');
+      await owner.goto('/admin');
+      await expect(owner.getByText('This part of CookNote is for administrators.')).toBeVisible();
+      await expectAccessible(owner, label('no access'));
+      await owner.context().close();
+
+      await loginAsAdmin(page);
+      await expect(page.getByRole('link', { name: 'View failed submissions' })).toBeVisible();
+      await expectAccessible(page, label('dashboard'));
+
+      for (const status of ['PENDING_ANALYSIS', 'PROCESSING', 'FAILED', 'ANALYSIS_READY']) {
+        await page.goto(`/admin/submissions?status=${status}`);
+        await expect(page.getByRole('navigation', { name: 'Submission status' })).toBeVisible();
+        await expect(page.getByText('Loading submissions…')).toHaveCount(0);
+        await expectAccessible(page, label(`list ${status}`));
+      }
+
+      await page.goto('/admin/submissions?status=FAILED');
+      await page.getByRole('link', { name: new RegExp(`^${marker}`) }).click();
+      await expect(page.getByRole('button', { name: 'Retry analysis' })).toBeVisible();
+      await expectAccessible(page, label('failed details'));
+      await page.getByRole('button', { name: 'Retry analysis' }).click();
+      await expect(page.getByText('The owner can now review the draft.')).toBeVisible({
+        timeout: 20_000,
+      });
+      await expectAccessible(page, label('details after retry'));
+
+      await page.goto('/admin/password');
+      await checkScreen(
+        page,
+        { path: '', primary: 'Change password', errorState: true },
+        label('admin change password'),
+      );
     });
   });
 }

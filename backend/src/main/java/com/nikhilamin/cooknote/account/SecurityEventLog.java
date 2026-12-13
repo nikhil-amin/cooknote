@@ -25,7 +25,8 @@ public class SecurityEventLog {
         USERNAME_CHANGE,
         PASSWORD_CHANGE,
         ACCOUNT_DELETE,
-        SESSION_ABSOLUTE_TIMEOUT
+        SESSION_ABSOLUTE_TIMEOUT,
+        ADMIN_BOOTSTRAP
     }
 
     public enum Outcome {
@@ -33,7 +34,8 @@ public class SecurityEventLog {
         REJECTED,
         FAILURE,
         THROTTLED,
-        EXPIRED
+        EXPIRED,
+        SKIPPED
     }
 
     public void record(Event event, Outcome outcome, @Nullable UUID userId) {

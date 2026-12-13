@@ -1,0 +1,136 @@
+/* Admin area (009 contracts/ui-screens.md): plain and functional, Warm Cookbook tokens only. */
+
+.admin-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 2px solid var(--color-brand);
+  background: var(--color-surface);
+}
+
+.admin-header__brand {
+  margin: 0;
+  color: var(--color-brand);
+  font-weight: 700;
+}
+
+.admin-header__user {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.admin-header__nav {
+  margin-left: auto;
+}
+
+.admin-header__links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-summary {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+}
+
+.admin-summary dt {
+  font-weight: 600;
+}
+
+.admin-summary dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.admin-table-scroll {
+  overflow-x: auto;
+}
+
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--color-white);
+}
+
+.admin-table caption {
+  padding: var(--space-2) 0;
+  font-weight: 600;
+  text-align: left;
+}
+
+.admin-table th,
+.admin-table td {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-surface);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.admin-table__detail {
+  display: block;
+}
+
+.admin-table a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+
+.admin-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-tabs__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: var(--space-2) var(--space-4);
+  border: 2px solid var(--color-surface);
+  border-radius: var(--radius-sm);
+  color: var(--color-brand);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* The chosen status is underlined as well as bordered, never marked by colour alone. */
+.admin-tabs__link[aria-current='page'] {
+  border-color: var(--color-brand);
+  text-decoration: underline;
+  text-underline-offset: 0.25rem;
+}
+
+.admin-figures {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  margin: 0;
+}
+
+.admin-figures dd {
+  margin: 0;
+}
+
+.admin-figures__value {
+  display: block;
+  font-size: 2rem;
+  font-weight: 700;
+}
+
+.admin-announcement {
+  margin: 0;
+}

@@ -54,10 +54,14 @@ cases the same way (spec US1 scenarios 3–4).
 ## Shared response: `AccountResponse`
 
 ```json
-{ "username": "Cook_Book" }
+{ "username": "Cook_Book", "role": "USER" }
 ```
 
-The internal ID, the role and the password hash are never returned.
+The internal ID and the password hash are never returned. `role` is `USER` or `ADMIN` (added by
+feature 009, which the client uses to send an administrator to their own area).
+
+**Administrators** (009) are refused with 403 `ACCESS_DENIED` on username availability, username
+change and account deletion. They may read their account and change their password.
 
 ---
 
@@ -67,7 +71,7 @@ Current sign-in state. Public. Always issues the `XSRF-TOKEN` cookie.
 
 | Status | Body |
 |---|---|
-| 200 | `{ "authenticated": true, "account": { "username": "Cook_Book" } }` |
+| 200 | `{ "authenticated": true, "account": { "username": "Cook_Book", "role": "USER" } }` |
 | 200 | `{ "authenticated": false }` |
 
 ## `POST /api/v1/session` (log in)

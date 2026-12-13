@@ -20,8 +20,9 @@ export function OpenLayout() {
   if (auth.status === 'loading') {
     return <LoadingSession />;
   }
+  // An administrator gets the public frame, with a way to their own area (009 research R4).
   if (auth.status === 'signed-in') {
-    return <SignedInLayout />;
+    return auth.role === 'ADMIN' ? <PublicLayout /> : <SignedInLayout />;
   }
   if (wasSignedIn && auth.reason === 'ended') {
     const params = new URLSearchParams({

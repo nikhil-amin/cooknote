@@ -6,6 +6,7 @@ import com.nikhilamin.cooknote.MutableTestClock;
 import com.nikhilamin.cooknote.MutableTestClock.MutableClock;
 import com.nikhilamin.cooknote.PostgresTestcontainer;
 import com.nikhilamin.cooknote.account.ApiClient;
+import com.nikhilamin.cooknote.admin.AdminTestSupport;
 import com.nikhilamin.cooknote.recipe.RecipeTestSupport;
 import com.nikhilamin.cooknote.submission.AnalysisWorker;
 import com.nikhilamin.cooknote.submission.SubmissionTestSupport;
@@ -27,6 +28,7 @@ import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.TestPropertySource;
 
 /**
@@ -50,6 +52,9 @@ class SensitiveLoggingIT {
 
     @Autowired
     private MutableClock clock;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
 
     @AfterEach
     void resetClock() {
@@ -171,6 +176,65 @@ class SensitiveLoggingIT {
                 .contains("ANALYSIS_SUCCEEDED")
                 .contains("ANALYSIS_FAILED")
                 .contains("RECIPE_SAVED");
+    }
+
+    /**
+     * 009 FR-019, SC-008: what an administrator does puts no original text, failure detail, password
+     * or session ID in the log, and no text in the audit log.
+     */
+    @Test
+    void adminActionsLogAndAuditNoContent(CapturedOutput output) {
+        String marker = "Aq" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+        String text = "Marker " + marker + " curry\n" + SubmissionTestSupport.RECIPE + "\n#fake:provider-error";
+        String newPassword = "changed-secret-" + marker;
+        Set<String> secrets = new LinkedHashSet<>(Set.of(marker, newPassword, AdminTestSupport.PASSWORD, "Simulated"));
+        UUID adminId;
+        UUID submission;
+
+        try (ApiClient owner = SubmissionTestSupport.newUser(port, "Watched");
+                ApiClient admin = AdminTestSupport.newAdmin(port, jdbc, passwordEncoder, "Watcher")) {
+            adminId = AdminTestSupport.accountId(jdbc, admin);
+            collectTokens(admin, secrets);
+            submission = SubmissionTestSupport.submit(owner, text);
+            AdminTestSupport.analyse(jdbc, worker, submission);
+            String path = "/api/v1/admin/submissions/" + submission;
+
+            assertThat(admin.get("/api/v1/admin/dashboard").status()).isEqualTo(200);
+            assertThat(admin.get("/api/v1/admin/submissions?status=FAILED").status())
+                    .isEqualTo(200);
+            assertThat(admin.get(path).status()).isEqualTo(200);
+            assertThat(admin.post(path + "/retry", null).status()).isEqualTo(202);
+            AdminTestSupport.analyse(jdbc, worker, submission);
+            assertThat(admin.put(
+                                    "/api/v1/account/password",
+                                    Map.of(
+                                            "currentPassword", AdminTestSupport.PASSWORD,
+                                            "newPassword", newPassword,
+                                            "newPasswordConfirmation", newPassword))
+                            .status())
+                    .isEqualTo(204);
+            collectTokens(admin, secrets);
+            assertThat(admin.logout().status()).isEqualTo(204);
+        }
+
+        String log = output.getAll();
+        for (String secret : secrets) {
+            assertThat(log).as("log must not contain a secret").doesNotContain(secret);
+        }
+        assertThat(log).contains("ADMIN_RETRY_REQUESTED");
+        String audit = String.join(
+                "\n",
+                jdbc.queryForList(
+                        "SELECT row_to_json(a)::text FROM audit_entry a WHERE actor_id = ? OR target_id = ?",
+                        String.class,
+                        adminId,
+                        submission));
+        assertThat(audit).contains("RETRY_REQUESTED");
+        for (String secret : secrets) {
+            assertThat(audit)
+                    .as("audit log must not contain content or secrets")
+                    .doesNotContain(secret);
+        }
     }
 
     /** SC-009, FR-019: recipe names, contents and search text never reach the log; events do. */

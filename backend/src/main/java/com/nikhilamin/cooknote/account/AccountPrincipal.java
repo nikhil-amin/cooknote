@@ -18,6 +18,10 @@ public record AccountPrincipal(UUID id, String role) implements UserDetails {
     @Serial
     private static final long serialVersionUID = 1L;
 
+    public boolean isAdmin() {
+        return UserAccount.ROLE_ADMIN.equals(role);
+    }
+
     @Override
     public String getUsername() {
         return id.toString();

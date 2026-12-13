@@ -5,6 +5,7 @@ import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import com.nikhilamin.cooknote.account.AdminBootstrapProperties;
 import com.nikhilamin.cooknote.photo.PhotoStorageProperties;
 import com.nikhilamin.cooknote.shared.security.SessionProperties;
 import com.nikhilamin.cooknote.submission.SubmissionProperties;
@@ -43,7 +44,8 @@ class StartupDiagnosticsTest {
                         beans.getBeanProvider(Flyway.class),
                         new SessionProperties(Duration.ofHours(24), Duration.ofDays(14)),
                         analysis(true),
-                        new PhotoStorageProperties("photo-store-test", true))
+                        new PhotoStorageProperties("photo-store-test", true),
+                        new AdminBootstrapProperties(false, null, null))
                 .logDiagnostics();
 
         assertThat(output.getOut())
@@ -52,6 +54,7 @@ class StartupDiagnosticsTest {
                 .contains("port=6543")
                 .contains("name=cooknote_dev")
                 .contains("Schema version: 1")
+                .contains("Admin bootstrap: disabled")
                 .contains("Session timeouts: idle 24h, absolute 14d")
                 .contains(
                         "Analysis: fake analyzer, failure simulation on, timeout 30s, retry cooldown 60s, max retries 5")
@@ -70,7 +73,8 @@ class StartupDiagnosticsTest {
                         beans.getBeanProvider(Flyway.class),
                         new SessionProperties(Duration.ofHours(24), Duration.ofDays(14)),
                         analysis(false),
-                        new PhotoStorageProperties("photo-store-test", true))
+                        new PhotoStorageProperties("photo-store-test", true),
+                        new AdminBootstrapProperties(false, null, null))
                 .logDiagnostics();
 
         assertThat(output.getOut())

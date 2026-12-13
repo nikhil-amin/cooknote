@@ -25,6 +25,10 @@ export function RequireAuth({ children }: { children: ReactNode }) {
     params.set('returnTo', location.pathname);
     return <Navigate to={`/login?${params.toString()}`} replace />;
   }
+  // An administrator has no user screens (009 research R4).
+  if (auth.role === 'ADMIN') {
+    return <Navigate to="/admin" replace />;
+  }
   return children;
 }
 

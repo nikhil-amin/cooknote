@@ -45,8 +45,7 @@ public class AccountController {
     @Operation(summary = "The signed-in account")
     public ResponseEntity<AccountResponse> current(
             @Parameter(hidden = true) @AuthenticationPrincipal AccountPrincipal principal) {
-        String username = accountService.currentUsername(principal.id()).orElseThrow(NotAuthenticatedException::new);
-        return noStore(new AccountResponse(username));
+        return noStore(accountService.currentAccount(principal.id()).orElseThrow(NotAuthenticatedException::new));
     }
 
     @GetMapping(path = "/username-availability", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -71,7 +70,7 @@ public class AccountController {
             @Valid @RequestBody UsernameChangeRequest body,
             @Parameter(hidden = true) @AuthenticationPrincipal AccountPrincipal principal) {
         UserAccount account = accountService.rename(principal.id(), body.username());
-        return noStore(new AccountResponse(account.getUsername()));
+        return noStore(new AccountResponse(account.getUsername(), account.getRole()));
     }
 
     @PutMapping(path = "/password", consumes = MediaType.APPLICATION_JSON_VALUE)

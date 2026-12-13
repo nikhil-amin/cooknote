@@ -13,7 +13,7 @@ import { RecipeUnavailable } from './RecipeUnavailable';
  */
 export function RecipePage() {
   const { id = '' } = useParams();
-  const signedIn = useAuth().status === 'signed-in';
+  const signedIn = useAuth().role === 'USER';
   const publicRecipe = <PublicRecipeLoader key={id} id={id} />;
 
   return signedIn ? <RecipeDetailsPage key={id} notFound={publicRecipe} /> : publicRecipe;

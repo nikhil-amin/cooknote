@@ -43,7 +43,8 @@ class RegistrationIT {
 
             assertThat(response.status()).isEqualTo(201);
             assertThat(response.json().path("username").asString()).isEqualTo(username);
-            assertThat(response.json().size()).isEqualTo(1);
+            assertThat(response.json().path("role").asString()).isEqualTo("USER");
+            assertThat(response.json().size()).isEqualTo(2);
             assertThat(response.header("Cache-Control"))
                     .hasValueSatisfying(v -> assertThat(v).contains("no-store"));
 
@@ -58,11 +59,13 @@ class RegistrationIT {
             Response account = client.get("/api/v1/account");
             assertThat(account.status()).isEqualTo(200);
             assertThat(account.json().path("username").asString()).isEqualTo(username);
+            assertThat(account.json().path("role").asString()).isEqualTo("USER");
 
             Response session = client.get("/api/v1/session");
             assertThat(session.json().path("authenticated").asBoolean()).isTrue();
             assertThat(session.json().path("account").path("username").asString())
                     .isEqualTo(username);
+            assertThat(session.json().path("account").path("role").asString()).isEqualTo("USER");
         }
     }
 

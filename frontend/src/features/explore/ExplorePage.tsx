@@ -36,7 +36,7 @@ const recipes = (count: number) => (count === 1 ? 'recipe' : 'recipes');
 
 /** Public recipes from everyone, newest published first (005 FR-012–FR-020). */
 export function ExplorePage() {
-  const signedIn = useAuth().status === 'signed-in';
+  const signedIn = useAuth().role === 'USER';
   const [searchParams, setSearchParams] = useSearchParams();
   const query = fromSearchParams(searchParams);
   const key = toSearchParams(query).toString();

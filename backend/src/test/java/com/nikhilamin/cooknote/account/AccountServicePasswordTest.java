@@ -16,6 +16,7 @@ import com.nikhilamin.cooknote.account.AccountErrors.CurrentPasswordIncorrectExc
 import com.nikhilamin.cooknote.account.AccountErrors.ValidationFailedException;
 import com.nikhilamin.cooknote.account.SecurityEventLog.Event;
 import com.nikhilamin.cooknote.account.SecurityEventLog.Outcome;
+import com.nikhilamin.cooknote.audit.AuditLog;
 import com.nikhilamin.cooknote.shared.web.FieldError;
 import java.time.Clock;
 import java.time.Instant;
@@ -59,6 +60,7 @@ class AccountServicePasswordTest {
                 accountSessions,
                 events,
                 mock(ApplicationEventPublisher.class),
+                mock(AuditLog.class),
                 Clock.systemUTC());
 
         account = UserAccount.newUser("Cook_Book", "{argon2}old", Instant.parse("2026-12-01T00:00:00Z"));

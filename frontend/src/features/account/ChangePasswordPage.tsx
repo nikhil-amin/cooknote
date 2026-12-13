@@ -1,5 +1,5 @@
 import { type SyntheticEvent, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { FormErrorSummary } from '../../components/forms/FormErrorSummary';
 import { PasswordField } from '../../components/forms/PasswordField';
 import { SubmitButton } from '../../components/forms/SubmitButton';
@@ -8,9 +8,19 @@ import { summaryItems } from '../auth/formHelpers';
 import { changePassword, type FormFailure } from './accountApi';
 
 const FIELD_ORDER = ['currentPassword', 'newPassword', 'newPasswordConfirmation'];
+const CHANGED = 'Password changed. Other devices have been signed out.';
+
+interface Props {
+  /**
+   * Where the administration area sends the administrator back to (009 research R14). Without it
+   * the page stays put after the change, and Cancel leads to Account settings.
+   */
+  returnTo?: string;
+}
 
 /** Change password (FR-013, FR-020; contracts/ui-screens.md). */
-export function ChangePasswordPage() {
+export function ChangePasswordPage({ returnTo }: Props) {
+  const navigate = useNavigate();
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [newPasswordConfirmation, setNewPasswordConfirmation] = useState('');
@@ -34,6 +44,10 @@ export function ChangePasswordPage() {
     if (outcome.ok) {
       clearPasswords();
       setFailure(null);
+      if (returnTo !== undefined) {
+        void navigate(returnTo, { state: { flash: CHANGED } });
+        return;
+      }
       setChanged(true);
       return;
     }
@@ -49,7 +63,7 @@ export function ChangePasswordPage() {
     <PageShell title="Change password">
       {changed && (
         <p className="confirmation" role="status">
-          Password changed. Other devices have been signed out.
+          {CHANGED}
         </p>
       )}
       <form className="form" noValidate onSubmit={(event) => void submit(event)}>
@@ -87,7 +101,7 @@ export function ChangePasswordPage() {
           <SubmitButton busy={busy} busyLabel="Changing password…">
             Change password
           </SubmitButton>
-          <Link to="/account">Cancel</Link>
+          <Link to={returnTo ?? '/account'}>Cancel</Link>
         </div>
       </form>
     </PageShell>

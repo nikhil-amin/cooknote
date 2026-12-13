@@ -28,6 +28,8 @@ public class SubmissionEventLog {
         STALE_RESULT_DISCARDED,
         RETRY_REQUESTED,
         RETRY_REFUSED,
+        ADMIN_RETRY_REQUESTED,
+        ADMIN_RETRY_REFUSED,
         RECIPE_SAVED,
         SOURCE_SUBMISSION_DELETED
     }

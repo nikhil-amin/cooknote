@@ -7,10 +7,12 @@ import {
   putJson,
   SESSION_PATH,
 } from '../../api/client';
+import { type Role, toRole } from '../../auth/authContext';
 
 /** The signed-in account as the API shows it (contracts/accounts-api.md AccountResponse). */
 export interface Account {
   username: string;
+  role: Role;
 }
 
 /** Why a form submit failed, mapped to what the screen shows (ui-screens.md error table). */
@@ -100,7 +102,8 @@ export function toFailure(result: ApiResult<unknown>, options: FailureOptions = 
 
 function accountOutcome(result: ApiResult<Account>): Outcome<Account> {
   if (result.kind === 'response' && result.ok && isAccount(result.body)) {
-    return { ok: true, value: result.body };
+    const { username, role } = result.body;
+    return { ok: true, value: { username, role: toRole(role) } };
   }
   return { ok: false, failure: toFailure(result) };
 }

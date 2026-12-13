@@ -15,7 +15,7 @@ Instead of manually formatting recipes, simply describe how you cook in natural 
 - Bookmark recipes from other users.
 - Simple public user profiles.
 - Optional finished-dish photos.
-- Admin area for monitoring and retrying AI analysis.
+- Admin area: dashboard figures, unfinished AI submissions and retry of failed analyses.
 
 ## 🛠️ Technology
 
@@ -45,14 +45,15 @@ specs/        Spec Kit feature specifications, one folder per feature
 ## 🚧 Project Status
 
 Project foundation, accounts, AI recipe creation, recipe management, publishing with Explore,
-saved recipes, public profiles and recipe photos are in place: you can register, log in and out, change your username and password,
+saved recipes, public profiles, recipe photos and the admin area are in place: you can register, log in and out, change your username and password,
 delete your account, add a recipe by describing it in your own words, review the AI draft and save
 it as a private recipe, then find, view, edit and delete your saved recipes, make one public and
 share its link. Anyone, signed in or not, can browse and search public recipes in Explore, and
 signed-in users can save other people's public recipes and visit each cook's profile. A recipe can
 have one finished-dish photo, added while reviewing the draft or later from the recipe; it is
 shown on every card and recipe view and is exactly as private as its recipe. Analysis uses a local
-fake analyzer; no real AI service is called.
+fake analyzer; no real AI service is called. An administrator can see the figures and retry failed
+analyses.
 Development proceeds feature by feature using [GitHub Spec Kit](https://github.com/github/spec-kit).
 
 ## 🚀 Local Setup
@@ -191,6 +192,25 @@ Select the creator's username on a recipe or card to open it. Private recipes ar
 counted. After a username change the profile is found under the new name only. The API is
 `GET /api/v1/public/profiles/{username}` and `GET /api/v1/public/profiles/{username}/recipes`.
 
+### 6. First administrator
+
+Registration only ever creates ordinary users. The first administrator is created by an opt-in
+step at startup ([ADR-0012](docs/adr/0012-first-admin-bootstrap.md)):
+
+1. In `.env` set `COOKNOTE_ADMIN_BOOTSTRAP_ENABLED=true`, `COOKNOTE_ADMIN_BOOTSTRAP_USERNAME` and
+   `COOKNOTE_ADMIN_BOOTSTRAP_PASSWORD`. The registration rules apply, and reserved names such as
+   `admin` are refused.
+2. Start the backend. The log says `Admin bootstrap created administrator <name>`; the password is
+   never logged. If an administrator already exists, nothing is created.
+3. Stop it, set `COOKNOTE_ADMIN_BOOTSTRAP_ENABLED=false` and clear the password line.
+
+Never commit `.env` or the password. An administrator logs in on the normal Login screen and gets
+the **admin area** (`/admin`): figures, the unfinished AI submissions by status, each one's original
+text and attempts, **Retry analysis** for a failed one, and **Change password**. An administrator
+account is not a user account: it has no recipes, saved recipes or profile, and never sees saved
+recipes' content, drafts or photos of others. `COOKNOTE_ADMIN_RETRY_LIMIT_PER_MINUTE` (default `30`)
+limits retries per administrator. Administrator actions are recorded in the `audit_entry` table.
+
 **Simulating analyzer failures** (with `COOKNOTE_FAKE_ANALYZER_FAILURE_SIMULATION=true`): add a
 line `#fake:<mode>` to the recipe text, where `<mode>` is one of `empty`, `malformed`,
 `wrong-format`, `missing-fields`, `partial`, `rule-violation`, `provider-error`,
@@ -215,7 +235,7 @@ protection rely on. Stop it with `Ctrl+C`.
 | Frontend auto-format | `npm run format` | `frontend/` |
 | Frontend production build | `npm run build` | `frontend/` |
 | Install the e2e browser (once) | `npx playwright install chromium` | `frontend/` |
-| End-to-end tests (status, account, recipe creation, management, publishing and Explore, saved recipe, public profile and recipe photo journeys, failure and retry, keyboard, accessibility) | `npm run test:e2e` | `frontend/` |
+| End-to-end tests (status, account, recipe creation, management, publishing and Explore, saved recipe, public profile, recipe photo and admin journeys, failure and retry, keyboard, accessibility) | `npm run test:e2e` | `frontend/` |
 
 - Backend integration tests (`*IT`) run against a disposable PostgreSQL container started by
   Testcontainers. Docker Desktop must be running; your local database and `.env` are never used.
@@ -223,12 +243,15 @@ protection rely on. Stop it with `Ctrl+C`.
   first (steps 3–5). Set `COOKNOTE_E2E_BASE_URL` to test a different address.
 - The failure-and-retry and accessibility end-to-end tests need the backend to run with
   `COOKNOTE_FAKE_ANALYZER_FAILURE_SIMULATION=true`; the retry test waits out the real 60 s cooldown.
+- The admin journeys need an existing administrator (see *First administrator*) and its
+  `COOKNOTE_E2E_ADMIN_USERNAME` and `COOKNOTE_E2E_ADMIN_PASSWORD` in `.env` or the environment.
 - All commands are non-interactive and exit non-zero on failure.
 
 ## 🩺 Troubleshooting
 
 | Symptom | Cause and fix |
 |---|---|
+| Backend fails: `The first administrator was not created.` | The bootstrap settings break a username or password rule, named in the message. Correct them, or set `COOKNOTE_ADMIN_BOOTSTRAP_ENABLED=false`. |
 | Backend fails: `Required setting COOKNOTE_DB_PASSWORD is not set.` | Copy `.env.example` to `.env` and set a value. |
 | Backend fails: `Cannot reach PostgreSQL at localhost:5432.` | The database is not running. Run `docker compose up -d --wait`. |
 | `docker compose` fails: `Set COOKNOTE_DB_PASSWORD in .env` | Same as above: create `.env` with a password. |

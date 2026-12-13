@@ -1,4 +1,6 @@
-/** Routes a user may be sent back to after login (002–007 contracts/ui-screens.md). */
+import type { Role } from './authContext';
+
+/** Routes a user may be sent back to after login (002–007, 009 contracts/ui-screens.md). */
 const ALLOWED = new Set([
   '/',
   '/account',
@@ -25,6 +27,10 @@ const PROFILE_ROUTE = /^\/cooks\/[A-Za-z0-9_]{3,30}$/;
 /** Explore, with or without its search and filter. */
 const EXPLORE_ROUTE = /^\/explore(\?[^#]*)?$/;
 
+/** The administration routes, by shape; the list may carry its status filter. */
+const ADMIN_ROUTE =
+  /^\/admin(\/password|\/submissions(\?status=[A-Z_]+|\/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})?)?$/;
+
 /**
  * Returns `value` only if it is one of the app's own routes; anything else (other sites,
  * protocol-relative URLs, unknown paths) becomes `/`, which prevents open redirects (FR-030).
@@ -35,9 +41,22 @@ export function safeReturnTo(value: string | null | undefined): string {
   }
   const allowed =
     ALLOWED.has(value) ||
+    ADMIN_ROUTE.test(value) ||
     SUBMISSION_ROUTE.test(value) ||
     RECIPE_ROUTE.test(value) ||
     EXPLORE_ROUTE.test(value) ||
     PROFILE_ROUTE.test(value);
   return allowed ? value : '/';
+}
+
+/**
+ * Where a signed-in account goes after login. An administrator has only the administration area
+ * (009 research R4); a user sent back to it is told there that they have no access.
+ */
+export function landingPath(role: Role | null, returnTo: string | null): string {
+  const target = safeReturnTo(returnTo);
+  if (role !== 'ADMIN') {
+    return target;
+  }
+  return ADMIN_ROUTE.test(target) ? target : '/admin';
 }
