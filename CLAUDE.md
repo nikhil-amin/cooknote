@@ -124,6 +124,8 @@ Run from the directory shown. All commands are non-interactive.
 
 | Purpose | Command | Directory |
 |---|---|---|
+| Start whole app (DB, backend and frontend in new windows) | `powershell -ExecutionPolicy Bypass -File scripts\start-local.ps1` | root |
+| Stop whole app (keeps data) | `powershell -ExecutionPolicy Bypass -File scripts\stop-local.ps1` | root |
 | Start database (waits until healthy) | `docker compose up -d --wait` | root |
 | Stop database (keeps data) | `docker compose stop` | root |
 | Reset database (deletes data) | `docker compose down -v` | root |

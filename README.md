@@ -108,6 +108,19 @@ Copy-Item .env.example .env     # then edit .env and set COOKNOTE_DB_PASSWORD
   Safari, set `COOKNOTE_SESSION_COOKIE_SECURE=false` in `.env`. Never do this outside local
   development.
 
+### Quick start (Windows)
+
+With `.env` in place and Docker Desktop running, one command starts everything (database,
+backend and frontend, each in its own window) and opens the app when the backend is ready:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\start-local.ps1   # add -NoBrowser to skip the browser
+powershell -ExecutionPolicy Bypass -File scripts\stop-local.ps1    # add -KeepDatabase to leave PostgreSQL up
+```
+
+The stop script keeps database data and photo files. Sections 3 to 5 describe the same steps
+done by hand.
+
 ### 3. Database
 
 | Action | Command (repository root) |
