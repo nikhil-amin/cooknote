@@ -1,4 +1,4 @@
-import type { Ref } from 'react';
+import type { CSSProperties, Ref } from 'react';
 import { describedByIds, FieldErrorText } from './TextField';
 import './forms.css';
 
@@ -55,13 +55,13 @@ export function TextAreaField({
           {hint}
         </p>
       )}
-      {error !== undefined && <FieldErrorText id={`${id}-error`} message={error} />}
       <textarea
         ref={textAreaRef}
         id={id}
         name={id}
         className="field__input field__textarea"
         rows={rows}
+        style={{ '--rows': rows } as CSSProperties}
         value={value}
         required={required}
         readOnly={readOnly}
@@ -71,6 +71,7 @@ export function TextAreaField({
           onChange(event.target.value);
         }}
       />
+      {error !== undefined && <FieldErrorText id={`${id}-error`} message={error} />}
       {maxLength !== undefined && (
         <p
           id={`${id}-count`}

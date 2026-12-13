@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router';
+import { Icon } from '../../components/icons/Icon';
 import { PageShell } from '../../components/PageShell';
 import { RecipePhotoImage } from '../../components/photo/RecipePhotoImage';
 import type { PublicRecipe } from '../explore/exploreApi';
@@ -42,9 +43,12 @@ export function PublicRecipeView({ recipe }: { recipe: PublicRecipe }) {
   }
 
   return (
-    <PageShell title={recipe.name} wide>
-      <div className="stack">
-        <div>
+    <PageShell
+      title={recipe.name}
+      wide
+      className="page--recipe"
+      lead={
+        <div className="recipe-byline">
           <p className="recipe-creator">
             <CreatorLink username={recipe.creatorUsername} />
           </p>
@@ -52,24 +56,36 @@ export function PublicRecipeView({ recipe }: { recipe: PublicRecipe }) {
             Published <time dateTime={recipe.publishedAt}>{formatDate(recipe.publishedAt)}</time>
           </p>
         </div>
-        {recipe.photo !== null && (
-          <RecipePhotoImage photo={recipe.photo} recipeName={recipe.name} />
-        )}
-        <SaveRecipeButton
-          recipeId={recipe.id}
-          name={recipe.name}
-          onUnavailable={() => {
-            setUnavailable(true);
-          }}
-        />
-        <RecipeBody recipe={recipe} />
-        <ShareRecipe recipeId={recipe.id} name={recipe.name} />
-        <p>
-          <Link className="nav-link" to={back.to}>
-            {back.label}
-          </Link>
-        </p>
-      </div>
+      }
+    >
+      <RecipeBody
+        recipe={recipe}
+        photo={
+          recipe.photo === null ? undefined : (
+            <RecipePhotoImage photo={recipe.photo} recipeName={recipe.name} />
+          )
+        }
+        lead={
+          <SaveRecipeButton
+            recipeId={recipe.id}
+            name={recipe.name}
+            onUnavailable={() => {
+              setUnavailable(true);
+            }}
+          />
+        }
+        after={
+          <>
+            <ShareRecipe recipeId={recipe.id} name={recipe.name} />
+            <p>
+              <Link className="nav-link back-link" to={back.to}>
+                <Icon name="chevron" />
+                {back.label}
+              </Link>
+            </p>
+          </>
+        }
+      />
     </PageShell>
   );
 }

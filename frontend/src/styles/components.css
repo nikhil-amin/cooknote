@@ -1,0 +1,1183 @@
+/*
+ * Shared components, "Seed packet" (specs/011-ui-redesign/contracts/design-system.md §3).
+ * Screens use these and add only their own layout. Tokens only: no raw colours or sizes.
+ */
+
+/* ---------- Page frame ---------- */
+
+.page {
+  width: 100%;
+  max-width: calc(var(--form-max) + 2 * var(--gutter));
+  margin: 0 auto;
+  padding: var(--space-4) var(--gutter) var(--space-12);
+}
+
+.page--wide {
+  max-width: calc(var(--frame-max) + 2 * var(--gutter));
+}
+
+.page > h1 {
+  width: fit-content;
+  max-width: 100%;
+  margin-bottom: var(--space-5);
+}
+
+.page h1:focus {
+  outline: none;
+}
+
+.page h1:focus-visible {
+  outline: var(--line-focus) solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* The small tracked "CookNote" wordmark (design-system §2). */
+.wordmark,
+.page__brand {
+  color: var(--color-brand);
+  font-family: var(--font-label);
+  font-size: var(--text-label);
+  font-weight: 700;
+  line-height: var(--leading-label);
+  letter-spacing: var(--tracking-wordmark);
+  text-transform: uppercase;
+}
+
+.page__brand {
+  margin-bottom: var(--space-2);
+}
+
+.count-line {
+  margin-top: calc(-1 * var(--space-4));
+  margin-bottom: var(--space-5);
+  color: var(--color-text-muted);
+  font-family: var(--font-label);
+  font-size: var(--text-label);
+  font-weight: 600;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
+
+.page__explainer {
+  max-width: var(--measure);
+  margin-top: calc(-1 * var(--space-3));
+  margin-bottom: var(--space-5);
+  color: var(--color-text-muted);
+}
+
+/* Log in and Create account: one centred card on ivory. */
+.page--auth {
+  max-width: calc(var(--auth-max) + 2 * var(--gutter));
+  padding-top: var(--space-8);
+}
+
+.page--auth > * {
+  margin-inline: 0;
+}
+
+.page.page--auth {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.page--auth > h1 {
+  margin-bottom: 0;
+  font-size: var(--text-display-narrow);
+}
+
+.page--auth .page__brand {
+  margin-bottom: calc(-1 * var(--space-2));
+}
+
+.page--auth > .form {
+  padding: var(--space-5);
+  border: var(--line-hair) solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-raised);
+}
+
+.page--auth .form .button--primary {
+  width: 100%;
+}
+
+.auth-alt {
+  color: var(--color-text-muted);
+}
+
+.stack {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.stack--loose {
+  gap: var(--space-8);
+}
+
+/* Section heading: tracked capitals in the label face, with an optional aside on the right. */
+.section-title {
+  color: var(--color-text);
+  font-family: var(--font-label);
+  font-size: var(--text-label);
+  font-weight: 700;
+  line-height: var(--leading-label);
+  letter-spacing: var(--tracking-wordmark);
+  text-transform: uppercase;
+}
+
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-4);
+}
+
+.section-head__aside {
+  color: var(--color-text-muted);
+  font-size: var(--text-label);
+}
+
+/* Text for assistive technology only (live-region announcements). */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.icon {
+  flex: none;
+  width: var(--icon-size);
+  height: var(--icon-size);
+}
+
+/* The skip link: the first focusable element of every frame. */
+.skip-link {
+  position: absolute;
+  top: var(--space-2);
+  left: var(--space-2);
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  padding: var(--space-2) var(--space-4);
+  border: var(--line-hair) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-raised);
+  color: var(--color-brand);
+  font-weight: 600;
+}
+
+/* Off screen until it has focus. */
+.skip-link:not(:focus) {
+  transform: translateY(-200%);
+}
+
+/* ---------- Buttons ---------- */
+
+.button,
+.field__toggle,
+.link-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-width: var(--target);
+  min-height: var(--target);
+  padding: var(--space-2) var(--space-5);
+  border: var(--line-hair) solid transparent;
+  border-radius: var(--radius-md);
+  font-family: var(--font-label);
+  font-size: var(--text-body);
+  font-weight: 600;
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-nav);
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color var(--motion-fast) var(--ease-out),
+    border-color var(--motion-fast) var(--ease-out),
+    color var(--motion-fast) var(--ease-out),
+    box-shadow var(--motion-fast) var(--ease-out);
+}
+
+.button .icon,
+.field__toggle .icon {
+  width: var(--icon-small);
+  height: var(--icon-small);
+}
+
+.button-link {
+  text-decoration: none;
+}
+
+.button--primary {
+  border-color: var(--color-brand);
+  background: var(--color-brand);
+  color: var(--color-on-fill);
+}
+
+.button--primary:hover,
+.button--primary:active {
+  border-color: var(--color-brand-strong);
+  background: var(--color-brand-strong);
+}
+
+/* On a forest fill the ring is ivory, with forest beyond it. */
+.button--primary:focus-visible {
+  outline-color: var(--color-brand);
+  box-shadow: inset 0 0 0 2px var(--color-on-brand);
+}
+
+.button--secondary {
+  border-color: var(--color-border-control);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+}
+
+.button--secondary:hover {
+  border-color: var(--color-brand);
+  background: var(--color-brand-tint);
+}
+
+.button--quiet {
+  padding-inline: var(--space-2);
+  border-color: transparent;
+  background: transparent;
+  color: var(--color-brand);
+}
+
+.button--quiet:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* Destructive: outlined until hovered or focused, then filled (design-system §3). */
+.button--danger {
+  border-color: var(--color-error);
+  background: var(--color-surface-raised);
+  color: var(--color-error);
+}
+
+.button--danger:hover,
+.button--danger:focus-visible,
+.button--danger:active {
+  border-color: var(--color-error);
+  background: var(--color-error);
+  color: var(--color-on-fill);
+}
+
+.button--danger:focus-visible {
+  outline-color: var(--color-error);
+  box-shadow: inset 0 0 0 2px var(--color-on-fill);
+}
+
+.button:disabled,
+.button[aria-disabled='true'] {
+  cursor: progress;
+}
+
+.button--secondary:disabled,
+.button--secondary[aria-disabled='true'] {
+  border-style: dashed;
+  background: var(--color-surface-raised);
+  color: var(--color-text-muted);
+}
+
+.button--block {
+  width: 100%;
+}
+
+/* A busy button keeps its label and adds a turning ring; the words carry the meaning. */
+.button__spinner {
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.form__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* The destructive action stands apart from the others. */
+.form__actions--split > .actions__apart,
+.form__actions > .actions__apart {
+  margin-left: auto;
+}
+
+.actions__apart-row {
+  padding-top: var(--space-6);
+  border-top: var(--line-hair) solid var(--color-border);
+}
+
+/* Links used as controls keep a 44 px target. Button links keep their button colours. */
+.nav-link,
+.form__actions a:not(.button) {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  min-width: var(--target);
+  color: var(--color-brand);
+  font-weight: 600;
+}
+
+.back-link {
+  gap: var(--space-1);
+}
+
+.back-link .icon {
+  width: var(--icon-small);
+  height: var(--icon-small);
+  transform: scaleX(-1);
+}
+
+.link-list {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* ---------- Notices ---------- */
+
+/* Block boxes, so text, links and emphasis inside wrap as one paragraph; the icon is drawn beside. */
+.notice,
+.confirmation {
+  position: relative;
+  display: block;
+  max-width: 100%;
+  padding: var(--space-3) var(--space-4) var(--space-3)
+    calc(var(--space-4) + var(--icon-small) + var(--space-3));
+  border: var(--line-hair) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-brand-tint);
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.notice::before,
+.confirmation::before {
+  content: '';
+  position: absolute;
+  top: calc(var(--space-3) + 0.1875rem);
+  left: var(--space-4);
+  width: var(--icon-small);
+  height: var(--icon-small);
+  background: currentColor;
+  mask: var(--notice-icon) center / contain no-repeat;
+}
+
+.notice {
+  --notice-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 11v5.5M12 7.5v.01'/%3E%3C/svg%3E");
+}
+
+.notice--warning {
+  --notice-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7.5v5.5M12 16.5v.01'/%3E%3C/svg%3E");
+
+  border-color: var(--color-error);
+  background: var(--color-error-tint);
+  color: var(--color-error-strong);
+}
+
+.confirmation {
+  --notice-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5'/%3E%3C/svg%3E");
+
+  border-color: var(--color-brand);
+  color: var(--color-brand);
+  font-weight: 600;
+}
+
+.notice.visually-hidden::before,
+.confirmation.visually-hidden::before {
+  content: none;
+}
+
+/* ---------- Chips (filters and tabs) ---------- */
+
+.chip-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* The 44 px target holds a 34 px pill. A radio inside covers the whole chip, unseen. */
+.chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-width: var(--target);
+  min-height: var(--target);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.chip > input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.chip__face {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--chip-height);
+  padding: 0 var(--space-4);
+  border: var(--line-hair) solid var(--color-border-control);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  font-family: var(--font-label);
+  font-size: var(--text-label);
+  font-weight: 700;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  transition:
+    background-color var(--motion-fast) var(--ease-out),
+    color var(--motion-fast) var(--ease-out),
+    border-color var(--motion-fast) var(--ease-out);
+}
+
+.chip:hover .chip__face {
+  border-color: var(--color-brand);
+}
+
+.chip > input:checked + .chip__face,
+.chip[aria-current='page'] .chip__face {
+  border-color: var(--color-brand);
+  background: var(--color-brand);
+  color: var(--color-on-brand);
+}
+
+.chip > input:focus-visible + .chip__face,
+.chip:focus-visible .chip__face {
+  outline: var(--line-focus) solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.chip:focus-visible {
+  outline: none;
+}
+
+/* ---------- Food mark ---------- */
+
+.food-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-family: var(--font-label);
+  font-size: var(--text-label);
+  font-weight: 700;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
+
+.food-mark--veg {
+  color: var(--color-veg);
+}
+
+.food-mark--non-veg {
+  color: var(--color-non-veg);
+}
+
+.food-mark__symbol {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 0.8125rem;
+  height: 0.8125rem;
+  border: var(--line-mark) solid currentColor;
+  border-radius: var(--radius-xs);
+}
+
+.food-mark__symbol[data-shape='dot'] .food-mark__inner {
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.food-mark__symbol[data-shape='triangle'] .food-mark__inner {
+  width: 0.4375rem;
+  height: 0.375rem;
+  background: currentColor;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
+.chip > input:checked + .chip__face .food-mark__symbol {
+  color: var(--color-on-brand);
+}
+
+/* ---------- State badge ---------- */
+
+.state-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-family: var(--font-label);
+  font-size: var(--text-label);
+  font-weight: 700;
+  line-height: var(--leading-label);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
+
+.state-badge .icon {
+  width: 1rem;
+  height: 1rem;
+}
+
+.state-badge--pending,
+.state-badge--brand {
+  color: var(--color-brand);
+}
+
+.state-badge--error {
+  color: var(--color-error);
+}
+
+.state-badge--muted {
+  color: var(--color-text-muted);
+}
+
+/* ---------- Info strip ---------- */
+
+.info-strip {
+  display: flex;
+  margin: 0;
+  border-top: var(--line-hair) solid var(--color-border);
+}
+
+.info-strip__cell {
+  display: grid;
+  flex: 0 1 auto;
+  align-content: start;
+  gap: 0.125rem;
+  min-width: 0;
+  padding: var(--space-2) var(--space-3) var(--space-2) 0;
+}
+
+.info-strip__cell + .info-strip__cell {
+  padding-left: var(--space-3);
+  border-left: var(--line-hair) solid var(--color-border);
+}
+
+.info-strip__cell:last-child {
+  flex: 1 1 0;
+  padding-right: 0;
+}
+
+.info-strip__label {
+  color: var(--color-brand);
+  font-family: var(--font-label);
+  font-size: var(--text-label);
+  font-weight: 600;
+  line-height: var(--leading-label);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
+
+.info-strip__value {
+  margin: 0;
+  font-family: var(--font-label);
+  font-size: var(--text-body);
+  font-weight: 700;
+  line-height: var(--leading-tight);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+/* The details strip: ruled cells in a grid, two per row on phones. */
+.info-strip--details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-bottom: var(--line-hair) solid var(--color-border);
+}
+
+.info-strip--details .info-strip__cell {
+  padding: var(--space-3);
+}
+
+.info-strip--details .info-strip__cell:nth-child(odd) {
+  padding-left: 0;
+  border-left: 0;
+}
+
+.info-strip--details .info-strip__cell:nth-child(n + 3) {
+  border-top: var(--line-hair) solid var(--color-border);
+}
+
+/* ---------- Packet card (every recipe list) ---------- */
+
+.recipe-cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 22rem) {
+  .recipe-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 48rem) {
+  .recipe-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-5);
+  }
+}
+
+@media (min-width: 64rem) {
+  .recipe-cards {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.recipe-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border: var(--line-hair) solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-raised);
+  transition: border-color var(--motion-fast) var(--ease-out);
+}
+
+.recipe-card:hover {
+  border-color: var(--color-border-control);
+}
+
+.packet__window {
+  position: relative;
+}
+
+.packet__window > .photo-thumbnail {
+  border-radius: 0;
+}
+
+.packet__tag {
+  position: absolute;
+  top: var(--space-2);
+  left: var(--space-2);
+  display: inline-flex;
+  padding: var(--space-1);
+  border-radius: var(--radius-sm);
+  background: var(--color-background);
+}
+
+.packet__flag {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  padding: 0.1875rem var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--color-bar);
+}
+
+.packet__flag .state-badge .icon {
+  display: none;
+}
+
+.packet__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-3) 0;
+}
+
+.recipe-card__name {
+  margin: 0;
+  font-size: var(--text-body);
+  font-weight: 700;
+  line-height: var(--leading-tight);
+  letter-spacing: -0.005em;
+  overflow-wrap: anywhere;
+}
+
+/* The title is the link; its hit area covers the whole card, without nesting controls. */
+.packet__link {
+  display: -webkit-box;
+  /* Two lines fill the 44 px target exactly, so the clamp never shows a sliver of a third. */
+  min-height: var(--target);
+  overflow: hidden;
+  line-height: calc(var(--target) / 2);
+  color: var(--color-text);
+  text-decoration: none;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.packet__link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.packet__link:hover {
+  text-decoration: underline;
+  text-decoration-thickness: var(--line-hair);
+}
+
+.packet__body .info-strip {
+  margin-top: auto;
+}
+
+/* A narrow card (two columns on a phone) stacks its strip cells, so values never break word by word. */
+.recipe-card {
+  container-type: inline-size;
+}
+
+@container (max-width: 14rem) {
+  .packet__body .info-strip {
+    flex-direction: column;
+  }
+
+  .packet__body .info-strip__cell,
+  .packet__body .info-strip__cell + .info-strip__cell {
+    padding: var(--space-2) 0;
+    border-left: 0;
+  }
+
+  .packet__body .info-strip__cell + .info-strip__cell {
+    border-top: var(--line-hair) solid var(--color-border);
+  }
+}
+
+/* Controls in a card sit above the stretched title link. */
+.packet__footer,
+.packet__body .creator-link {
+  position: relative;
+  z-index: 1;
+}
+
+.packet__footer {
+  display: grid;
+  gap: var(--space-2);
+  padding: 0 var(--space-3) var(--space-3);
+}
+
+.packet__footer:empty {
+  display: none;
+}
+
+.packet__footer .button {
+  width: 100%;
+  min-height: var(--target);
+  padding-inline: var(--space-3);
+}
+
+/* The "by" cell: a 44 px link inside a compact cell. A long username is cut with an ellipsis
+   rather than broken mid-word; the full name is in its accessible name and on the profile. */
+.packet__body .creator-link {
+  display: block;
+  min-height: var(--target);
+  margin-top: calc(-1 * var(--space-3));
+  margin-bottom: calc(-1 * var(--space-2));
+  overflow: hidden;
+  font-family: var(--font-label);
+  font-weight: 700;
+  line-height: var(--target);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+
+/* ---------- In review packet ---------- */
+
+.entry-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 48rem) {
+  .entry-cards {
+    grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  }
+}
+
+.entry-card {
+  min-width: 0;
+}
+
+.entry-card__link {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-2) var(--space-3);
+  height: 100%;
+  min-height: var(--target);
+  padding: var(--space-3);
+  border: var(--line-mark) dashed var(--color-brand);
+  border-radius: var(--radius-lg);
+  background: var(--color-pending-fill);
+  color: var(--color-text);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  transition: background-color var(--motion-fast) var(--ease-out);
+}
+
+.entry-card__link:hover {
+  background: var(--color-surface);
+}
+
+.entry-card--attention .entry-card__link {
+  border-style: solid;
+  border-color: var(--color-error);
+  background: var(--color-surface-raised);
+}
+
+.entry-card__link:hover .entry-card__title {
+  text-decoration: underline;
+}
+
+.entry-card__text {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.entry-card__title {
+  font-size: var(--text-body);
+  font-weight: 700;
+  line-height: var(--leading-tight);
+}
+
+.entry-card__thumb {
+  width: 3.5rem;
+}
+
+.entry-card__thumb .photo-thumbnail {
+  border-radius: var(--radius-sm);
+}
+
+/* ---------- Empty, no results and error ---------- */
+
+.empty-state {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  max-width: 30rem;
+  margin: var(--space-6) auto;
+  padding: var(--space-6) var(--space-4);
+  text-align: center;
+}
+
+.empty-state__icon {
+  display: grid;
+  place-items: center;
+  width: var(--space-12);
+  height: var(--space-12);
+  margin-bottom: var(--space-1);
+  border-radius: 50%;
+  background: var(--color-surface);
+  color: var(--color-brand);
+}
+
+.empty-state--error .empty-state__icon {
+  background: var(--color-error-tint);
+  color: var(--color-error);
+}
+
+.empty-state__title {
+  font-size: var(--text-title);
+}
+
+.empty-state__body {
+  display: grid;
+  gap: var(--space-2);
+  color: var(--color-text-muted);
+}
+
+.empty-state__action {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+/* ---------- Loading skeletons ---------- */
+
+.skeleton-cards {
+  margin-top: var(--space-2);
+}
+
+/* The words that go with a skeleton or stand alone while a page loads. */
+.loading-line {
+  color: var(--color-text-muted);
+}
+
+.skeleton {
+  border-radius: var(--radius-sm);
+  background:
+    linear-gradient(90deg, transparent 0, var(--color-bar) 50%, transparent 100%) 0 0 / 200% 100%
+      no-repeat,
+    var(--color-surface);
+  animation: shimmer var(--motion-shimmer) linear infinite;
+}
+
+.skeleton-card {
+  overflow: hidden;
+  border: var(--line-hair) solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-raised);
+}
+
+.skeleton-card__window {
+  aspect-ratio: 4 / 3;
+  border-radius: 0;
+}
+
+.skeleton-card__body {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3);
+}
+
+.skeleton-card__line {
+  height: 1rem;
+}
+
+.skeleton-card__line--short {
+  width: 60%;
+}
+
+.skeleton-card__strip {
+  height: 2.5rem;
+}
+
+@keyframes shimmer {
+  from {
+    background-position:
+      150% 0,
+      0 0;
+  }
+
+  to {
+    background-position:
+      -50% 0,
+      0 0;
+  }
+}
+
+/* ---------- Dialogs: a bottom sheet on phones, centred on desktop ---------- */
+
+.confirm-dialog {
+  width: 100%;
+  max-width: 100%;
+  max-height: 90svh;
+  margin: auto 0 0;
+  padding: var(--space-3) var(--gutter) calc(var(--space-6) + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  border: 0;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-overlay);
+  color: var(--color-text);
+  opacity: 0;
+  transform: translateY(var(--space-6));
+  /* Entrance only: a closed dialog leaves at once, so nothing behind it stays reachable. */
+  transition:
+    opacity var(--motion-base) var(--ease-out),
+    transform var(--motion-base) var(--ease-out);
+}
+
+/* The drag handle is a drawing only: the sheet closes with its buttons or Escape. */
+.confirm-dialog::before {
+  content: '';
+  display: block;
+  width: var(--space-10);
+  height: var(--space-1);
+  margin: 0 auto var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--color-border);
+}
+
+.confirm-dialog[open] {
+  display: grid;
+  gap: var(--space-4);
+  opacity: 1;
+  transform: none;
+}
+
+@starting-style {
+  .confirm-dialog[open] {
+    opacity: 0;
+    transform: translateY(var(--space-6));
+  }
+}
+
+.confirm-dialog::backdrop {
+  background: var(--color-overlay);
+}
+
+.confirm-dialog h2 {
+  font-size: var(--text-title);
+}
+
+.confirm-dialog p {
+  max-width: var(--measure);
+}
+
+.confirm-dialog .form__actions {
+  margin-top: var(--space-2);
+}
+
+.confirm-dialog .form__actions .button {
+  flex: 1 1 auto;
+}
+
+@media (min-width: 48rem) {
+  .confirm-dialog {
+    width: calc(100% - 2 * var(--gutter));
+    max-width: var(--dialog-max);
+    margin: auto;
+    padding: var(--space-6);
+    border-radius: var(--radius-lg);
+    transform: translateY(var(--space-2));
+  }
+
+  .confirm-dialog::before {
+    content: none;
+  }
+
+  @starting-style {
+    .confirm-dialog[open] {
+      transform: translateY(var(--space-2));
+    }
+  }
+
+  .confirm-dialog .form__actions {
+    justify-content: flex-end;
+  }
+
+  .confirm-dialog .form__actions .button {
+    flex: 0 1 auto;
+  }
+}
+
+/* ---------- Grouped rows (Apple-style settings list) ---------- */
+
+.row-group {
+  display: grid;
+  max-width: var(--form-max);
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: var(--line-hair) solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-raised);
+  list-style: none;
+}
+
+.row-group > li + li {
+  border-top: var(--line-hair) solid var(--color-border);
+}
+
+.row-group__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 3.25rem;
+  padding: var(--space-2) var(--space-4);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--color-text);
+  font-family: var(--font-text);
+  font-size: var(--text-body);
+  font-weight: 600;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.row-group__item:hover {
+  background: var(--color-brand-tint);
+}
+
+.row-group__item:focus-visible {
+  outline-offset: -3px;
+}
+
+.row-group__item .icon {
+  width: var(--icon-small);
+  height: var(--icon-small);
+  color: var(--color-text-muted);
+}
+
+/* A section card on settings and status screens. */
+.card {
+  margin-bottom: var(--space-6);
+  padding: var(--space-5);
+  border: var(--line-hair) solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-raised);
+}
+
+.card h2 {
+  margin-bottom: var(--space-3);
+}
+
+/* A sentence under the page title, in the reading face (review fix 6). */
+.page__lead {
+  margin-top: calc(-1 * var(--space-4));
+  margin-bottom: var(--space-5);
+  color: var(--color-text-muted);
+  font-family: var(--font-text);
+  font-size: var(--text-body);
+  font-weight: 400;
+}
+
+/* Grouped rows inside a card run edge to edge instead of nesting a second card (review fix 5). */
+.card:has(.row-group) {
+  overflow: hidden;
+}
+
+.card .row-group {
+  margin-inline: calc(-1 * var(--space-5));
+  margin-bottom: calc(-1 * var(--space-5));
+  border: 0;
+  border-top: var(--line-hair) solid var(--color-border);
+  border-radius: 0;
+}
+
+.card .form {
+  margin-top: var(--space-4);
+}

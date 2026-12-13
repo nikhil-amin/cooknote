@@ -29,8 +29,7 @@ export function AddRecipePage() {
   }
 
   return (
-    <PageShell title="Add a recipe">
-      <p>{ADD_INTRO}</p>
+    <PageShell title="Add a recipe" lead={<p className="page__explainer">{ADD_INTRO}</p>}>
       <RecipeEntryForm
         entry={entry}
         onChange={setEntry}
@@ -40,7 +39,9 @@ export function AddRecipePage() {
         submitLabel="Add recipe"
         busyLabel="Adding…"
       >
-        <Link to="/">Cancel</Link>
+        <Link className="button button--quiet button-link" to="/">
+          Cancel
+        </Link>
       </RecipeEntryForm>
     </PageShell>
   );

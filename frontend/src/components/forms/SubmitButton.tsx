@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Icon } from '../icons/Icon';
 import './forms.css';
 
 export interface SubmitButtonProps {
@@ -21,7 +22,14 @@ export function SubmitButton({
       className={variant === 'danger' ? 'button button--danger' : 'button button--primary'}
       disabled={busy}
     >
-      {busy ? busyLabel : children}
+      {busy ? (
+        <>
+          <Icon name="spinner" className="button__spinner" />
+          {busyLabel}
+        </>
+      ) : (
+        children
+      )}
     </button>
   );
 }

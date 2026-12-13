@@ -1,8 +1,18 @@
-/* Saved and the save control (006 contracts/ui-screens.md). Cards use the recipe styles. */
+/* Saved and the save control (006 contracts/ui-screens.md; 011 FR-008). Cards use the packet
+   styles. */
 
 .save-recipe {
   display: grid;
   gap: var(--space-3);
+}
+
+.save-recipe .form__actions {
+  align-items: center;
+}
+
+.save-recipe strong {
+  font-family: var(--font-label);
+  color: var(--color-brand);
 }
 
 /* The link inside the "Saved" message keeps a 44 px target. */
@@ -10,8 +20,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 2.75rem;
-  min-width: 2.75rem;
+  min-height: var(--target);
+  min-width: var(--target);
   color: var(--color-brand);
 }
 
@@ -25,6 +35,12 @@
 }
 
 .saved-end {
-  text-align: center;
+  padding-block: var(--space-4);
+  color: var(--color-text-muted);
+  font-family: var(--font-label);
+  font-size: var(--text-label);
   font-weight: 600;
+  letter-spacing: var(--tracking-label);
+  text-align: center;
+  text-transform: uppercase;
 }

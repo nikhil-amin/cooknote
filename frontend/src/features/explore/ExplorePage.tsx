@@ -1,7 +1,11 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useAuth } from '../../auth/useAuth';
+import { EmptyState } from '../../components/EmptyState';
+import { FoodSymbol } from '../../components/FoodMark';
+import { Icon } from '../../components/icons/Icon';
 import { PageShell } from '../../components/PageShell';
+import { RecipeCardsLoading } from '../recipes/MyRecipesPage';
 import { SEARCH_MAX } from '../recipes/listQuery';
 import { useDebouncedValue } from '../recipes/useDebouncedValue';
 import { ExploreCard } from './ExploreCard';
@@ -171,20 +175,24 @@ export function ExplorePage() {
   );
 
   return (
-    <PageShell title="Explore" wide>
+    <PageShell
+      title="Explore"
+      wide
+      lead={<p className="page__lead">Recipes shared by CookNote cooks.</p>}
+    >
       <div className="stack">
-        <p>Recipes shared by CookNote cooks.</p>
-
         <search className="recipe-search" role="search">
-          <div className="field">
-            <label className="field__label" htmlFor="explore-search">
+          <div className="field recipe-search__field">
+            <label className="visually-hidden" htmlFor="explore-search">
               Search recipes
             </label>
+            <Icon name="search" className="recipe-search__icon" />
             <input
               ref={searchRef}
               id="explore-search"
-              className="field__input"
+              className="field__input recipe-search__input"
               type="search"
+              placeholder="Search recipes"
               maxLength={SEARCH_MAX}
               value={text}
               onChange={(event) => {
@@ -192,10 +200,10 @@ export function ExplorePage() {
               }}
             />
           </div>
-          <fieldset className="recipe-search__types">
-            <legend className="field__label">Show</legend>
+          <fieldset className="chip-group">
+            <legend className="visually-hidden">Show</legend>
             {TYPE_OPTIONS.map((option) => (
-              <label key={option.label} className="recipe-search__type">
+              <label key={option.label} className="chip">
                 <input
                   type="radio"
                   name="type"
@@ -204,7 +212,10 @@ export function ExplorePage() {
                     show({ q: text, classification: option.value });
                   }}
                 />
-                {option.label}
+                <span className="chip__face">
+                  {option.value !== null && <FoodSymbol classification={option.value} />}
+                  {option.label}
+                </span>
               </label>
             ))}
           </fieldset>
@@ -214,41 +225,46 @@ export function ExplorePage() {
           {announcement}
         </p>
 
-        {load.state === 'loading' && <p role="status">Loading recipes…</p>}
+        {load.state === 'loading' && <RecipeCardsLoading />}
         {load.state === 'error' && (
-          <div className="stack">
-            <p className="notice notice--warning">{load.message}</p>
-            <div className="form__actions">
+          <EmptyState
+            icon="alert"
+            tone="error"
+            action={
               <button type="button" className="button button--secondary" onClick={restart}>
                 Try again
               </button>
-            </div>
-          </div>
+            }
+          >
+            <p>{load.message}</p>
+          </EmptyState>
         )}
         {empty && filtered && (
-          <div className="stack">
-            <p>No recipes match your search.</p>
-            <div className="form__actions">
+          <EmptyState
+            icon="search"
+            action={
               <button type="button" className="button button--secondary" onClick={clear}>
                 Clear search and filters
               </button>
-            </div>
-          </div>
+            }
+          >
+            <p>No recipes match your search.</p>
+          </EmptyState>
         )}
         {empty && !filtered && (
-          <div className="stack">
+          <EmptyState
+            icon="compass"
+            action={
+              signedIn ? (
+                <Link className="button button--secondary button-link" to="/">
+                  My Recipes
+                </Link>
+              ) : undefined
+            }
+          >
             <p>No recipes have been shared yet.</p>
-            {signedIn && (
-              <>
-                <p>Make one of your recipes public from its page to share it here.</p>
-                <p>
-                  <Link className="nav-link" to="/">
-                    My Recipes
-                  </Link>
-                </p>
-              </>
-            )}
-          </div>
+            {signedIn && <p>Make one of your recipes public from its page to share it here.</p>}
+          </EmptyState>
         )}
         {loaded !== null && loaded.items.length > 0 && (
           <>
@@ -271,7 +287,7 @@ export function ExplorePage() {
         )}
         {hasMore && (
           <>
-            <div className="form__actions">
+            <div className="form__actions list-more">
               {/* aria-disabled, not disabled, so focus stays here while loading. */}
               <button
                 type="button"

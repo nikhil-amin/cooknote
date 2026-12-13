@@ -1,8 +1,8 @@
 import { NavLink, Outlet } from 'react-router';
 import { useAuth } from '../../auth/useAuth';
+import { Icon } from '../../components/icons/Icon';
 import { skipToContent } from '../../components/skipToContent';
 import { useLogOut } from '../account/useLogOut';
-import '../../components/AppNav.css';
 import './admin.css';
 
 /**
@@ -19,40 +19,45 @@ export function AdminLayout() {
         Skip to content
       </a>
       <header className="admin-header">
-        <p className="admin-header__brand">CookNote admin</p>
-        <p className="admin-header__user">Signed in as {username}</p>
-        <nav className="admin-header__nav" aria-label="Admin">
-          <ul className="admin-header__links">
-            <li>
-              <NavLink className="app-nav__link" to="/admin" end>
-                Dashboard
-              </NavLink>
-            </li>
-            <li>
-              <NavLink className="app-nav__link" to="/admin/submissions?status=FAILED">
-                AI analysis
-              </NavLink>
-            </li>
-            <li>
-              <NavLink className="app-nav__link" to="/admin/password">
-                Change password
-              </NavLink>
-            </li>
-            <li>
-              <button
-                type="button"
-                className="button button--secondary"
-                disabled={loggingOut}
-                onClick={() => void logOut()}
-              >
-                {loggingOut ? 'Logging out…' : 'Log out'}
-              </button>
-            </li>
-          </ul>
-        </nav>
+        <div className="admin-header__inner">
+          <p className="admin-header__brand">
+            <span className="wordmark">CookNote</span> <span className="admin-chip">admin</span>
+          </p>
+          <p className="admin-header__user">Signed in as {username}</p>
+          <nav className="admin-header__nav" aria-label="Admin">
+            <ul className="admin-header__links">
+              <li>
+                <NavLink className="admin-header__link" to="/admin" end>
+                  Dashboard
+                </NavLink>
+              </li>
+              <li>
+                <NavLink className="admin-header__link" to="/admin/submissions?status=FAILED">
+                  AI analysis
+                </NavLink>
+              </li>
+              <li>
+                <NavLink className="admin-header__link" to="/admin/password">
+                  Change password
+                </NavLink>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  className="button button--secondary"
+                  disabled={loggingOut}
+                  onClick={() => void logOut()}
+                >
+                  <Icon name="logout" />
+                  {loggingOut ? 'Logging out…' : 'Log out'}
+                </button>
+              </li>
+            </ul>
+          </nav>
+        </div>
       </header>
       {logoutMessage !== null && (
-        <p className="form-summary" role="status">
+        <p className="notice notice--warning admin-logout-error" role="status">
           {logoutMessage}
         </p>
       )}

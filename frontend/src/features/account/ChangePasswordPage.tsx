@@ -101,7 +101,9 @@ export function ChangePasswordPage({ returnTo }: Props) {
           <SubmitButton busy={busy} busyLabel="Changing password…">
             Change password
           </SubmitButton>
-          <Link to={returnTo ?? '/account'}>Cancel</Link>
+          <Link className="button button--quiet button-link" to={returnTo ?? '/account'}>
+            Cancel
+          </Link>
         </div>
       </form>
     </PageShell>

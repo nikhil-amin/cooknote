@@ -1,3 +1,4 @@
+import { Icon } from '../../components/icons/Icon';
 import { type SystemStatus, useSystemStatus } from './useSystemStatus';
 import './StatusPage.css';
 
@@ -7,14 +8,14 @@ export function StatusPage() {
   return (
     <main className="status-page">
       <header className="status-page__header">
-        <h1>CookNote</h1>
+        <h1 className="wordmark status-page__wordmark">CookNote</h1>
         <p className="status-page__tagline">Your recipes, your way.</p>
       </header>
 
       <section className="status-card" aria-labelledby="status-heading">
         <h2 id="status-heading">System status</h2>
         <div className="status-card__body" aria-live="polite">
-          {state.kind === 'loading' && <p>Checking status…</p>}
+          {state.kind === 'loading' && <p className="loading-line">Checking status…</p>}
           {state.kind === 'unreachable' && <UnreachableMessage />}
           {state.kind === 'reported' && <ReportedStatus status={state.status} />}
         </div>
@@ -52,8 +53,8 @@ function ReportedStatus({ status }: { status: SystemStatus }) {
 function StatusRow({ up, upText, downText }: { up: boolean; upText: string; downText: string }) {
   return (
     <li className={up ? 'status-row' : 'status-row status-row--down'}>
-      <span className="status-row__icon" aria-hidden="true">
-        {up ? '✓' : '✕'}
+      <span className="status-row__icon">
+        <Icon name={up ? 'check' : 'close'} />
       </span>
       <span>{up ? upText : downText}</span>
     </li>
@@ -64,8 +65,8 @@ function UnreachableMessage() {
   return (
     <div className="status-unreachable">
       <p className="status-summary status-summary--degraded">
-        <span className="status-row__icon" aria-hidden="true">
-          ✕
+        <span className="status-row__icon">
+          <Icon name="close" />
         </span>{' '}
         Backend unreachable
       </p>

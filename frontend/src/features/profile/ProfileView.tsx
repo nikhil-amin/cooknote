@@ -1,11 +1,11 @@
-import { PhotoThumbnail } from '../../components/photo/PhotoThumbnail';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router';
+import { EmptyState } from '../../components/EmptyState';
 import { PageShell } from '../../components/PageShell';
 import { useInfiniteScroll } from '../../components/useInfiniteScroll';
 import { usePageTitleAndFocus } from '../../components/usePageTitle';
 import type { PublicRecipeSummary } from '../explore/exploreApi';
-import { ClassificationBadge } from '../recipes/ClassificationBadge';
+import { PublicPacketCard } from '../explore/PublicPacketCard';
+import { RecipeCardsLoading } from '../recipes/MyRecipesPage';
 import { Avatar } from './Avatar';
 import { fromProfile } from './fromProfile';
 import { getProfile, listProfileRecipes, type ProfileSummary } from './profileApi';
@@ -100,16 +100,19 @@ function Profile({ username, pageTitle, emptyText, children }: Props) {
     <PageShell title={pageTitle ?? 'Profile'} wide>
       <div className="stack">
         {load.state === 'loading' ? (
-          <p role="status">Loading profile…</p>
+          <RecipeCardsLoading label="Loading profile…" />
         ) : (
-          <>
-            <p className="notice notice--warning">{load.message}</p>
-            <div className="form__actions">
+          <EmptyState
+            icon="alert"
+            tone="error"
+            action={
               <button type="button" className="button button--secondary" onClick={restart}>
                 Try again
               </button>
-            </div>
-          </>
+            }
+          >
+            <p>{load.message}</p>
+          </EmptyState>
         )}
         {children}
       </div>
@@ -197,7 +200,7 @@ function LoadedProfile({
             <h1 ref={headingRef} tabIndex={-1}>
               {summary.username}
             </h1>
-            <p>{published(summary.publishedRecipeCount)}</p>
+            <p className="count-line">{published(summary.publishedRecipeCount)}</p>
           </div>
         </div>
         {children}
@@ -207,30 +210,20 @@ function LoadedProfile({
         </p>
 
         {items.length === 0 && !hasMore && (
-          <p>{emptyText ?? `${summary.username} hasn’t published any recipes yet.`}</p>
+          <EmptyState icon="book">
+            <p>{emptyText ?? `${summary.username} hasn’t published any recipes yet.`}</p>
+          </EmptyState>
         )}
         {items.length > 0 && (
           <>
             <ul className="recipe-cards">
               {items.map((item) => (
-                <li key={item.id} className="recipe-card">
-                  <PhotoThumbnail photo={item.photo} />
-                  <h2 className="recipe-card__name">
-                    <Link
-                      className="nav-link"
-                      to={`/recipes/${item.id}`}
-                      state={fromProfile(summary.username)}
-                    >
-                      {item.name}
-                    </Link>
-                  </h2>
-                  <ClassificationBadge classification={item.classification} />
-                  <p>
-                    {item.totalMinutes === null
-                      ? 'Total time not specified'
-                      : `Total ${String(item.totalMinutes)} min`}
-                  </p>
-                </li>
+                <PublicPacketCard
+                  key={item.id}
+                  recipe={item}
+                  state={fromProfile(summary.username)}
+                  showCreator={false}
+                />
               ))}
             </ul>
             {moreError !== null && <p className="notice notice--warning">{moreError}</p>}
@@ -243,7 +236,7 @@ function LoadedProfile({
         )}
         {hasMore && (
           <>
-            <div className="form__actions">
+            <div className="form__actions list-more">
               {/* aria-disabled, not disabled, so focus stays here while loading. */}
               <button
                 type="button"

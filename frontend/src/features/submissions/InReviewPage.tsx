@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
+import { EmptyState } from '../../components/EmptyState';
+import { Icon } from '../../components/icons/Icon';
 import { PageShell } from '../../components/PageShell';
+import { StateBadge } from '../../components/StateBadge';
 import { DeleteEntryDialog } from './DeleteEntryDialog';
 import { RecipeEntryForm } from './RecipeEntryForm';
 import { RetryCountdown } from './RetryCountdown';
@@ -258,7 +261,8 @@ function InReview({ id }: { id: string }) {
   const title = submission?.title ?? 'Recipe in review';
   const myRecipes = (
     <p>
-      <Link className="nav-link" to="/">
+      <Link className="nav-link back-link" to="/">
+        <Icon name="chevron" />
         My Recipes
       </Link>
     </p>
@@ -266,12 +270,15 @@ function InReview({ id }: { id: string }) {
 
   return (
     <PageShell title={title}>
-      {'state' in load && load.state === 'loading' && <p role="status">Loading…</p>}
+      {'state' in load && load.state === 'loading' && (
+        <p className="loading-line" role="status">
+          Loading…
+        </p>
+      )}
       {'state' in load && load.state === 'not-found' && (
-        <div className="stack">
-          <p className="notice notice--warning">This recipe could not be found.</p>
-          {myRecipes}
-        </div>
+        <EmptyState icon="alert" tone="error" action={myRecipes}>
+          <p>This recipe could not be found.</p>
+        </EmptyState>
       )}
       {'state' in load && load.state === 'error' && (
         <p className="notice notice--warning">{load.message}</p>
@@ -355,10 +362,14 @@ function StatusLine({ view }: { view: View }) {
       .filter((part) => part !== null)
       .join(' ');
   }
+  const open = isOpen(status);
   return (
-    <div role="status" aria-live="polite" className="status-line">
-      {isOpen(status) && <span className="progress-indicator" aria-hidden="true" />}
-      <span>{text}</span>
+    <div className={open ? 'status-banner' : 'status-banner status-banner--attention'}>
+      <StateBadge state={open ? 'IN_REVIEW' : 'NEEDS_ATTENTION'} />
+      <div role="status" aria-live="polite" className="status-line">
+        {open && <span className="progress-indicator" aria-hidden="true" />}
+        <span>{text}</span>
+      </div>
     </div>
   );
 }
@@ -407,7 +418,7 @@ function EntryActions({
         onRefused={onDeleteRefused}
       />
       {retry !== null && (
-        <p>
+        <p className="entry-actions__note">
           Retries used: {String(retry.retriesUsed)} of {String(retry.maxRetries)}
         </p>
       )}

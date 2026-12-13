@@ -1,0 +1,186 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-13T00:00:00Z",
+  "title": "Design System: CookNote",
+  "extensions": {
+    "colorMeta": {
+      "background": { "role": "neutral", "displayName": "Ivory ground", "canonical": "var(--color-background) = #f8f6ef", "tonalRamp": ["oklch(25% 0.012 95)", "oklch(36% 0.014 95)", "oklch(48% 0.016 95)", "oklch(60% 0.017 95)", "oklch(72% 0.016 95)", "oklch(84% 0.014 95)", "oklch(92% 0.012 95)", "oklch(97.4% 0.009 95)"] },
+      "surface": { "role": "neutral", "displayName": "Sage stock", "canonical": "var(--color-surface) = #dde7d9", "tonalRamp": ["oklch(22% 0.015 140)", "oklch(34% 0.02 140)", "oklch(46% 0.024 140)", "oklch(58% 0.026 140)", "oklch(70% 0.025 140)", "oklch(82% 0.022 140)", "oklch(91.6% 0.02 140)", "oklch(96% 0.012 140)"] },
+      "surface-raised": { "role": "neutral", "displayName": "Paper", "canonical": "var(--color-surface-raised) = #ffffff" },
+      "text": { "role": "neutral", "displayName": "Charcoal", "canonical": "var(--color-text) = #343a35", "tonalRamp": ["oklch(15% 0.01 150)", "oklch(25% 0.012 150)", "oklch(33.5% 0.013 150)", "oklch(45% 0.012 150)", "oklch(58% 0.01 150)", "oklch(72% 0.008 150)", "oklch(85% 0.006 150)", "oklch(95% 0.004 150)"] },
+      "text-muted": { "role": "neutral", "displayName": "Muted", "canonical": "var(--color-text-muted) = #5b625c" },
+      "brand": { "role": "primary", "displayName": "Forest ink", "canonical": "var(--color-brand) = #244c3b", "tonalRamp": ["oklch(18% 0.03 160)", "oklch(29% 0.045 160)", "oklch(37.5% 0.05 160)", "oklch(48% 0.055 160)", "oklch(60% 0.05 160)", "oklch(73% 0.04 160)", "oklch(86% 0.025 160)", "oklch(95% 0.012 160)"] },
+      "brand-strong": { "role": "primary", "displayName": "Forest pressed", "canonical": "var(--color-brand-strong) = #1b3a2d" },
+      "brand-tint": { "role": "primary", "displayName": "Forest tint", "canonical": "var(--color-brand-tint) = #e9f0e6" },
+      "on-brand": { "role": "neutral", "displayName": "Ivory on forest", "canonical": "var(--color-on-brand) = #f8f6ef" },
+      "on-fill": { "role": "neutral", "displayName": "Paper on fill", "canonical": "var(--color-on-fill) = #ffffff" },
+      "focus": { "role": "primary", "displayName": "Focus ring", "canonical": "var(--color-focus) = #244c3b" },
+      "border": { "role": "neutral", "displayName": "Hairline", "canonical": "var(--color-border) = rgb(52 58 53 / 18%)" },
+      "border-control": { "role": "neutral", "displayName": "Control edge", "canonical": "var(--color-border-control) = #7d857f" },
+      "error": { "role": "state", "displayName": "Danger", "canonical": "var(--color-error) = #8a2a1f", "tonalRamp": ["oklch(20% 0.06 30)", "oklch(30% 0.09 30)", "oklch(42% 0.12 30)", "oklch(52% 0.13 30)", "oklch(63% 0.11 30)", "oklch(75% 0.08 30)", "oklch(87% 0.04 30)", "oklch(95% 0.018 30)"] },
+      "error-strong": { "role": "state", "displayName": "Danger deep", "canonical": "var(--color-error-strong) = #6e2118" },
+      "error-tint": { "role": "state", "displayName": "Danger tint", "canonical": "var(--color-error-tint) = #f7e9e6" },
+      "veg": { "role": "state", "displayName": "Veg mark", "canonical": "var(--color-veg) = #244c3b" },
+      "non-veg": { "role": "state", "displayName": "Non-veg mark", "canonical": "var(--color-non-veg) = #7a3b1d", "tonalRamp": ["oklch(20% 0.05 50)", "oklch(30% 0.07 50)", "oklch(41% 0.09 50)", "oklch(52% 0.1 50)", "oklch(63% 0.09 50)", "oklch(75% 0.07 50)", "oklch(87% 0.035 50)", "oklch(95% 0.015 50)"] },
+      "overlay": { "role": "neutral", "displayName": "Scrim", "canonical": "var(--color-overlay) = rgb(52 58 53 / 40%)" },
+      "pending-fill": { "role": "state", "displayName": "Sage wash", "canonical": "var(--color-pending-fill) = rgb(221 231 217 / 45%)" },
+      "bar": { "role": "neutral", "displayName": "Ivory veil", "canonical": "var(--color-bar) = rgb(248 246 239 / 94%)" }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "The one page title (h1); 1.75rem under 22.5rem and on auth pages." },
+      "title": { "displayName": "Title", "purpose": "h2, dialog and empty-state titles." },
+      "body": { "displayName": "Body", "purpose": "All reading text, fields, ingredients, steps; max 65ch." },
+      "card-title": { "displayName": "Card title", "purpose": "Packet title link: 2-line clamp at a 22 px line (half the 44 px target)." },
+      "label": { "displayName": "Label", "purpose": "Tracked capitals for chips, strip labels, state badges, food marks, counts. Never sentences." },
+      "wordmark": { "displayName": "Wordmark / section heading", "purpose": "The CookNote wordmark and section headings (In review, Ingredients, Steps)." },
+      "strip-value": { "displayName": "Strip value", "purpose": "Info strip values with tabular numerals." },
+      "button": { "displayName": "Button / nav", "purpose": "Buttons and desktop navigation, sentence case." }
+    },
+    "shadows": [
+      { "name": "shadow-raised", "value": "0 6px 16px rgb(36 76 59 / 28%)", "purpose": "The raised phone Add circle and the focused skip link only." },
+      { "name": "shadow-bar", "value": "0 1px 0 rgb(52 58 53 / 6%)", "purpose": "The admin top bar." },
+      { "name": "shadow-overlay", "value": "0 16px 40px rgb(52 58 53 / 24%)", "purpose": "Dialogs and bottom sheets." },
+      { "name": "focus-ring", "value": "outline: 3px solid var(--color-focus); outline-offset: 2px", "purpose": "Every focusable element; on forest or danger fills add box-shadow: inset 0 0 0 2px (ivory or paper)." },
+      { "name": "bar-veil", "value": "background: var(--color-bar); backdrop-filter: saturate(1.4) blur(12px)", "purpose": "Phone tab bar, desktop top bar, signed-out bar." }
+    ],
+    "motion": [
+      { "name": "motion-fast", "value": "120ms", "purpose": "Colour, border and shadow changes on buttons, chips, fields, cards, nav." },
+      { "name": "motion-base", "value": "200ms", "purpose": "Dialog and sheet entrance (fade plus rise)." },
+      { "name": "motion-shimmer", "value": "1.2s linear infinite", "purpose": "Skeleton shimmer." },
+      { "name": "ease-out", "value": "cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "All transitions. Everything is off under prefers-reduced-motion." }
+    ],
+    "breakpoints": [
+      { "name": "narrow", "value": "22.49rem (max)", "purpose": "Display title drops to 1.75rem." },
+      { "name": "card-two-up", "value": "22rem", "purpose": "Packet grid 1 to 2 columns." },
+      { "name": "card-strip-stack", "value": "14rem (container)", "purpose": "A narrow packet stacks its strip cells." },
+      { "name": "desktop", "value": "48rem", "purpose": "Tab bar to sticky top bar, sheet to centred dialog, 3 columns, 32 px gutter, stacked admin tables to tables." },
+      { "name": "wide", "value": "64rem", "purpose": "4 card columns, two-column details and admin details, 4 stat tiles." }
+    ],
+    "layout": [
+      { "name": "frame-max", "value": "72rem" },
+      { "name": "form-max", "value": "40rem" },
+      { "name": "auth-max", "value": "26rem" },
+      { "name": "dialog-max", "value": "28rem" },
+      { "name": "measure", "value": "65ch" },
+      { "name": "nav-height", "value": "4rem" },
+      { "name": "target", "value": "2.75rem" },
+      { "name": "chip-height", "value": "2.125rem" },
+      { "name": "add-size", "value": "3.5rem" },
+      { "name": "gutter", "value": "1.25rem; 2rem from 48rem" },
+      { "name": "line-hair", "value": "1px" },
+      { "name": "line-mark", "value": "1.5px" },
+      { "name": "line-current", "value": "2px" },
+      { "name": "line-focus", "value": "3px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one main action of a screen; forest fill, paper text.",
+      "html": "<button class=\"ds-btn ds-btn-primary\">Save recipe</button>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-width: 2.75rem; min-height: 2.75rem; padding: 0.5rem 1.25rem; border: 1px solid transparent; border-radius: 0.625rem; font-family: 'Barlow Semi Condensed', 'Arial Narrow', sans-serif; font-size: 1rem; font-weight: 600; line-height: 1.25; letter-spacing: 0.01em; cursor: pointer; transition: background-color 120ms cubic-bezier(0.16, 1, 0.3, 1), border-color 120ms cubic-bezier(0.16, 1, 0.3, 1), color 120ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-btn:focus-visible { outline: 3px solid #244c3b; outline-offset: 2px; } .ds-btn-primary { background: #244c3b; border-color: #244c3b; color: #ffffff; } .ds-btn-primary:hover, .ds-btn-primary:active { background: #1b3a2d; border-color: #1b3a2d; } .ds-btn-primary:focus-visible { box-shadow: inset 0 0 0 2px #f8f6ef; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Other actions; paper with a control edge.",
+      "html": "<button class=\"ds-btn ds-btn-secondary\">Replace photo</button>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: 0.5rem 1.25rem; border: 1px solid transparent; border-radius: 0.625rem; font-family: 'Barlow Semi Condensed', 'Arial Narrow', sans-serif; font-size: 1rem; font-weight: 600; line-height: 1.25; cursor: pointer; transition: background-color 120ms, border-color 120ms; } .ds-btn:focus-visible { outline: 3px solid #244c3b; outline-offset: 2px; } .ds-btn-secondary { background: #ffffff; border-color: #7d857f; color: #343a35; } .ds-btn-secondary:hover { background: #e9f0e6; border-color: #244c3b; } .ds-btn-secondary:active { background: #e9f0e6; } .ds-btn-secondary:disabled { border-style: dashed; color: #5b625c; }"
+    },
+    {
+      "name": "Danger Button",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Destructive action: outlined until hover, focus or press, then filled; always set apart.",
+      "html": "<button class=\"ds-btn ds-btn-danger\">Delete</button>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: 0.5rem 1.25rem; border: 1px solid transparent; border-radius: 0.625rem; font-family: 'Barlow Semi Condensed', 'Arial Narrow', sans-serif; font-size: 1rem; font-weight: 600; line-height: 1.25; cursor: pointer; transition: background-color 120ms, color 120ms; } .ds-btn-danger { background: #ffffff; border-color: #8a2a1f; color: #8a2a1f; } .ds-btn-danger:hover, .ds-btn-danger:focus-visible, .ds-btn-danger:active { background: #8a2a1f; color: #ffffff; } .ds-btn-danger:focus-visible { outline: 3px solid #8a2a1f; outline-offset: 2px; box-shadow: inset 0 0 0 2px #ffffff; }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "field",
+      "description": "Label above, hint below the label, error below the field.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-field-label\">Title</span><input class=\"ds-field-input\" value=\"Lemon rice\"></label>",
+      "css": ".ds-field { display: grid; gap: 0.25rem; font-family: 'Bricolage Grotesque Variable', system-ui, sans-serif; color: #343a35; } .ds-field-label { font-size: 1rem; font-weight: 600; line-height: 1.25; } .ds-field-input { min-height: 2.75rem; padding: 0.5rem 0.75rem; border: 1px solid #7d857f; border-radius: 0.625rem; background: #ffffff; color: #343a35; font: inherit; font-size: 1rem; line-height: 1.5; transition: border-color 120ms; } .ds-field-input:hover { border-color: #5b625c; } .ds-field-input:focus-visible { border-color: #244c3b; outline: 3px solid #244c3b; outline-offset: 2px; } .ds-field-input[aria-invalid='true'] { border-color: #8a2a1f; box-shadow: inset 0 0 0 1px #8a2a1f; }"
+    },
+    {
+      "name": "Filter Chip",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "34 px pill in a 44 px target; selected is forest with ivory text; carries the food mark.",
+      "html": "<div class=\"ds-chips\"><button class=\"ds-chip\" aria-pressed=\"true\">All</button><button class=\"ds-chip\"><span class=\"ds-mark\"><span class=\"ds-dot\"></span></span>Veg</button></div>",
+      "css": ".ds-chips { display: flex; gap: 0.5rem; } .ds-chip { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.125rem; margin-block: 0.3125rem; padding: 0 1rem; border: 1px solid #7d857f; border-radius: 999px; background: transparent; color: #343a35; font-family: 'Barlow Semi Condensed', 'Arial Narrow', sans-serif; font-size: 0.8125rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer; transition: background-color 120ms, border-color 120ms; } .ds-chip:hover { border-color: #244c3b; } .ds-chip:active { background: #e9f0e6; } .ds-chip:focus-visible { outline: 3px solid #244c3b; outline-offset: 2px; } .ds-chip[aria-pressed='true'] { background: #244c3b; border-color: #244c3b; color: #f8f6ef; } .ds-mark { display: inline-grid; place-items: center; width: 0.8125rem; height: 0.8125rem; border: 1.5px solid #244c3b; border-radius: 2px; } .ds-dot { width: 0.375rem; height: 0.375rem; border-radius: 50%; background: #244c3b; }"
+    },
+    {
+      "name": "Packet Card",
+      "kind": "card",
+      "refersTo": "packet-card",
+      "description": "Signature recipe card: 4:3 window with food-mark tag, stretched 2-line title link, ruled info strip.",
+      "html": "<article class=\"ds-packet\"><div class=\"ds-window\"><svg viewBox=\"0 0 24 24\" width=\"56\" height=\"56\" fill=\"none\" stroke=\"#244c3b\" stroke-width=\"1.5\" opacity=\"0.55\"><ellipse cx=\"12\" cy=\"12\" rx=\"9\" ry=\"6\"/><ellipse cx=\"12\" cy=\"12\" rx=\"5\" ry=\"3\"/></svg><span class=\"ds-tag\"><span class=\"ds-mark\"><span class=\"ds-dot\"></span></span></span></div><div class=\"ds-body\"><h2 class=\"ds-title\"><a class=\"ds-link\" href=\"#\">Paneer tomato masala</a></h2><dl class=\"ds-strip\"><div class=\"ds-cell\"><dt>Total</dt><dd>Not given</dd></div><div class=\"ds-cell\"><dt>Updated</dt><dd>2 days ago</dd></div></dl></div></article>",
+      "css": ".ds-packet { position: relative; display: flex; flex-direction: column; width: 14rem; overflow: hidden; border: 1px solid rgb(52 58 53 / 18%); border-radius: 1rem; background: #ffffff; color: #343a35; font-family: 'Bricolage Grotesque Variable', system-ui, sans-serif; transition: border-color 120ms; } .ds-packet:hover { border-color: #7d857f; } .ds-window { position: relative; display: grid; place-items: center; aspect-ratio: 4 / 3; background: #dde7d9; } .ds-tag { position: absolute; top: 0.5rem; left: 0.5rem; display: inline-flex; padding: 0.25rem; border-radius: 0.375rem; background: #f8f6ef; } .ds-mark { display: inline-grid; place-items: center; width: 0.8125rem; height: 0.8125rem; border: 1.5px solid #244c3b; border-radius: 2px; } .ds-dot { width: 0.375rem; height: 0.375rem; border-radius: 50%; background: #244c3b; } .ds-body { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.75rem 0.75rem 0; } .ds-title { margin: 0; font-size: 1rem; font-weight: 700; } .ds-link { display: -webkit-box; min-height: 2.75rem; overflow: hidden; line-height: 1.375rem; color: #343a35; text-decoration: none; -webkit-box-orient: vertical; -webkit-line-clamp: 2; } .ds-link::after { content: ''; position: absolute; inset: 0; } .ds-link:hover { text-decoration: underline; } .ds-link:focus-visible { outline: 3px solid #244c3b; outline-offset: 2px; } .ds-link:active { color: #1b3a2d; } .ds-strip { display: flex; margin: 0; border-top: 1px solid rgb(52 58 53 / 18%); } .ds-cell { display: grid; gap: 0.125rem; padding: 0.5rem 0.75rem 0.5rem 0; } .ds-cell + .ds-cell { padding-left: 0.75rem; border-left: 1px solid rgb(52 58 53 / 18%); } .ds-cell dt { color: #244c3b; font-family: 'Barlow Semi Condensed', 'Arial Narrow', sans-serif; font-size: 0.8125rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; } .ds-cell dd { margin: 0; font-family: 'Barlow Semi Condensed', 'Arial Narrow', sans-serif; font-size: 1rem; font-weight: 700; line-height: 1.25; font-variant-numeric: tabular-nums; }"
+    },
+    {
+      "name": "In Review Packet",
+      "kind": "card",
+      "refersTo": "entry-card",
+      "description": "Unsealed packet: dashed forest outline on sage wash while waiting; solid danger outline when it needs attention.",
+      "html": "<div class=\"ds-entries\"><a class=\"ds-entry\" href=\"#\"><strong>Amma's sambar</strong><span class=\"ds-badge\"><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/></svg>In review</span></a><a class=\"ds-entry ds-entry-attention\" href=\"#\"><strong>Mutton biryani</strong><span class=\"ds-badge ds-badge-error\"><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7.5v5.5M12 16.5v.01\"/></svg>Needs attention</span></a></div>",
+      "css": ".ds-entries { display: grid; grid-template-columns: repeat(2, 10rem); gap: 0.75rem; } .ds-entry { display: grid; gap: 0.25rem; min-height: 2.75rem; padding: 0.75rem; border: 1.5px dashed #244c3b; border-radius: 1rem; background: rgb(221 231 217 / 45%); color: #343a35; font-family: 'Bricolage Grotesque Variable', system-ui, sans-serif; text-decoration: none; transition: background-color 120ms; } .ds-entry:hover { background: #dde7d9; } .ds-entry:hover strong { text-decoration: underline; } .ds-entry:focus-visible { outline: 3px solid #244c3b; outline-offset: 2px; } .ds-entry:active { background: #dde7d9; } .ds-entry-attention { border-style: solid; border-color: #8a2a1f; background: #ffffff; } .ds-badge { display: inline-flex; align-items: center; gap: 0.25rem; color: #244c3b; font-family: 'Barlow Semi Condensed', 'Arial Narrow', sans-serif; font-size: 0.8125rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; } .ds-badge-error { color: #8a2a1f; }"
+    },
+    {
+      "name": "Phone Tab Bar",
+      "kind": "nav",
+      "refersTo": "add-action",
+      "description": "Signed-in phone navigation: four destinations and a raised forest Add circle in the centre.",
+      "html": "<nav class=\"ds-tabbar\"><a class=\"ds-tab\" aria-current=\"page\" href=\"#\"><svg viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\"><path d=\"M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z\"/></svg><span class=\"ds-tab-label\">My Recipes</span></a><a class=\"ds-tab\" href=\"#\"><svg viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"m15 9-2 4-4 2 2-4z\"/></svg><span class=\"ds-tab-label\">Explore</span></a><a class=\"ds-tab ds-tab-add\" href=\"#\"><span class=\"ds-add\"><svg viewBox=\"0 0 24 24\" width=\"26\" height=\"26\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\"><path d=\"M12 5v14M5 12h14\"/></svg></span><span class=\"ds-tab-label\">Add Recipe</span></a><a class=\"ds-tab\" href=\"#\"><svg viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\"><path d=\"M6 3h12v18l-6-4-6 4z\"/></svg><span class=\"ds-tab-label\">Saved</span></a><a class=\"ds-tab\" href=\"#\"><svg viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\"><circle cx=\"12\" cy=\"8\" r=\"4\"/><path d=\"M4 21a8 8 0 0 1 16 0\"/></svg><span class=\"ds-tab-label\">Profile</span></a></nav>",
+      "css": ".ds-tabbar { display: flex; justify-content: space-around; width: 24rem; height: 4rem; margin-top: 1.5rem; border-top: 1px solid rgb(52 58 53 / 18%); background: rgb(248 246 239 / 94%); backdrop-filter: saturate(1.4) blur(12px); } .ds-tab { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 0.1875rem; min-height: 2.75rem; padding: 0.5rem 0 0.25rem; color: #5b625c; font-family: 'Barlow Semi Condensed', 'Arial Narrow', sans-serif; font-size: 0.8125rem; font-weight: 600; line-height: 1.1; text-decoration: none; transition: color 120ms; } .ds-tab:hover, .ds-tab[aria-current='page'] { color: #244c3b; } .ds-tab:focus-visible { outline: 3px solid #244c3b; outline-offset: 2px; } .ds-tab-label { padding-bottom: 1px; border-bottom: 2px solid transparent; } .ds-tab[aria-current='page'] .ds-tab-label { border-bottom-color: currentColor; } .ds-tab-add { justify-content: flex-end; color: #244c3b; } .ds-add { display: grid; place-items: center; width: 3.5rem; height: 3.5rem; margin-top: -1.5rem; border-radius: 50%; background: #244c3b; box-shadow: 0 6px 16px rgb(36 76 59 / 28%); color: #f8f6ef; transition: background-color 120ms; } .ds-tab-add:hover .ds-add, .ds-tab-add:active .ds-add { background: #1b3a2d; }"
+    },
+    {
+      "name": "Notice",
+      "kind": "custom",
+      "refersTo": "notice-warning",
+      "description": "Info notice on forest-tint and warning notice on danger-tint, icon plus words.",
+      "html": "<div class=\"ds-notices\"><p class=\"ds-notice\"><svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 11v5.5M12 7.5v.01\"/></svg>Your recipe is being reviewed.</p><p class=\"ds-notice ds-notice-warning\"><svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7.5v5.5M12 16.5v.01\"/></svg>The review failed. Change the entry or try again.</p></div>",
+      "css": ".ds-notices { display: grid; gap: 0.75rem; max-width: 30rem; } .ds-notice { display: flex; gap: 0.75rem; align-items: flex-start; margin: 0; padding: 0.75rem 1rem; border: 1px solid rgb(52 58 53 / 18%); border-radius: 0.625rem; background: #e9f0e6; color: #343a35; font-family: 'Bricolage Grotesque Variable', system-ui, sans-serif; font-size: 1rem; line-height: 1.5; } .ds-notice svg { flex: none; margin-top: 0.1875rem; } .ds-notice-warning { border-color: #8a2a1f; background: #f7e9e6; color: #6e2118; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Seed Packet Shelf",
+    "overview": "A recipe collection kept like a kitchen garden's seed packets. Every recipe is a tidy printed packet: a picture window above, a ruled information strip below, so a shelf of them reads at a glance. Forest green is the printing ink (primary actions, selected states, strip labels), sage is the packet stock, ivory the ground, charcoal the type. It is an Operate interface, phone first, finished to the standard of Apple's Notes and Reminders.\n\nIt rejects the generic white-card recipe feed and the cream-and-serif \"cookbook\" costume. No dark mode, no theme switch, no decorative shadows on cards.",
+    "keyCharacteristics": [
+      "Two faces: a friendly optical-size grotesk for reading, a semi-condensed face in tracked capitals for labels, strips, chips and navigation.",
+      "Four type sizes; rank comes from weight and capitals, not more sizes.",
+      "One hairline (1 px) for every rule.",
+      "States in words plus icon or shape: dashed = waiting, solid = saved, filled = selected.",
+      "Destructive actions outlined and set apart until hovered or focused."
+    ],
+    "rules": [
+      { "name": "The Role Token Rule", "body": "Outside `tokens.css`, only role tokens (`--color-background`, `--color-brand`, ...) are used. A hex value, a raw palette token or an ad-hoc colour in any other stylesheet is a defect.", "section": "colors" },
+      { "name": "The Ink on Fill Rule", "body": "Text on a filled primary or danger button uses `--color-on-fill` (paper); text on a selected chip or the phone Add circle uses `--color-on-brand` (ivory).", "section": "colors" },
+      { "name": "The Four Sizes Rule", "body": "Only 13, 16, 20 and 34 px (28 px as the narrow display). A new rank is made with weight or capitals, never a fifth size.", "section": "typography" },
+      { "name": "The Capitals Are Labels Rule", "body": "The label face in tracked capitals is for labels, strips, chips, badges, section headings and the wordmark. Sentences, hints, errors and leads are in the reading face, sentence case (`.page__lead`, not `.count-line`, for a sentence under a title).", "section": "typography" },
+      { "name": "The Flat Packet Rule", "body": "A packet card has no shadow; hover only darkens its hairline to `border-control`.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do take every colour, size, radius, line, shadow and duration from `tokens.css`, and only role tokens outside it.",
+      "Do build any recipe list from the packet card: 4:3 window, stretched title link with the 2-line clamp, `InfoStrip` with \"Not given\" for missing card values, whole-card reflow.",
+      "Do show every state as icon or shape plus words (`StateBadge`, `FoodMark`, dashed vs solid, underline plus `aria-current`).",
+      "Do give every interactive element a 44 px target (`--target`) and keep the 3 px forest focus ring at a 2 px offset (inner ivory or paper ring on filled buttons).",
+      "Do outline destructive actions in danger and set them apart (`.actions__apart` or `.actions__apart-row`).",
+      "Do use `EmptyState` for empty, no-results, error and not-found, and skeletons in final shapes with a loading line.",
+      "Do keep motion to 120 to 200 ms `--ease-out` on colour, border, shadow, opacity and transform; everything stops under `prefers-reduced-motion`."
+    ],
+    "donts": [
+      "Don't add a fifth type size, a third face, or tracked capitals on sentences.",
+      "Don't put a shadow on a card, tile or field; only the Add circle, skip link, bars and dialogs are lifted.",
+      "Don't use a rule heavier than 1 px except the 1.5 px In review outline and food mark.",
+      "Don't nest a button or link inside the packet title link; lift controls above it with `z-index: 1`.",
+      "Don't mark Veg / Non-veg, selection or the current page by colour alone.",
+      "Don't add dark mode, a theme switch, or a cream-and-serif cookbook look.",
+      "Don't animate layout properties or give a dialog an exit animation."
+    ]
+  }
+}

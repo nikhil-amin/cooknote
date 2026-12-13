@@ -1,22 +1,33 @@
-/* The visitor's top bar, one bar at every width (005 contracts/ui-screens.md). */
+/*
+ * The visitor's top bar, one bar at every width (research R8; design-system §4): the wordmark,
+ * Explore, Log in and Register.
+ */
 
 .public-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  border-bottom: var(--line-hair) solid var(--color-border);
+  background: var(--color-bar);
+  backdrop-filter: var(--blur-bar);
+}
+
+.public-header__inner {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-4);
-  background: var(--color-surface);
+  gap: 0 var(--space-3);
+  max-width: calc(var(--frame-max) + 2 * var(--gutter));
+  min-height: var(--nav-height);
+  margin: 0 auto;
+  padding: var(--space-2) var(--gutter);
 }
 
 .public-header__brand {
   display: inline-flex;
   align-items: center;
-  min-height: 2.75rem;
-  color: var(--color-brand);
-  font-size: 1.25rem;
-  font-weight: 700;
+  min-height: var(--target);
   text-decoration: none;
 }
 
@@ -24,10 +35,37 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-1);
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.public-header__link {
+  display: inline-flex;
+  align-items: center;
+  min-width: var(--target);
+  min-height: var(--target);
+  padding: 0 var(--space-3);
+  color: var(--color-text-muted);
+  font-family: var(--font-label);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.public-header__link:hover,
+.public-header__link[aria-current='page'] {
+  color: var(--color-brand);
+}
+
+.public-header__link[aria-current='page'] {
+  text-decoration: underline;
+  text-decoration-thickness: var(--line-current);
+  text-underline-offset: 0.35em;
+}
+
+.public-header .button {
+  padding-inline: var(--space-4);
 }
 
 /* The header already names the app. */
@@ -35,12 +73,18 @@
   display: none;
 }
 
-/* The signed-in bar moves to the bottom on phones; these links stay in the header. */
-@media (max-width: 640px) {
-  .public-header .app-nav__link {
-    flex-direction: row;
-    margin-top: 0;
-    padding: var(--space-2) var(--space-3);
-    font-size: 1rem;
+.public-shell .page {
+  padding-top: var(--space-6);
+}
+
+@media (min-width: 48rem) {
+  .public-shell .page {
+    padding-top: var(--space-8);
   }
+}
+
+/* A failed admin log-out, said beside the button. */
+.public-header__error {
+  margin: 0;
+  font-size: var(--text-label);
 }

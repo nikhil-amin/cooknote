@@ -1,4 +1,5 @@
 import { Link } from 'react-router';
+import { EmptyState } from '../../components/EmptyState';
 
 /** RECIPE_NOT_FOUND: unknown, deleted or someone else's recipe (FR-017). */
 export function RecipeNotFound({
@@ -7,13 +8,16 @@ export function RecipeNotFound({
   message?: string;
 }) {
   return (
-    <div className="stack">
-      <p className="notice notice--warning">{message}</p>
-      <p>
-        <Link className="nav-link" to="/">
+    <EmptyState
+      icon="book"
+      tone="error"
+      action={
+        <Link className="button button--secondary button-link" to="/">
           My Recipes
         </Link>
-      </p>
-    </div>
+      }
+    >
+      <p>{message}</p>
+    </EmptyState>
   );
 }

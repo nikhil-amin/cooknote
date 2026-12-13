@@ -1,15 +1,29 @@
-/* Public and personal profiles (007 contracts/ui-screens.md). Cards use the recipe styles. */
+/* Public and personal profiles (007 contracts/ui-screens.md; 011 FR-008). Cards use the packet
+   styles. */
 
 .profile-header {
   display: flex;
   align-items: center;
   gap: var(--space-4);
+  padding-bottom: var(--space-5);
+  border-bottom: var(--line-hair) solid var(--color-border);
 }
 
 /* Lets a long username wrap instead of widening the page. */
 .profile-header__text {
+  display: grid;
+  gap: var(--space-1);
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+.profile-header__text h1 {
+  width: fit-content;
+  max-width: 100%;
+}
+
+.profile-header__text .count-line {
+  margin: 0;
 }
 
 .avatar {
@@ -17,13 +31,18 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 4rem;
-  height: 4rem;
-  border: 1px solid transparent;
+  width: var(--space-12);
+  height: var(--space-12);
+  border: var(--line-hair) solid transparent;
   border-radius: 50%;
-  font-size: 1.75rem;
+  font-family: var(--font-text);
+  font-size: var(--text-title);
   font-weight: 700;
   line-height: 1;
+}
+
+.profile-settings {
+  max-width: var(--form-max);
 }
 
 /* A 44 px target around the username, without enlarging its text. */
@@ -31,8 +50,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 2.75rem;
-  min-height: 2.75rem;
+  min-width: var(--target);
+  min-height: var(--target);
   max-width: 100%;
   overflow-wrap: anywhere;
 }

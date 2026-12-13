@@ -1,4 +1,5 @@
 import { Link } from 'react-router';
+import { Icon } from '../../components/icons/Icon';
 import { useAuth } from '../../auth/useAuth';
 import { useLogOut } from '../account/useLogOut';
 import { ProfileView } from './ProfileView';
@@ -17,13 +18,16 @@ export function PersonalProfilePage() {
       pageTitle="Your profile"
       emptyText="You haven’t published any recipes yet."
     >
-      <p>
-        <Link className="nav-link" to="/account">
-          Account settings
-        </Link>
-      </p>
+      <ul className="row-group profile-settings">
+        <li>
+          <Link className="row-group__item" to="/account">
+            Account settings
+            <Icon name="chevron" />
+          </Link>
+        </li>
+      </ul>
       {logoutMessage !== null && (
-        <p className="form-summary" role="status">
+        <p className="notice notice--warning" role="status">
           {logoutMessage}
         </p>
       )}
@@ -34,6 +38,7 @@ export function PersonalProfilePage() {
           disabled={loggingOut}
           onClick={() => void logOut()}
         >
+          <Icon name="logout" />
           {loggingOut ? 'Logging out…' : 'Log out'}
         </button>
       </div>

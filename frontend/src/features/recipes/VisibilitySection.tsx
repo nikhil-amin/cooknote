@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Icon } from '../../components/icons/Icon';
 import { formatDate } from './formatDate';
 import { MakePrivateDialog } from './MakePrivateDialog';
 import { type Recipe, setVisibility, type VisibilityState } from './recipesApi';
@@ -48,20 +49,30 @@ export function VisibilitySection({
   }
 
   return (
-    <section className="visibility stack" aria-labelledby="visibility-title">
-      <h2 id="visibility-title">Visibility</h2>
-      <p ref={statusLine} tabIndex={-1} data-testid="visibility-status">
-        {isPublic && recipe.publishedAt !== null ? (
-          <>
-            <strong>Public</strong> — published{' '}
-            <time dateTime={recipe.publishedAt}>{formatDate(recipe.publishedAt)}</time>. Anyone with
-            the link can see it, and it appears in Explore.
-          </>
-        ) : (
-          <>
-            <strong>Private</strong> — only you can see this recipe.
-          </>
-        )}
+    <section className="visibility" aria-labelledby="visibility-title">
+      <h2 id="visibility-title" className="section-title">
+        Visibility
+      </h2>
+      <p
+        ref={statusLine}
+        tabIndex={-1}
+        className="visibility__status"
+        data-testid="visibility-status"
+      >
+        <Icon name={isPublic ? 'globe' : 'lock'} />
+        <span>
+          {isPublic && recipe.publishedAt !== null ? (
+            <>
+              <strong>Public</strong> — published{' '}
+              <time dateTime={recipe.publishedAt}>{formatDate(recipe.publishedAt)}</time>. Anyone
+              with the link can see it, and it appears in Explore.
+            </>
+          ) : (
+            <>
+              <strong>Private</strong> — only you can see this recipe.
+            </>
+          )}
+        </span>
       </p>
       <p className={message === '' ? 'visually-hidden' : 'confirmation'} role="status">
         {message}

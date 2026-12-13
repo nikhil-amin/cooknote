@@ -1,28 +1,36 @@
-/* Recipe photos, Warm Cookbook tokens (008 contracts/ui-screens.md). */
+/*
+ * Recipe photos (research R6; design-system §5). Every photo sits in a fixed-ratio frame that
+ * reserves its space before the image loads; images fill the frame and never set its height.
+ */
 
-.recipe-photo {
-  display: block;
+.photo-thumbnail,
+.photo-frame {
+  position: relative;
+  aspect-ratio: 4 / 3;
   width: 100%;
-  max-width: 100%;
-  height: auto;
+  overflow: hidden;
   border-radius: var(--radius-md);
   background: var(--color-surface);
 }
 
-.photo-thumbnail,
-.photo-frame {
-  aspect-ratio: 4 / 3;
-  width: 100%;
-  overflow: hidden;
-  border-radius: var(--radius-sm);
-  background: var(--color-surface);
-}
-
-.photo-thumbnail__image {
+.photo-thumbnail__image,
+.recipe-photo {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+/* Recipe details: never more than half the phone screen, at most 28 rem wide on desktop. */
+.photo-frame--details {
+  max-height: 50svh;
+  border-radius: var(--radius-lg);
+}
+
+@supports not (height: 1svh) {
+  .photo-frame--details {
+    max-height: 50vh;
+  }
 }
 
 .photo-placeholder {
@@ -31,17 +39,19 @@
   justify-content: center;
   width: 100%;
   height: 100%;
-  background: var(--color-sage);
+  background: var(--color-surface);
 }
 
 .photo-placeholder svg {
   width: 40%;
   max-width: 6rem;
   fill: none;
-  stroke: var(--color-forest);
+  stroke: var(--color-brand);
   stroke-width: 2.5;
+  opacity: 0.55;
 }
 
+/* The picker: a bounded 4:3 preview and its buttons. */
 .photo-picker {
   display: grid;
   gap: var(--space-2);
@@ -49,41 +59,31 @@
 
 .photo-picker__attached {
   display: grid;
-  gap: var(--space-2);
+  gap: var(--space-3);
+}
+
+.photo-picker__frame {
+  width: min(100%, 16rem);
 }
 
 .photo-picker__preview {
   display: block;
-  max-width: 100%;
-  max-height: 16rem;
-  width: auto;
-  border-radius: var(--radius-sm);
-  object-fit: contain;
-  background: var(--color-surface);
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .photo-picker__size {
-  font-size: 0.9375rem;
-}
-
-.photo-picker .button:focus-visible,
-.photo-section .button:focus-visible {
-  outline: 3px solid var(--color-focus);
-  outline-offset: 2px;
-}
-
-/* Every card list (My Recipes, Explore, Saved, profiles) keeps one shape, with or without a photo. */
-.recipe-card > .photo-thumbnail {
-  justify-self: stretch;
-  margin-bottom: var(--space-2);
-  border: 2px solid var(--color-background);
+  color: var(--color-text-muted);
+  font-family: var(--font-label);
+  font-size: var(--text-label);
+  font-weight: 600;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
 }
 
 .photo-section {
   display: grid;
   gap: var(--space-3);
-}
-
-.photo-section .photo-frame {
-  max-width: 24rem;
+  align-content: start;
 }

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router';
+import { Icon } from '../../components/icons/Icon';
 import { PageShell } from '../../components/PageShell';
 import { isOpen } from '../submissions/submissionsApi';
 import { usePolling } from '../submissions/usePolling';
@@ -173,7 +174,8 @@ export function AdminSubmissionPage() {
   const status = cameFrom(location.state) ?? submission?.status ?? 'FAILED';
   const back = (
     <p>
-      <Link className="nav-link" to={`/admin/submissions?status=${status}`}>
+      <Link className="nav-link back-link" to={`/admin/submissions?status=${status}`}>
+        <Icon name="chevron" />
         Back to AI analysis
       </Link>
     </p>
@@ -191,7 +193,7 @@ export function AdminSubmissionPage() {
     <PageShell title="Submission details" wide>
       <div className="stack">
         {back}
-        {load.state === 'loading' && <p>Loading submission…</p>}
+        {load.state === 'loading' && <p className="loading-line">Loading submission…</p>}
         {/* One polite live region for every result (FR-017, NFR-A11Y-01). */}
         <p role="status" className={notice === null ? 'visually-hidden' : 'notice'}>
           {notice?.text}
@@ -204,10 +206,12 @@ export function AdminSubmissionPage() {
           </div>
         )}
         {submission !== null && (
-          <>
+          <div className="admin-detail">
             <dl className="admin-summary">
               <dt>Status</dt>
-              <dd>{STATUS_LABELS[submission.status]}</dd>
+              <dd className={`admin-status admin-status--${submission.status.toLowerCase()}`}>
+                {STATUS_LABELS[submission.status]}
+              </dd>
               <dt>Owner</dt>
               <dd>{submission.ownerUsername}</dd>
               <dt>Submitted</dt>
@@ -227,11 +231,13 @@ export function AdminSubmissionPage() {
                 </button>
               </div>
             )}
-            <EntryText name="title" label="Title" text={submission.title} />
-            <EntryText name="ingredients" label="Ingredients" text={submission.ingredients} />
-            <EntryText name="method" label="Method" text={submission.method} />
+            <div className="admin-detail__text stack">
+              <EntryText name="title" label="Title" text={submission.title} />
+              <EntryText name="ingredients" label="Ingredients" text={submission.ingredients} />
+              <EntryText name="method" label="Method" text={submission.method} />
+            </div>
             <Attempts attempts={submission.attempts} />
-          </>
+          </div>
         )}
       </div>
     </PageShell>
@@ -260,7 +266,7 @@ function Attempts({ attempts }: { attempts: AdminAttempt[] }) {
       ) : (
         // Focusable so a keyboard user can scroll a table wider than the screen.
         <div className="admin-table-scroll" role="region" aria-label="Attempts table" tabIndex={0}>
-          <table className="admin-table">
+          <table className="admin-table admin-table--stack">
             <thead>
               <tr>
                 <th scope="col">#</th>
@@ -275,11 +281,15 @@ function Attempts({ attempts }: { attempts: AdminAttempt[] }) {
               {attempts.map((item) => (
                 <tr key={item.number}>
                   <th scope="row">{item.number}</th>
-                  <td>{triggerLabel(item.trigger, item.triggeredByUsername)}</td>
-                  <td>{formatDateTime(item.startedAt)}</td>
-                  <td>{item.finishedAt === null ? '—' : formatDateTime(item.finishedAt)}</td>
-                  <td>{OUTCOME_LABELS[item.outcome]}</td>
-                  <td>
+                  <td data-label="Triggered by">
+                    {triggerLabel(item.trigger, item.triggeredByUsername)}
+                  </td>
+                  <td data-label="Started">{formatDateTime(item.startedAt)}</td>
+                  <td data-label="Ended">
+                    {item.finishedAt === null ? '—' : formatDateTime(item.finishedAt)}
+                  </td>
+                  <td data-label="Outcome">{OUTCOME_LABELS[item.outcome]}</td>
+                  <td data-label="Failure">
                     {item.failureCategory === null ? (
                       '—'
                     ) : (

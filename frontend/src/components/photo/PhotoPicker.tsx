@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import { FieldErrorText } from '../forms/TextField';
+import { Icon } from '../icons/Icon';
 import '../forms/forms.css';
 import {
   ACCEPT_ATTRIBUTE,
@@ -79,7 +80,9 @@ export function PhotoPicker({ id, file, onChange, error, disabled = false }: Pho
       />
       {file !== null ? (
         <div className="photo-picker__attached">
-          <PreviewImage file={file} />
+          <div className="photo-frame photo-picker__frame">
+            <PreviewImage file={file} />
+          </div>
           <p className="photo-picker__size">{formatFileSize(file.size)}</p>
           <div className="form__actions">
             <button
@@ -115,6 +118,7 @@ export function PhotoPicker({ id, file, onChange, error, disabled = false }: Pho
             disabled={disabled}
             onClick={choose}
           >
+            <Icon name="camera" />
             Choose photo
           </button>
         </div>

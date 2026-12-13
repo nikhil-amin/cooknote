@@ -118,7 +118,7 @@ describe('ProfileView', () => {
     expect(first).not.toHaveTextContent('by ');
     expect(within(first).getAllByRole('link')).toHaveLength(1);
     expect(second).toHaveTextContent('Non-veg');
-    expect(second).toHaveTextContent('Total time not specified');
+    expect(second).toHaveTextContent('Total Not given');
     expect(screen.getByText('You’ve reached the end.')).toBeVisible();
 
     await user.click(screen.getByRole('link', { name: PANEER.name }));

@@ -4,6 +4,7 @@ import { codePointLength, TextAreaField } from '../../components/forms/TextAreaF
 import { describedByIds, FieldErrorText } from '../../components/forms/TextField';
 import { isPhotoErrorCode } from '../../components/photo/photoMessages';
 import { PhotoPicker } from '../../components/photo/PhotoPicker';
+import { Icon } from '../../components/icons/Icon';
 import { PhotoThumbnail } from '../../components/photo/PhotoThumbnail';
 import type { RecipePhoto } from '../../components/photo/types';
 import { summaryItems } from '../auth/formHelpers';
@@ -136,7 +137,6 @@ export function RecipeEntryForm({
         <label className="field__label" htmlFor="title">
           Title
         </label>
-        {errors.title !== undefined && <FieldErrorText id="title-error" message={errors.title} />}
         <input
           id="title"
           name="title"
@@ -152,6 +152,7 @@ export function RecipeEntryForm({
             onChange({ ...entry, title: event.target.value });
           }}
         />
+        {errors.title !== undefined && <FieldErrorText id="title-error" message={errors.title} />}
       </div>
       <TextAreaField
         id="ingredients"
@@ -162,7 +163,7 @@ export function RecipeEntryForm({
           onChange({ ...entry, ingredients });
         }}
         error={errors.ingredients}
-        rows={8}
+        rows={5}
         maxLength={INGREDIENTS_MAX}
         required
         readOnly={readOnly}
@@ -176,7 +177,7 @@ export function RecipeEntryForm({
           onChange({ ...entry, method });
         }}
         error={errors.method}
-        rows={12}
+        rows={8}
         maxLength={METHOD_MAX}
         required
         readOnly={readOnly}
@@ -232,9 +233,10 @@ export function RecipeEntryForm({
         />
       )}
 
-      <div className="form__actions">
+      <div className="form__actions form__actions--end">
         {!readOnly && (
           <button type="submit" className="button button--primary" disabled={busy}>
+            {busy && <Icon name="spinner" className="button__spinner" />}
             {busy ? busyLabel : submitLabel}
           </button>
         )}

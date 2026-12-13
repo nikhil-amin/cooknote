@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { FieldErrorText } from '../../components/forms/TextField';
+import { Icon } from '../../components/icons/Icon';
 import { PhotoPlaceholder } from '../../components/photo/PhotoThumbnail';
 import { RecipePhotoImage } from '../../components/photo/RecipePhotoImage';
 import {
@@ -88,7 +89,7 @@ export function PhotoSection({ recipe, onChange }: PhotoSectionProps) {
       {photo !== null ? (
         <RecipePhotoImage photo={photo} recipeName={recipe.name} />
       ) : (
-        <div className="photo-frame">
+        <div className="photo-frame photo-frame--details">
           <PhotoPlaceholder />
         </div>
       )}
@@ -137,6 +138,7 @@ export function PhotoSection({ recipe, onChange }: PhotoSectionProps) {
           disabled={busy}
           onClick={() => input.current?.click()}
         >
+          <Icon name="camera" />
           {photo === null ? 'Add photo' : 'Replace photo'}
         </button>
         {photo !== null && (

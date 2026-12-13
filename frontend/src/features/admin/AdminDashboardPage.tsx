@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
+import { EmptyState } from '../../components/EmptyState';
 import { PageShell } from '../../components/PageShell';
 import { useNavigationNotice } from '../../components/useNavigationNotice';
 import { type AdminFigures, getDashboard } from './adminApi';
@@ -50,25 +51,30 @@ export function AdminDashboardPage() {
   }
 
   return (
-    <PageShell title="Dashboard" documentTitle="Admin dashboard">
+    <PageShell title="Dashboard" documentTitle="Admin dashboard" wide>
       <div className="stack">
         {typeof flash === 'string' && (
           <p className="confirmation" role="status">
             {flash}
           </p>
         )}
-        {load.state === 'loading' && <p role="status">Loading figures…</p>}
+        {load.state === 'loading' && (
+          <p className="loading-line" role="status">
+            Loading figures…
+          </p>
+        )}
         {load.state === 'error' && (
-          <>
-            <p className="notice notice--warning" role="alert">
-              We couldn’t load the figures.
-            </p>
-            <div className="form__actions">
+          <EmptyState
+            icon="alert"
+            tone="error"
+            action={
               <button type="button" className="button button--secondary" onClick={tryAgain}>
                 Try again
               </button>
-            </div>
-          </>
+            }
+          >
+            <p role="alert">We couldn’t load the figures.</p>
+          </EmptyState>
         )}
         {load.state === 'loaded' && (
           <>
@@ -97,19 +103,19 @@ export function AdminDashboardPage() {
 function Figures({ figures }: { figures: AdminFigures }) {
   return (
     <dl className="admin-figures">
-      <div>
+      <div className="admin-figures__tile">
         <dt>Total users</dt>
         <dd>
           <span className="admin-figures__value">{figures.totalUsers}</span>
         </dd>
       </div>
-      <div>
+      <div className="admin-figures__tile">
         <dt>Total recipes</dt>
         <dd>
           <span className="admin-figures__value">{figures.totalRecipes}</span>
         </dd>
       </div>
-      <div>
+      <div className="admin-figures__tile">
         <dt>Pending submissions (waiting or in progress)</dt>
         <dd>
           <span className="admin-figures__value">{figures.pendingSubmissions}</span>
@@ -118,7 +124,7 @@ function Figures({ figures }: { figures: AdminFigures }) {
           </Link>
         </dd>
       </div>
-      <div>
+      <div className="admin-figures__tile">
         <dt>Failed submissions</dt>
         <dd>
           <span className="admin-figures__value">{figures.failedSubmissions}</span>

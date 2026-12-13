@@ -2,7 +2,6 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { useAuth } from '../auth/useAuth';
 import { useLogOut } from '../features/account/useLogOut';
 import { skipToContent } from './skipToContent';
-import './AppNav.css';
 import './PublicLayout.css';
 
 /**
@@ -21,34 +20,36 @@ export function PublicLayout() {
         Skip to content
       </a>
       <header className="public-header">
-        <Link className="public-header__brand" to="/explore">
-          CookNote
-        </Link>
-        <nav aria-label="Main">
-          <ul className="public-header__links">
-            <li>
-              <NavLink className="app-nav__link" to="/explore">
-                Explore
-              </NavLink>
-            </li>
-            {isAdmin ? (
-              <AdminItems />
-            ) : (
-              <>
-                <li>
-                  <Link className="app-nav__link" to={`/login?${returnTo.toString()}`}>
-                    Log in
-                  </Link>
-                </li>
-                <li>
-                  <Link className="app-nav__link app-nav__link--primary" to="/register">
-                    Register
-                  </Link>
-                </li>
-              </>
-            )}
-          </ul>
-        </nav>
+        <div className="public-header__inner">
+          <Link className="public-header__brand wordmark" to="/explore">
+            CookNote
+          </Link>
+          <nav aria-label="Main">
+            <ul className="public-header__links">
+              <li>
+                <NavLink className="public-header__link" to="/explore">
+                  Explore
+                </NavLink>
+              </li>
+              {isAdmin ? (
+                <AdminItems />
+              ) : (
+                <>
+                  <li>
+                    <Link className="public-header__link" to={`/login?${returnTo.toString()}`}>
+                      Log in
+                    </Link>
+                  </li>
+                  <li>
+                    <Link className="button button--primary button-link" to="/register">
+                      Register
+                    </Link>
+                  </li>
+                </>
+              )}
+            </ul>
+          </nav>
+        </div>
       </header>
       <Outlet />
     </div>
@@ -61,20 +62,24 @@ function AdminItems() {
   return (
     <>
       <li>
-        <Link className="app-nav__link" to="/admin">
+        <Link className="public-header__link" to="/admin">
           Admin area
         </Link>
       </li>
       <li>
         <button
           type="button"
-          className="button"
+          className="button button--secondary"
           disabled={loggingOut}
           onClick={() => void logOut()}
         >
           {loggingOut ? 'Logging out…' : 'Log out'}
         </button>
-        {logoutMessage !== null && <p role="alert">{logoutMessage}</p>}
+        {logoutMessage !== null && (
+          <p className="notice notice--warning public-header__error" role="alert">
+            {logoutMessage}
+          </p>
+        )}
       </li>
     </>
   );

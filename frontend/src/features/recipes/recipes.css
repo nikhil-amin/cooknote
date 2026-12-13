@@ -1,122 +1,214 @@
-/* Recipe screens, Warm Cookbook tokens and 44 px targets (004 contracts/ui-screens.md). */
+/*
+ * Recipe screens: My Recipes and the recipe page (contracts/screens.md). Shared parts (packet
+ * cards, In review packets, chips, strip, dialogs) are in styles/components.css.
+ */
+
+/* ---------- My Recipes: search, sort and the Veg/Non-veg chips ---------- */
 
 .recipe-search {
-  display: grid;
-  gap: var(--space-4);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
 }
 
-/* The grid above would otherwise override the hidden attribute. */
+/* The flex above would otherwise override the hidden attribute. */
 .recipe-search[hidden] {
   display: none;
 }
 
-.recipe-search__types {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-4);
-  margin: 0;
-  padding: 0;
-  border: 0;
+/* Phones: search on its own row, then the chips and the sort control. */
+.recipe-search__field {
+  position: relative;
+  flex: 1 1 100%;
 }
 
-.recipe-search__type {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: 2.75rem;
+/* Phones: a full-width row under the chips, lined up with the search field (review fix 1). */
+.recipe-search__sort {
+  position: relative;
+  flex: 1 1 100%;
 }
 
-.recipe-search__type input {
-  width: 1.25rem;
-  height: 1.25rem;
-  accent-color: var(--color-brand);
+.recipe-search__sort select {
+  width: 100%;
 }
 
-.recipe-cards {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: var(--space-4);
+@media (min-width: 48rem) {
+  .recipe-search__sort {
+    flex: 0 1 auto;
+    margin-left: auto;
+  }
+
+  .recipe-search__sort select {
+    width: auto;
+  }
 }
 
-.recipe-card {
-  display: grid;
-  gap: var(--space-1);
-  justify-items: start;
-  padding: var(--space-4);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  overflow-wrap: anywhere;
+@media (min-width: 48rem) {
+  .recipe-search__field {
+    flex-basis: 16rem;
+  }
 }
 
-.recipe-card__name {
-  font-size: 1.25rem;
+.recipe-search__icon,
+.recipe-search__sort-icon {
+  position: absolute;
+  top: 50%;
+  left: var(--space-3);
+  width: var(--icon-small);
+  height: var(--icon-small);
+  color: var(--color-text-muted);
+  transform: translateY(-50%);
+  pointer-events: none;
 }
 
-/* Public or Private, always in words. */
+.recipe-search__sort-icon {
+  color: var(--color-text);
+}
+
+.recipe-search__input {
+  padding-left: var(--space-10);
+}
+
+.recipe-search__sort select {
+  padding-left: var(--space-10);
+}
+
+.list-more {
+  justify-content: center;
+}
+
+/* ---------- The Public/Private switch on a card ---------- */
+
 .visibility-switch {
   display: grid;
   gap: var(--space-2);
-  justify-items: start;
 }
 
-.badge {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: 0 var(--space-3);
-  border: 2px solid var(--color-brand);
-  border-radius: var(--radius-sm);
-  background: var(--color-white);
+.visibility-switch__button {
+  justify-content: flex-start;
+  color: var(--color-text-muted);
+}
+
+.visibility-switch__button--public {
   color: var(--color-brand);
+}
+
+/* ---------- The recipe page (owner and public) ---------- */
+
+.recipe-aside,
+.recipe-main {
+  display: grid;
+  align-content: start;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+.page--recipe > .recipe-aside {
+  margin-bottom: var(--space-6);
+}
+
+.recipe-byline {
+  display: grid;
+  gap: var(--space-1);
+  margin-top: calc(-1 * var(--space-3));
+  margin-bottom: var(--space-5);
+}
+
+.recipe-creator {
+  overflow-wrap: anywhere;
+}
+
+.recipe-section {
+  display: grid;
+  gap: var(--space-2);
+}
+
+/* Ingredients: hairline rows, the amount in bold. */
+.recipe-ingredients {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: var(--line-hair) solid var(--color-border);
+}
+
+.recipe-ingredients li {
+  max-width: var(--measure);
+  padding: var(--space-2) 0;
+  border-bottom: var(--line-hair) solid var(--color-border);
+  overflow-wrap: anywhere;
+}
+
+.recipe-ingredients strong {
   font-weight: 700;
 }
 
-.badge--non-veg {
-  border-color: var(--color-degraded);
-  color: var(--color-degraded);
+/* Steps: numbered with forest numerals in the label face. */
+.recipe-steps {
+  display: grid;
+  gap: var(--space-4);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
 }
 
-.recipe-facts {
+.recipe-steps li {
+  display: grid;
+  grid-template-columns: var(--space-8) minmax(0, 1fr);
+  gap: var(--space-2);
+  max-width: var(--measure);
+  overflow-wrap: anywhere;
+  counter-increment: step;
+}
+
+.recipe-steps li::before {
+  content: counter(step);
+  color: var(--color-brand);
+  font-family: var(--font-label);
+  font-size: var(--text-title);
+  font-weight: 700;
+  line-height: var(--leading-tight);
+  font-variant-numeric: tabular-nums;
+}
+
+.recipe-meta,
+.recipe-dates {
+  color: var(--color-text-muted);
+}
+
+.recipe-meta {
+  display: grid;
+  gap: var(--space-1);
+  padding-top: var(--space-4);
+  border-top: var(--line-hair) solid var(--color-border);
+}
+
+.recipe-actions {
+  padding-top: var(--space-2);
+}
+
+/* Visibility on the details screen. */
+.visibility {
   display: grid;
   gap: var(--space-3);
-  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
-  margin: 0;
   padding: var(--space-4);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  overflow-wrap: anywhere;
+  border: var(--line-hair) solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-raised);
 }
 
-.recipe-facts dt {
-  font-weight: 700;
-}
-
-.recipe-facts dd {
-  margin: 0;
-}
-
-.recipe-lines {
-  display: grid;
+.visibility__status {
+  display: flex;
+  align-items: flex-start;
   gap: var(--space-2);
-  margin: var(--space-3) 0 0;
-  padding-left: var(--space-6);
-  overflow-wrap: anywhere;
 }
 
-.recipe-dates {
-  font-size: 0.9375rem;
-}
-
-.visibility {
-  padding: var(--space-4);
-  border: 2px solid var(--color-surface);
-  border-radius: var(--radius-md);
-}
-
-.visibility h2 {
-  font-size: 1.25rem;
+.visibility__status .icon {
+  width: var(--icon-small);
+  height: var(--icon-small);
+  margin-top: 0.1875rem;
+  color: var(--color-brand);
 }
 
 .share {
@@ -128,68 +220,39 @@
   display: none;
 }
 
-.recipe-creator {
-  overflow-wrap: anywhere;
-}
+/* Two columns from 64 rem: photo, facts and ingredients left; title and method right. */
+@media (min-width: 64rem) {
+  .page--recipe {
+    display: grid;
+    grid-template-columns: minmax(0, 28rem) minmax(0, 1fr);
+    grid-template-rows: auto auto auto 1fr;
+    grid-template-areas:
+      'brand brand'
+      'aside title'
+      'aside byline'
+      'aside main';
+    column-gap: var(--space-12);
+    align-items: start;
+  }
 
-.confirm-dialog {
-  max-width: min(32rem, calc(100vw - 2rem));
-  padding: var(--space-6);
-  border: 2px solid var(--color-brand);
-  border-radius: var(--radius-md);
-  background: var(--color-background);
-  color: var(--color-text);
-}
+  .page--recipe > .page__brand {
+    grid-area: brand;
+  }
 
-.confirm-dialog[open] {
-  display: grid;
-  gap: var(--space-4);
-}
+  .page--recipe > h1 {
+    grid-area: title;
+  }
 
-.confirm-dialog::backdrop {
-  background: rgb(0 0 0 / 55%);
-}
+  .page--recipe > .recipe-byline {
+    grid-area: byline;
+  }
 
-/* The In review group (010): unfinished entries above the recipes. */
-.entry-cards {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: var(--space-3);
-}
+  .page--recipe > .recipe-aside {
+    grid-area: aside;
+    margin-bottom: 0;
+  }
 
-.entry-card__link {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: 3rem;
-  padding: var(--space-3);
-  border: 2px dashed var(--color-brand);
-  border-radius: var(--radius-md);
-  background: var(--color-white);
-  color: inherit;
-  overflow-wrap: anywhere;
-}
-
-.entry-card__title {
-  font-size: 1.125rem;
-  font-weight: 700;
-}
-
-.entry-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: 0 var(--space-3);
-  border: 2px solid var(--color-brand);
-  border-radius: var(--radius-sm);
-  color: var(--color-brand);
-  font-weight: 700;
-}
-
-.entry-chip--failed {
-  border-color: var(--color-degraded);
-  color: var(--color-degraded);
+  .page--recipe > .recipe-main {
+    grid-area: main;
+  }
 }

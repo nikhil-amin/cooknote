@@ -4,6 +4,7 @@ import { useAuth } from '../../auth/useAuth';
 import { FormErrorSummary } from '../../components/forms/FormErrorSummary';
 import { PasswordField } from '../../components/forms/PasswordField';
 import { SubmitButton } from '../../components/forms/SubmitButton';
+import { Icon } from '../../components/icons/Icon';
 import { PageShell } from '../../components/PageShell';
 import { summaryItems } from '../auth/formHelpers';
 import { deleteAccount, type FormFailure } from './accountApi';
@@ -53,12 +54,14 @@ export function DeleteAccountPage() {
           error={errors.password}
           autoComplete="current-password"
         />
-        <div className="form__actions">
+        <div className="form__actions actions__apart-row">
           <SubmitButton busy={busy} busyLabel="Deleting account…" variant="danger">
-            <span aria-hidden="true">⚠</span>
+            <Icon name="alert" />
             Delete my account
           </SubmitButton>
-          <Link to="/account">Cancel</Link>
+          <Link className="button button--quiet button-link" to="/account">
+            Cancel
+          </Link>
         </div>
       </form>
     </PageShell>

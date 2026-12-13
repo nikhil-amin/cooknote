@@ -1,3 +1,4 @@
+import { Icon } from '../icons/Icon';
 import { FieldErrorText, TextField } from '../forms/TextField';
 import { capitalise, moveItem, newRowKey, RowButtons, useRowFocus } from './rowList';
 
@@ -125,10 +126,11 @@ export function IngredientListEditor({
           ref={focus.ref('add')}
           id="ingredients"
           type="button"
-          className="button button--secondary"
+          className="button button--quiet"
           aria-describedby={listError !== undefined ? 'ingredients-error' : undefined}
           onClick={add}
         >
+          <Icon name="plus" />
           Add ingredient
         </button>
       </div>

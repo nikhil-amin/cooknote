@@ -19,7 +19,8 @@ function show(url: string) {
 const nav = () => screen.getByRole('navigation', { name: 'Main' });
 
 describe('signed-in layout and navigation', () => {
-  it('links to My Recipes, Explore, Saved, Add Recipe and Profile, in that order', () => {
+  // 011: Add Recipe is the raised centre action of the phone tab bar, so it comes third.
+  it('links to My Recipes, Explore, Add Recipe, Saved and Profile, in that order', () => {
     show('/');
 
     expect(
@@ -29,10 +30,23 @@ describe('signed-in layout and navigation', () => {
     ).toEqual([
       [expect.stringContaining('My Recipes'), '/'],
       [expect.stringContaining('Explore'), '/explore'],
-      [expect.stringContaining('Saved'), '/saved'],
       [expect.stringContaining('Add Recipe'), '/recipes/new'],
+      [expect.stringContaining('Saved'), '/saved'],
       [expect.stringContaining('Profile'), '/profile'],
     ]);
+  });
+
+  it('names each link by its words alone; the icons are decorative', () => {
+    show('/');
+
+    expect(
+      within(nav())
+        .getAllByRole('link')
+        .map((link) => link.textContent),
+    ).toEqual(['My Recipes', 'Explore', 'Add Recipe', 'Saved', 'Profile']);
+    for (const icon of nav().querySelectorAll('svg')) {
+      expect(icon).toHaveAttribute('aria-hidden', 'true');
+    }
   });
 
   it.each([

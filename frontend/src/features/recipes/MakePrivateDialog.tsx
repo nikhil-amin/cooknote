@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { Link } from 'react-router';
+import { Icon, type IconName } from '../../components/icons/Icon';
 import { setVisibility, type VisibilityState } from './recipesApi';
 import './recipes.css';
 
@@ -12,6 +13,9 @@ export const MAKE_PRIVATE_WARNING =
 export interface MakePrivateTrigger {
   label: string;
   accessibleName: string;
+  /** Drawn before the label; decorative. */
+  icon?: IconName;
+  className?: string;
   /** Decides what the button does; `openDialog` asks for the confirmation. */
   onClick: (openDialog: () => void) => void;
 }
@@ -72,7 +76,7 @@ export function MakePrivateDialog({
       <button
         ref={trigger}
         type="button"
-        className="button button--secondary"
+        className={custom?.className ?? 'button button--secondary'}
         aria-label={custom?.accessibleName}
         onClick={() => {
           if (custom === undefined) {
@@ -82,6 +86,7 @@ export function MakePrivateDialog({
           }
         }}
       >
+        {custom?.icon !== undefined && <Icon name={custom.icon} />}
         {custom?.label ?? 'Make private'}
       </button>
       <dialog
@@ -131,7 +136,7 @@ export function MakePrivateDialog({
           {!gone && (
             <button
               type="button"
-              className="button button--primary"
+              className="button button--danger actions__apart"
               disabled={busy}
               onClick={() => void confirm()}
             >
