@@ -182,6 +182,10 @@ and the `test` profile, never the local database or `.env`.
 
 ## Open items
 
-- Open product decisions are listed in requirements §10. OD-04 (session timeouts) and OD-05
-  (weak-password list) were resolved on 2026-12-10; the rest remain open.
-- License: not selected; required before any public release (ADR-0010).
+- Product decisions are listed in requirements §10. OD-03 to OD-10 are resolved (2026-12-10 to
+  2026-12-13); two remain open:
+  - OD-01: real AI provider, model and cost limits; needed before any live AI integration
+    (ADR-0005). Until then only the `FakeRecipeAnalyzer` is used.
+  - OD-02: license; not selected, required before any public release (ADR-0010).
+- CI is deferred (ADR-0010).
+- All nine critical journeys in requirements §7 run as automated end-to-end tests.
