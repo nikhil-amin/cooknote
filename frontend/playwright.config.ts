@@ -1,4 +1,13 @@
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { defineConfig, devices } from '@playwright/test';
+
+// The root .env holds the local settings, including the administrator the admin journey signs in
+// as. Variables already set in the environment win. A missing file is fine.
+const envFile = fileURLToPath(new URL('../.env', import.meta.url));
+if (existsSync(envFile)) {
+  process.loadEnvFile(envFile);
+}
 
 // Runs against an already-running app (database, backend, frontend); it starts no servers.
 export default defineConfig({

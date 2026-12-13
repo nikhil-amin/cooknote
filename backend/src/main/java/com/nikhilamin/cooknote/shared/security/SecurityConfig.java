@@ -2,6 +2,7 @@ package com.nikhilamin.cooknote.shared.security;
 
 import com.nikhilamin.cooknote.account.AccountUserDetailsService;
 import com.nikhilamin.cooknote.account.SecurityEventLog;
+import com.nikhilamin.cooknote.account.UserAccount;
 import java.time.Clock;
 import java.util.List;
 import java.util.Map;
@@ -31,6 +32,10 @@ import org.springframework.security.web.csrf.CsrfTokenRepository;
  * Security for the JSON API (ADR-0006, research R1, R5, R10–R12): server-side sessions, SPA
  * cookie-to-header CSRF, problem-JSON 401/403, and Argon2id password hashing. Login, logout and
  * registration are JSON endpoints, so form login, HTTP basic and the default logout are off.
+ *
+ * <p>Roles (009 research R2): {@code /api/v1/admin/**} is for administrators; reading the own
+ * account and changing its password are for both roles; everything else that needs a session is for
+ * users, so a new endpoint is closed to administrators unless it is opened here.
  */
 @Configuration(proxyBeanMethods = false)
 public class SecurityConfig {
@@ -87,8 +92,15 @@ public class SecurityConfig {
                                 .permitAll()
                                 .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html", "/error")
                                 .permitAll()
+                                .requestMatchers("/api/v1/admin/**")
+                                .hasRole(UserAccount.ROLE_ADMIN)
+                                // The two things every signed-in account may do.
+                                .requestMatchers(HttpMethod.GET, "/api/v1/account")
+                                .authenticated()
+                                .requestMatchers(HttpMethod.PUT, "/api/v1/account/password")
+                                .authenticated()
                                 .anyRequest()
-                                .authenticated());
+                                .hasRole(UserAccount.ROLE_USER));
         return http.build();
     }
 

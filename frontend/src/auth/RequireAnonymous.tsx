@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Navigate, useSearchParams } from 'react-router';
-import { safeReturnTo } from './returnTo';
+import { landingPath } from './returnTo';
 import { LoadingSession } from './RequireAuth';
 import { useAuth } from './useAuth';
 
@@ -17,7 +17,7 @@ export function RequireAnonymous({ children }: { children: ReactNode }) {
     return <LoadingSession />;
   }
   if (auth.status === 'signed-in') {
-    return <Navigate to={safeReturnTo(params.get('returnTo'))} replace />;
+    return <Navigate to={landingPath(auth.role, params.get('returnTo'))} replace />;
   }
   return children;
 }

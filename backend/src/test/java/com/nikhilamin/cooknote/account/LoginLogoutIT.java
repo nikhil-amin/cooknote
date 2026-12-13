@@ -4,12 +4,16 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.nikhilamin.cooknote.PostgresTestcontainer;
 import com.nikhilamin.cooknote.account.ApiClient.Response;
+import com.nikhilamin.cooknote.admin.AdminTestSupport;
 import java.util.Locale;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 /** Spec US2 scenarios 1–5, FR-007, FR-015, FR-018, FR-020. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
@@ -20,6 +24,12 @@ class LoginLogoutIT {
 
     @LocalServerPort
     private int port;
+
+    @Autowired
+    private JdbcTemplate jdbc;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
 
     @Test
     void loginMatchesTheUsernameIgnoringCaseAndReturnsTheStoredName() {
@@ -33,6 +43,46 @@ class LoginLogoutIT {
             assertThat(response.header("Cache-Control"))
                     .hasValueSatisfying(v -> assertThat(v).contains("no-store"));
             assertThat(client.get("/api/v1/account").status()).isEqualTo(200);
+        }
+    }
+
+    @Test
+    void loginSessionAndAccountAnswerTheStoredRole() {
+        String user = ApiClient.uniqueUsername("Plain");
+        register(user);
+        String admin = AdminTestSupport.insertAdmin(jdbc, passwordEncoder, "Keeper");
+
+        for (String[] expected : new String[][] {{user, "USER"}, {admin, "ADMIN"}}) {
+            try (ApiClient client = new ApiClient(port)) {
+                assertThat(client.login(expected[0], PASSWORD)
+                                .json()
+                                .path("role")
+                                .asString())
+                        .isEqualTo(expected[1]);
+                assertThat(client.get("/api/v1/session")
+                                .json()
+                                .path("account")
+                                .path("role")
+                                .asString())
+                        .isEqualTo(expected[1]);
+                assertThat(client.get("/api/v1/account").json().path("role").asString())
+                        .isEqualTo(expected[1]);
+            }
+        }
+    }
+
+    @Test
+    void aWrongPasswordLooksTheSameForAnAdministratorAndAUser() {
+        String user = ApiClient.uniqueUsername("Plain");
+        register(user);
+        String admin = AdminTestSupport.insertAdmin(jdbc, passwordEncoder, "Keeper");
+
+        try (ApiClient client = new ApiClient(port)) {
+            ApiClient.Response asUser = client.login(user, "not-the-password-1");
+            ApiClient.Response asAdmin = client.login(admin, "not-the-password-1");
+
+            assertThat(asAdmin.status()).isEqualTo(401);
+            assertThat(asAdmin.body()).isEqualTo(asUser.body());
         }
     }
 

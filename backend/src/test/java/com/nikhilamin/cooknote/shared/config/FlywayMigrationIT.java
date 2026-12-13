@@ -41,23 +41,23 @@ class FlywayMigrationIT {
     }
 
     @Test
-    void schemaIsAtVersion10() {
+    void schemaIsAtVersion11() {
         assertThat(flyway.info().current()).isNotNull();
-        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("10");
+        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("11");
     }
 
     @Test
-    void historyHasTenSuccessfulMigrations() {
+    void historyHasElevenSuccessfulMigrations() {
         Integer total = jdbcTemplate.queryForObject("SELECT count(*) FROM flyway_schema_history", Integer.class);
         Integer successful =
                 jdbcTemplate.queryForObject("SELECT count(*) FROM flyway_schema_history WHERE success", Integer.class);
 
-        assertThat(total).isEqualTo(10);
-        assertThat(successful).isEqualTo(10);
+        assertThat(total).isEqualTo(11);
+        assertThat(successful).isEqualTo(11);
     }
 
     @Test
-    void createsTheAccountSessionSubmissionRecipeBookmarkAndPhotoTablesOnly() {
+    void createsTheAccountSessionSubmissionRecipeBookmarkPhotoAndAuditTablesOnly() {
         List<String> tables = jdbcTemplate.queryForList("""
                 SELECT table_name FROM information_schema.tables
                 WHERE table_schema = 'public' AND table_name <> 'flyway_schema_history'
@@ -67,6 +67,7 @@ class FlywayMigrationIT {
         assertThat(tables)
                 .containsExactly(
                         "analysis_attempt",
+                        "audit_entry",
                         "bookmark",
                         "recipe",
                         "recipe_ingredient",
@@ -336,10 +337,103 @@ class FlywayMigrationIT {
     }
 
     @Test
-    void onlyTheUserRoleIsAllowed() {
-        assertThatThrownBy(() -> jdbcTemplate.update(INSERT_ACCOUNT, "Role_Test", "ADMIN"))
+    void onlyTheUserAndAdminRolesAreAllowed() {
+        assertThatThrownBy(() -> jdbcTemplate.update(INSERT_ACCOUNT, "Role_Test", "OWNER"))
                 .isInstanceOf(DataIntegrityViolationException.class)
                 .hasMessageContaining("user_account_role_ck");
+        assertThat(jdbcTemplate.update(INSERT_ACCOUNT, "Role_Test", "ADMIN")).isEqualTo(1);
+    }
+
+    // --- Feature 009: admin trigger, list index and audit log (data-model.md) --------------------
+
+    @Test
+    void adminRetryIsAnAllowedTrigger() {
+        java.util.UUID id = insertSubmission(schemaUser(), "Chop onions.");
+        String attempt = """
+                INSERT INTO analysis_attempt (submission_id, attempt_no, trigger, started_at, outcome)
+                VALUES (?, ?, ?, now(), 'IN_PROGRESS')
+                """;
+
+        assertThat(jdbcTemplate.update("UPDATE submission SET next_attempt_trigger = 'ADMIN_RETRY' WHERE id = ?", id))
+                .isEqualTo(1);
+        assertThat(jdbcTemplate.update(attempt, id, 1, "ADMIN_RETRY")).isEqualTo(1);
+        assertThatThrownBy(() ->
+                        jdbcTemplate.update("UPDATE submission SET next_attempt_trigger = 'ROBOT' WHERE id = ?", id))
+                .hasMessageContaining("submission_next_trigger_ck");
+        assertThatThrownBy(() -> jdbcTemplate.update(attempt, id, 2, "ROBOT"))
+                .hasMessageContaining("analysis_attempt_trigger_ck");
+    }
+
+    @Test
+    void theStatusListIndexExists() {
+        String definition = jdbcTemplate.queryForObject(
+                "SELECT indexdef FROM pg_indexes WHERE indexname = 'submission_status_changed_idx'", String.class);
+
+        assertThat(definition).contains("(status, status_changed_at DESC, id DESC)");
+    }
+
+    private int insertAudit(
+            String actorKind,
+            java.util.UUID actorId,
+            String action,
+            String targetType,
+            java.util.UUID targetId,
+            String outcome,
+            String reason) {
+        return jdbcTemplate.update("""
+                INSERT INTO audit_entry (id, occurred_at, actor_kind, actor_id, action, target_type, target_id,
+                                         outcome, reason)
+                VALUES (gen_random_uuid(), now(), ?, ?, ?, ?, ?, ?, ?)
+                """, actorKind, actorId, action, targetType, targetId, outcome, reason);
+    }
+
+    private void assertAuditRefused(
+            String constraint,
+            String actorKind,
+            java.util.UUID actorId,
+            String action,
+            String targetType,
+            java.util.UUID targetId,
+            String outcome,
+            String reason) {
+        assertThatThrownBy(() -> insertAudit(actorKind, actorId, action, targetType, targetId, outcome, reason))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining(constraint);
+    }
+
+    @Test
+    void auditChecksRejectInvalidRows() {
+        java.util.UUID id = java.util.UUID.randomUUID();
+
+        assertAuditRefused("audit_entry_actor", "ROBOT", null, "SIGN_IN", null, null, "SUCCESS", null);
+        assertAuditRefused("audit_entry_actor_ck", "ADMIN", null, "SIGN_IN", null, null, "SUCCESS", null);
+        assertAuditRefused("audit_entry_actor_ck", "BOOTSTRAP", id, "SIGN_IN", null, null, "SUCCESS", null);
+        assertAuditRefused("audit_entry_action_ck", "ADMIN", id, "PROMOTED", null, null, "SUCCESS", null);
+        assertAuditRefused("audit_entry_target_type_ck", "ADMIN", id, "SIGN_IN", "RECIPE", id, "SUCCESS", null);
+        assertAuditRefused("audit_entry_target_ck", "ADMIN", id, "SIGN_IN", "ACCOUNT", null, "SUCCESS", null);
+        assertAuditRefused("audit_entry_outcome_ck", "ADMIN", id, "SIGN_IN", null, null, "MAYBE", null);
+        assertAuditRefused("audit_entry_reason_ck", "ADMIN", id, "SIGN_IN", null, null, "REFUSED", null);
+        assertAuditRefused("audit_entry_reason_ck", "ADMIN", id, "SIGN_IN", null, null, "SUCCESS", "CODE");
+        assertAuditRefused("audit_entry_reason_format_ck", "ADMIN", id, "SIGN_IN", null, null, "REFUSED", "free text");
+    }
+
+    @Test
+    void theAuditLogIsAppendOnlyAndKeepsNoForeignKeys() {
+        java.util.UUID actor = java.util.UUID.randomUUID();
+        insertAudit("ADMIN", actor, "SIGN_IN", null, null, "SUCCESS", null);
+
+        assertThatThrownBy(() ->
+                        jdbcTemplate.update("UPDATE audit_entry SET action = 'SIGN_OUT' WHERE actor_id = ?", actor))
+                .hasMessageContaining("append-only");
+        assertThatThrownBy(() -> jdbcTemplate.update("DELETE FROM audit_entry WHERE actor_id = ?", actor))
+                .hasMessageContaining("append-only");
+        assertThat(jdbcTemplate.queryForObject("""
+                        SELECT count(*) FROM information_schema.table_constraints
+                        WHERE table_name = 'audit_entry' AND constraint_type = 'FOREIGN KEY'
+                        """, Integer.class)).isZero();
+        jdbcTemplate.execute("TRUNCATE audit_entry");
+        assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM audit_entry", Integer.class))
+                .isZero();
     }
 
     // --- Feature 003: submission, analysis_attempt and recipe constraints (data-model.md) -------

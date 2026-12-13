@@ -9,7 +9,7 @@ import { openedFromSaved } from '../saved/fromSaved';
  * (007 FR-008) or to Saved (006 FR-010) when the recipe was opened from there.
  */
 export function RecipeUnavailable() {
-  const signedIn = useAuth().status === 'signed-in';
+  const signedIn = useAuth().role === 'USER';
   const state: unknown = useLocation().state;
   const profile = openedFromProfile(state);
   const back =

@@ -142,6 +142,14 @@ describe('SaveRecipeButton', () => {
     });
   });
 
+  it('offers an administrator nothing and asks the server nothing', () => {
+    show({ auth: makeAuth({ username: 'kitchen_ops', role: 'ADMIN' }) });
+
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    expect(mockedGet).not.toHaveBeenCalled();
+  });
+
   it('asks a visitor to log in, and to come back here', () => {
     show({ auth: makeAuth({ status: 'signed-out', username: null }) });
 

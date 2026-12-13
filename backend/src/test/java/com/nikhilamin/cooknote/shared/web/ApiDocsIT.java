@@ -50,7 +50,12 @@ class ApiDocsIT {
                 Map.entry("/api/v1/public/profiles/{username}/recipes", List.of("get")),
                 Map.entry("/api/v1/recipes/{id}/photo", List.of("put", "delete")),
                 Map.entry("/api/v1/photos/{photoId}/{variant}", List.of("get")),
-                Map.entry("/api/v1/bookmarks/{recipeId}", List.of("get", "put", "delete")));
+                Map.entry("/api/v1/bookmarks/{recipeId}", List.of("get", "put", "delete")),
+                Map.entry("/api/v1/admin/dashboard", List.of("get")),
+                Map.entry("/api/v1/admin/submissions", List.of("get")),
+                Map.entry("/api/v1/admin/submissions/{id}", List.of("get")),
+                Map.entry("/api/v1/admin/submissions/{id}/status", List.of("get")),
+                Map.entry("/api/v1/admin/submissions/{id}/retry", List.of("post")));
         int count = 0;
         for (Map.Entry<String, List<String>> entry : expected.entrySet()) {
             for (String method : entry.getValue()) {
@@ -64,7 +69,13 @@ class ApiDocsIT {
                 count++;
             }
         }
-        assertThat(count).isEqualTo(30);
+        assertThat(count).isEqualTo(35);
+        for (String path : expected.keySet().stream()
+                .filter(key -> key.startsWith("/api/v1/admin/"))
+                .toList()) {
+            JsonNode operation = paths.path(path).path(expected.get(path).getFirst());
+            assertThat(operation.path("tags").get(0).asString()).as(path).isEqualTo("Admin");
+        }
         for (String path :
                 List.of("/api/v1/public/profiles/{username}", "/api/v1/public/profiles/{username}/recipes")) {
             assertThat(paths.path(path).path("get").path("tags").get(0).asString())
@@ -138,6 +149,19 @@ class ApiDocsIT {
         }
         assertThat(schemas.path("RecipePhoto").path("properties").propertyNames())
                 .containsExactlyInAnyOrder("thumbnailUrl", "displayUrl", "width", "height");
+    }
+
+    /** 009: the role is part of the account, so clients can send an administrator to their area. */
+    @Test
+    void openApiDocumentDescribesTheAccountRole() throws Exception {
+        JsonNode schemas = JsonMapper.builder()
+                .build()
+                .readTree(fetchDocs().body())
+                .path("components")
+                .path("schemas");
+
+        assertThat(schemas.path("AccountResponse").path("properties").has("role"))
+                .isTrue();
     }
 
     private HttpResponse<String> fetchDocs() throws Exception {

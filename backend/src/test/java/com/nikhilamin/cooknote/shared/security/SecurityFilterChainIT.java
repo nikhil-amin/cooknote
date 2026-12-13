@@ -94,6 +94,18 @@ class SecurityFilterChainIT {
         }
     }
 
+    /** 009 research R2: the admin rule comes after the open rules and before the user default. */
+    @Test
+    void adminPathsNeedASessionAndPublicPathsStayOpen() {
+        try (ApiClient client = new ApiClient(port)) {
+            assertThat(client.get("/api/v1/admin/dashboard").status()).isEqualTo(401);
+            assertThat(client.post("/api/v1/admin/submissions/" + java.util.UUID.randomUUID() + "/retry", null)
+                            .code())
+                    .isEqualTo("NOT_AUTHENTICATED");
+            assertThat(client.get("/api/v1/public/recipes").status()).isEqualTo(200);
+        }
+    }
+
     @Test
     void apiDocsArePublic() {
         try (ApiClient client = new ApiClient(port)) {

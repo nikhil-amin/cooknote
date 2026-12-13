@@ -30,8 +30,10 @@ The local runbook documents these steps.
 ## Consequences
 
 - No default or hard-coded admin credentials anywhere.
-- Open questions for the admin feature: whether an admin account may also act as a normal
-  user (own recipes, bookmarks), and OD-10 (separate admin login screen).
+- Open questions for the admin feature, resolved by the project owner on 2026-12-13
+  (`specs/009-admin-area/spec.md`, FR-006 and FR-007): an admin account is admin-only and
+  never acts as a normal user (no recipes, submissions, bookmarks or public profile); and
+  administrators use the standard login, redirected to `/admin` by role (OD-10).
 
 ## Alternatives considered
 

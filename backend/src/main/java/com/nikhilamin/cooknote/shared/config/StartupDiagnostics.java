@@ -1,5 +1,6 @@
 package com.nikhilamin.cooknote.shared.config;
 
+import com.nikhilamin.cooknote.account.AdminBootstrapProperties;
 import com.nikhilamin.cooknote.photo.PhotoStorageProperties;
 import com.nikhilamin.cooknote.shared.security.SessionProperties;
 import com.nikhilamin.cooknote.submission.SubmissionProperties;
@@ -18,7 +19,8 @@ import org.springframework.stereotype.Component;
 /**
  * Logs where the application is running against once it is ready: active profiles, database
  * host, port and name, the current schema version, the session timeouts (FR-019) and the
- * analysis settings (003 contracts/configuration.md) and the photo folder (008 research R6). Never logs
+ * analysis settings (003 contracts/configuration.md), the photo folder (008 research R6) and whether
+ * the admin bootstrap is enabled (009). Never logs
  * usernames or passwords (FR-014).
  */
 @Component
@@ -32,6 +34,7 @@ public class StartupDiagnostics {
     private final SessionProperties sessionProperties;
     private final SubmissionProperties submissionProperties;
     private final PhotoStorageProperties photoProperties;
+    private final AdminBootstrapProperties bootstrapProperties;
 
     public StartupDiagnostics(
             Environment environment,
@@ -39,13 +42,15 @@ public class StartupDiagnostics {
             ObjectProvider<Flyway> flyway,
             SessionProperties sessionProperties,
             SubmissionProperties submissionProperties,
-            PhotoStorageProperties photoProperties) {
+            PhotoStorageProperties photoProperties,
+            AdminBootstrapProperties bootstrapProperties) {
         this.environment = environment;
         this.connectionDetails = connectionDetails;
         this.flyway = flyway;
         this.sessionProperties = sessionProperties;
         this.submissionProperties = submissionProperties;
         this.photoProperties = photoProperties;
+        this.bootstrapProperties = bootstrapProperties;
     }
 
     @EventListener(ApplicationReadyEvent.class)
@@ -71,6 +76,7 @@ public class StartupDiagnostics {
                 submissionProperties.maxRetries());
         // The absolute path is not a secret, and shows where a relative setting points.
         log.info("Photo storage: {}", photoProperties.root());
+        log.info("Admin bootstrap: {}", bootstrapProperties.enabled() ? "enabled" : "disabled");
     }
 
     private String schemaVersion() {

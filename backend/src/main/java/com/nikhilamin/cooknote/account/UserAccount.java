@@ -18,6 +18,9 @@ public class UserAccount {
 
     public static final String ROLE_USER = "USER";
 
+    /** Administrators exist only through the local bootstrap (ADR-0012). */
+    public static final String ROLE_ADMIN = "ADMIN";
+
     /** Application-assigned, immutable, never reused (FR-024, BR-01, research R8). */
     @Id
     @Column(name = "id", nullable = false, updatable = false)
@@ -52,9 +55,18 @@ public class UserAccount {
         this.createdAt = createdAt;
     }
 
-    /** A new account. The role is always USER (FR-003). */
+    /** A new account from registration. The role is always USER (FR-003). */
     public static UserAccount newUser(String username, String passwordHash, Instant createdAt) {
         return new UserAccount(UUID.randomUUID(), username, passwordHash, ROLE_USER, createdAt);
+    }
+
+    /** A new administrator, for the first-administrator bootstrap only (009 FR-002). */
+    public static UserAccount newAdmin(String username, String passwordHash, Instant createdAt) {
+        return new UserAccount(UUID.randomUUID(), username, passwordHash, ROLE_ADMIN, createdAt);
+    }
+
+    public boolean isAdmin() {
+        return ROLE_ADMIN.equals(role);
     }
 
     public UUID getId() {

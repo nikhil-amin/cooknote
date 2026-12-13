@@ -118,3 +118,27 @@ describe('ChangePasswordPage', () => {
     expect(screen.getByTestId('location')).toHaveTextContent('/account');
   });
 });
+
+describe('ChangePasswordPage in the admin area (009)', () => {
+  afterEach(() => {
+    mockedPut.mockReset();
+  });
+
+  it('cancels to the admin dashboard', () => {
+    renderRoute(<ChangePasswordPage returnTo="/admin" />, { path: '/admin/password' });
+
+    expect(screen.getByRole('link', { name: 'Cancel' })).toHaveAttribute('href', '/admin');
+  });
+
+  it('goes to the admin dashboard after the change, saying so there', async () => {
+    const user = userEvent.setup();
+    mockedPut.mockResolvedValue({ kind: 'response', ok: true, status: 204, body: null });
+    renderRoute(<ChangePasswordPage returnTo="/admin" />, { path: '/admin/password' });
+
+    await fillAndSubmit(user);
+
+    const location = await screen.findByTestId('location');
+    expect(location.textContent).toBe('/admin');
+    expect(location.getAttribute('data-state')).toContain('Password changed');
+  });
+});

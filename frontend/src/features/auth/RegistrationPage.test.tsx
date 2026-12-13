@@ -149,7 +149,7 @@ describe('RegistrationPage', () => {
     await fillAndSubmit(user);
 
     expect(await screen.findByTestId('location')).toHaveTextContent(/^\/$/);
-    expect(auth.signedIn).toHaveBeenCalledWith('Cook_Book');
+    expect(auth.signedIn).toHaveBeenCalledWith('Cook_Book', 'USER');
     expect(mockedPost).toHaveBeenCalledWith('/api/v1/accounts', {
       username: 'Cook_Book',
       password: 'simmering-tomatoes',

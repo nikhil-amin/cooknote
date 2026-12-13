@@ -2,17 +2,21 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { describe, expect, it } from 'vitest';
+import { AuthContext } from '../auth/authContext';
+import { makeAuth } from '../test/renderRoute';
 import { PublicLayout } from './PublicLayout';
 
 function show(url: string) {
   return render(
-    <MemoryRouter initialEntries={[url]}>
-      <Routes>
-        <Route element={<PublicLayout />}>
-          <Route path="*" element={<main>Page content</main>} />
-        </Route>
-      </Routes>
-    </MemoryRouter>,
+    <AuthContext value={makeAuth({ status: 'signed-out', username: null })}>
+      <MemoryRouter initialEntries={[url]}>
+        <Routes>
+          <Route element={<PublicLayout />}>
+            <Route path="*" element={<main>Page content</main>} />
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    </AuthContext>,
   );
 }
 

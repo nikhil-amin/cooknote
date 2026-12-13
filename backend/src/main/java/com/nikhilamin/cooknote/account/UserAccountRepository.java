@@ -20,6 +20,8 @@ public interface UserAccountRepository extends JpaRepository<UserAccount, UUID> 
     @Query("select count(u) > 0 from UserAccount u where lower(u.username) = lower(:username) and u.id <> :id")
     boolean existsByUsernameIgnoreCaseAndIdNot(String username, UUID id);
 
+    boolean existsByRole(String role);
+
     /** SELECT … FOR UPDATE: serializes password change and deletion (data-model.md Concurrency). */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select u from UserAccount u where u.id = :id")

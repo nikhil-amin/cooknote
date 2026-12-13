@@ -57,7 +57,7 @@ export function AccountSettingsPage() {
       setAvailability('');
       setNewUsername('');
       setChangedTo(outcome.value.username);
-      signedIn(outcome.value.username);
+      signedIn(outcome.value.username, outcome.value.role);
       return;
     }
     setFailure(outcome.failure);

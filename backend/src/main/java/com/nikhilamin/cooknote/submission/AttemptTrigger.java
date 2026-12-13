@@ -4,5 +4,6 @@ package com.nikhilamin.cooknote.submission;
 public enum AttemptTrigger {
     SUBMISSION,
     OWNER_RETRY,
-    RECOVERY
+    RECOVERY,
+    ADMIN_RETRY
 }

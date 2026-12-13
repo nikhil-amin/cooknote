@@ -156,7 +156,7 @@ describe('AccountSettingsPage', () => {
     await user.click(screen.getByRole('button', { name: 'Save username' }));
 
     expect(await screen.findByText('Username changed to New_Name')).toBeVisible();
-    expect(auth.signedIn).toHaveBeenCalledWith('New_Name');
+    expect(auth.signedIn).toHaveBeenCalledWith('New_Name', 'USER');
     expect(mockedPut).toHaveBeenCalledWith('/api/v1/account/username', { username: 'New_Name' });
   });
 

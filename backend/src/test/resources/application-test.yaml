@@ -12,6 +12,12 @@ cooknote:
     storage-dir: ${java.io.tmpdir}/cooknote-test-photos-${random.uuid}
     # Tests call PhotoSweeper.sweep(now) themselves; a scheduled run would race the clock offsets.
     sweep-enabled: false
+  admin:
+    # Never bootstrap from a test context; tests create administrators themselves.
+    bootstrap:
+      enabled: false
+    # Never throttle by accident; AdminRetryThrottleIT sets its own low limit.
+    retry-limit-per-minute: 100000
 
 # Integration tests use plain-HTTP clients, which would never send a Secure cookie.
 server:

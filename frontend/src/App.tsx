@@ -8,6 +8,11 @@ import { ChangePasswordPage } from './features/account/ChangePasswordPage';
 import { DeleteAccountPage } from './features/account/DeleteAccountPage';
 import { LoginPage } from './features/auth/LoginPage';
 import { RegistrationPage } from './features/auth/RegistrationPage';
+import { AdminDashboardPage } from './features/admin/AdminDashboardPage';
+import { AdminLayout } from './features/admin/AdminLayout';
+import { AdminSubmissionPage } from './features/admin/AdminSubmissionPage';
+import { AdminSubmissionsPage } from './features/admin/AdminSubmissionsPage';
+import { RequireAdmin } from './features/admin/RequireAdmin';
 import { NotFoundPage } from './features/common/NotFoundPage';
 import { ExplorePage } from './features/explore/ExplorePage';
 import { PersonalProfilePage } from './features/profile/PersonalProfilePage';
@@ -45,6 +50,20 @@ export function App() {
         <Route path="/account" element={<AccountSettingsPage />} />
         <Route path="/account/password" element={<ChangePasswordPage />} />
         <Route path="/account/delete" element={<DeleteAccountPage />} />
+      </Route>
+      {/* The admin area has its own frame; the server checks the role again (009 FR-004). */}
+      <Route
+        path="/admin"
+        element={
+          <RequireAdmin>
+            <AdminLayout />
+          </RequireAdmin>
+        }
+      >
+        <Route index element={<AdminDashboardPage />} />
+        <Route path="submissions" element={<AdminSubmissionsPage />} />
+        <Route path="submissions/:id" element={<AdminSubmissionPage />} />
+        <Route path="password" element={<ChangePasswordPage returnTo="/admin" />} />
       </Route>
       {/* Open to everyone; the frame depends on who is looking. */}
       <Route element={<OpenLayout />}>

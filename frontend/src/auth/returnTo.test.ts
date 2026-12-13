@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { safeReturnTo } from './returnTo';
+import { landingPath, safeReturnTo } from './returnTo';
 
 describe('safeReturnTo', () => {
   it.each([
@@ -61,5 +61,44 @@ describe('safeReturnTo', () => {
   it('falls back to / when missing', () => {
     expect(safeReturnTo(null)).toBe('/');
     expect(safeReturnTo(undefined)).toBe('/');
+  });
+});
+
+describe('safeReturnTo for the admin area (009)', () => {
+  it.each([
+    '/admin',
+    '/admin/password',
+    '/admin/submissions',
+    '/admin/submissions?status=FAILED',
+    '/admin/submissions/6f1c2a3b-0d4e-4f5a-8b6c-7d8e9f0a1b2c',
+  ])('accepts %s', (route) => {
+    expect(safeReturnTo(route)).toBe(route);
+  });
+
+  it.each([
+    '/admin/',
+    '/admin/users',
+    '/admin/submissions?status=FAILED&x=1',
+    '/admin/submissions?next=//evil.com',
+    '/admin/submissions/not-a-uuid',
+    '/admin/submissions/6f1c2a3b-0d4e-4f5a-8b6c-7d8e9f0a1b2c/retry',
+    '/admin/../account',
+    '//admin',
+  ])('rejects %s', (value) => {
+    expect(safeReturnTo(value)).toBe('/');
+  });
+});
+
+describe('landingPath', () => {
+  it.each([
+    ['ADMIN', null, '/admin'],
+    ['ADMIN', '/admin/submissions?status=FAILED', '/admin/submissions?status=FAILED'],
+    ['ADMIN', '/account', '/admin'],
+    ['ADMIN', '/', '/admin'],
+    ['USER', null, '/'],
+    ['USER', '/account', '/account'],
+    ['USER', '/admin', '/admin'],
+  ] as const)('sends %s with returnTo %s to %s', (role, returnTo, expected) => {
+    expect(landingPath(role, returnTo)).toBe(expected);
   });
 });

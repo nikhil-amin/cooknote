@@ -144,3 +144,29 @@ export async function waitForStatusText(page: Page, text: string, timeout = 10_0
     timeout,
   });
 }
+
+/**
+ * The administrator the admin journeys sign in as. It cannot be created by a test: see
+ * specs/009-admin-area/quickstart.md.
+ */
+export function adminCredentials() {
+  const username = process.env.COOKNOTE_E2E_ADMIN_USERNAME;
+  const password = process.env.COOKNOTE_E2E_ADMIN_PASSWORD;
+  if (!username || !password) {
+    throw new Error(
+      'Set COOKNOTE_E2E_ADMIN_USERNAME and COOKNOTE_E2E_ADMIN_PASSWORD to an existing ' +
+        'administrator (specs/009-admin-area/quickstart.md).',
+    );
+  }
+  return { username, password };
+}
+
+/** Logs in as the administrator and waits for the dashboard. */
+export async function loginAsAdmin(page: Page) {
+  const { username, password } = adminCredentials();
+  await page.goto('/login');
+  await page.getByLabel('Username').fill(username);
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Log in' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible();
+}

@@ -13,6 +13,7 @@ import com.nikhilamin.cooknote.account.AccountErrors.UsernameUnavailableExceptio
 import com.nikhilamin.cooknote.account.AccountErrors.ValidationFailedException;
 import com.nikhilamin.cooknote.account.SecurityEventLog.Event;
 import com.nikhilamin.cooknote.account.SecurityEventLog.Outcome;
+import com.nikhilamin.cooknote.audit.AuditLog;
 import com.nikhilamin.cooknote.shared.web.FieldError;
 import java.sql.SQLException;
 import java.time.Clock;
@@ -55,6 +56,7 @@ class AccountServiceRegisterTest {
                 mock(AccountSessions.class),
                 events,
                 mock(ApplicationEventPublisher.class),
+                mock(AuditLog.class),
                 Clock.fixed(NOW, ZoneOffset.UTC));
 
         when(usernamePolicy.validate("username", "Cook_Book")).thenReturn(List.of());

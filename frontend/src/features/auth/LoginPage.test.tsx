@@ -72,11 +72,46 @@ describe('LoginPage', () => {
     await logIn(user);
 
     expect(await screen.findByTestId('location')).toHaveTextContent(/^\/$/);
-    expect(auth.signedIn).toHaveBeenCalledWith('Cook_Book');
+    expect(auth.signedIn).toHaveBeenCalledWith('Cook_Book', 'USER');
     expect(mockedPost).toHaveBeenCalledWith('/api/v1/session', {
       username: 'cook_book',
       password: 'simmering-tomatoes',
     });
+  });
+
+  it.each([
+    ['/login', '/admin'],
+    ['/login?returnTo=%2Faccount', '/admin'],
+    ['/login?returnTo=%2Fadmin%2Fpassword', '/admin/password'],
+  ])('takes an administrator from %s to %s', async (url, destination) => {
+    const user = userEvent.setup();
+    mockedPost.mockResolvedValue({
+      kind: 'response',
+      ok: true,
+      status: 200,
+      body: { username: 'kitchen_ops', role: 'ADMIN' },
+    });
+    const auth = renderLogin(url);
+
+    await logIn(user);
+
+    expect((await screen.findByTestId('location')).textContent).toBe(destination);
+    expect(auth.signedIn).toHaveBeenCalledWith('kitchen_ops', 'ADMIN');
+  });
+
+  it('takes a user with an admin returnTo there, where they are told they have no access', async () => {
+    const user = userEvent.setup();
+    mockedPost.mockResolvedValue({
+      kind: 'response',
+      ok: true,
+      status: 200,
+      body: { username: 'Cook_Book', role: 'USER' },
+    });
+    renderLogin('/login?returnTo=%2Fadmin');
+
+    await logIn(user);
+
+    expect((await screen.findByTestId('location')).textContent).toBe('/admin');
   });
 
   it('returns to an allowed returnTo path', async () => {

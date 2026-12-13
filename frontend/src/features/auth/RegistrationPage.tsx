@@ -30,14 +30,14 @@ export function RegistrationPage() {
     setBusy(true);
     const outcome = await register({ username, password, passwordConfirmation });
     if (outcome.ok) {
-      auth.signedIn(outcome.value.username);
+      auth.signedIn(outcome.value.username, outcome.value.role);
       void navigate('/', { replace: true });
       return;
     }
     if (outcome.failure.code === 'ALREADY_AUTHENTICATED') {
       const current = await getAccount();
       if (current.ok) {
-        auth.signedIn(current.value.username);
+        auth.signedIn(current.value.username, current.value.role);
         void navigate('/', { replace: true });
         return;
       }

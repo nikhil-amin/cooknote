@@ -18,7 +18,8 @@ import org.springframework.stereotype.Repository;
  * SQL for the submission job table (ADR-0007, research R2, R4, R8). Every statement that changes
  * the status is conditional on the current status (and, for completions, on the attempt number,
  * the fencing token) and returns the number of rows it changed. Every owner-facing statement
- * includes {@code owner_id} (research R14). Times come from the caller's {@code Clock}.
+ * includes {@code owner_id} (research R14); the administrator's statements are limited to
+ * unfinished submissions instead (009 research R7). Times come from the caller's {@code Clock}.
  * Transactions are the caller's.
  */
 @Repository
@@ -128,14 +129,29 @@ public class SubmissionRepository {
                 .update();
     }
 
+    /**
+     * True for the running attempt when an administrator started it: an administrator retry, or a
+     * recovery of one, which keeps the administrator in {@code next_attempt_triggered_by} (009
+     * FR-016). Owner-started and recovery-of-owner attempts have the owner or nothing there.
+     */
+    private static final String ADMIN_STARTED = "(next_attempt_trigger = 'ADMIN_RETRY'"
+            + " OR (next_attempt_trigger = 'RECOVERY' AND next_attempt_triggered_by IS NOT NULL))";
+
+    /**
+     * When the owner's retry cooldown starts after a failure: now, unless an administrator started
+     * the failed attempt, whose failure leaves the owner's cooldown as it was (009 FR-016).
+     * {@code last_failed_at} is already set then, because only a failed submission can be retried.
+     */
+    private static final String LAST_FAILED_AT = "CASE WHEN " + ADMIN_STARTED + " THEN last_failed_at ELSE :now END";
+
     /** {@code PROCESSING → FAILED}, only for the current attempt. 0 means a stale result. */
     public int completeFailed(UUID id, int attemptNo, FailureCategory category, Instant now) {
         return jdbc.sql("""
                         UPDATE submission
-                           SET status = 'FAILED', last_failed_at = :now, last_failure_category = :category,
+                           SET status = 'FAILED', last_failed_at = %s, last_failure_category = :category,
                                lease_expires_at = NULL, status_changed_at = :now
                          WHERE id = :id AND status = 'PROCESSING' AND attempt_count = :attemptNo
-                        """)
+                        """.formatted(LAST_FAILED_AT))
                 .param("now", at(now))
                 .param("category", category.name())
                 .param("id", id)
@@ -149,7 +165,9 @@ public class SubmissionRepository {
     /**
      * Recovers every expired lease that no one else is recovering (research R8): within the
      * limit back to {@code PENDING_ANALYSIS} with trigger {@code RECOVERY}, beyond it
-     * {@code FAILED} with {@code INTERRUPTED}. Both clear the lease. Must run in a transaction.
+     * {@code FAILED} with {@code INTERRUPTED}. Both clear the lease. A recovery of an
+     * administrator's attempt keeps the administrator, so its failure also leaves the owner's
+     * cooldown alone (009 FR-016). Must run in a transaction.
      *
      * @return the recovered rows, with {@code recoveryCount} before this recovery
      */
@@ -173,17 +191,24 @@ public class SubmissionRepository {
                 jdbc.sql("""
                                 UPDATE submission
                                    SET status = 'PENDING_ANALYSIS', recovery_count = recovery_count + 1,
-                                       next_attempt_trigger = 'RECOVERY', next_attempt_triggered_by = NULL,
+                                       next_attempt_trigger = 'RECOVERY',
+                                       next_attempt_triggered_by = CASE WHEN %s THEN next_attempt_triggered_by END,
                                        lease_expires_at = NULL, status_changed_at = :now
                                  WHERE id = :id AND status = 'PROCESSING'
-                                """).param("now", at(now)).param("id", row.id()).update();
+                                """.formatted(ADMIN_STARTED))
+                        .param("now", at(now))
+                        .param("id", row.id())
+                        .update();
             } else {
                 jdbc.sql("""
                                 UPDATE submission
-                                   SET status = 'FAILED', last_failed_at = :now, last_failure_category = 'INTERRUPTED',
+                                   SET status = 'FAILED', last_failed_at = %s, last_failure_category = 'INTERRUPTED',
                                        lease_expires_at = NULL, status_changed_at = :now
                                  WHERE id = :id AND status = 'PROCESSING'
-                                """).param("now", at(now)).param("id", row.id()).update();
+                                """.formatted(LAST_FAILED_AT))
+                        .param("now", at(now))
+                        .param("id", row.id())
+                        .update();
             }
         }
         return expired;
@@ -210,6 +235,44 @@ public class SubmissionRepository {
                 .param("maxRetries", maxRetries)
                 .param("cutoff", at(now.minus(cooldown)))
                 .update();
+    }
+
+    // --- Administrator actions ----------------------------------------------------------------
+
+    /**
+     * {@code FAILED → PENDING_ANALYSIS} for an administrator (009 FR-015, research R5): no owner
+     * condition, no cooldown and no limit, and {@code retry_count}, which counts the owner's own
+     * retries, is left alone. 0 means refused. The caller locks the row first with
+     * {@link #lockForAdmin}, so the status it read is the status this update sees.
+     */
+    public int adminRetry(UUID id, UUID adminId, Instant now) {
+        return jdbc.sql("""
+                        UPDATE submission
+                           SET status = 'PENDING_ANALYSIS', next_attempt_trigger = 'ADMIN_RETRY',
+                               next_attempt_triggered_by = :admin, status_changed_at = :now
+                         WHERE id = :id AND status = 'FAILED'
+                        """)
+                .param("admin", adminId)
+                .param("now", at(now))
+                .param("id", id)
+                .update();
+    }
+
+    /**
+     * The status of a submission an administrator may see; empty for a saved one exactly as for an
+     * unknown one (009 FR-012). Reads nothing else, so no content is loaded to decide. The row stays
+     * locked until the caller's transaction ends, so no analysis or owner retry can change the
+     * status in between.
+     */
+    public Optional<SubmissionStatus> lockForAdmin(UUID id) {
+        return jdbc.sql("""
+                        SELECT status FROM submission
+                         WHERE id = :id AND status IN ('PENDING_ANALYSIS', 'PROCESSING', 'FAILED', 'ANALYSIS_READY')
+                           FOR UPDATE
+                        """)
+                .param("id", id)
+                .query((rs, n) -> SubmissionStatus.valueOf(rs.getString("status")))
+                .optional();
     }
 
     /** {@code ANALYSIS_READY → SAVED} for the owner (FR-024). 0 means refused. */

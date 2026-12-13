@@ -163,6 +163,35 @@ public class SubmissionService {
     }
 
     /**
+     * Administrator retry of anyone's failed submission (009 FR-015, FR-016, research R5). The
+     * owner's cooldown and limit do not apply. The row is locked before its status is read, so the
+     * answer always matches the status the decision was made on.
+     *
+     * @return true if accepted now, false if it was already waiting or being analysed
+     * @throws SubmissionStatusConflictException if a draft is ready for review
+     * @throws SubmissionNotFoundException if unknown or saved
+     */
+    @Transactional
+    public boolean adminRetry(UUID adminId, UUID id) {
+        SubmissionStatus status = submissions.lockForAdmin(id).orElseThrow(SubmissionNotFoundException::new);
+        switch (status) {
+            case PENDING_ANALYSIS, PROCESSING -> {
+                return false;
+            }
+            case ANALYSIS_READY, SAVED -> throw new SubmissionStatusConflictException(status);
+            case FAILED -> {
+                if (submissions.adminRetry(id, adminId, clock.instant()) != 1) {
+                    // Cannot happen while the row is locked; never report a failed submission as queued.
+                    throw new IllegalStateException("Locked failed submission was not updated");
+                }
+                events.record(Event.ADMIN_RETRY_REQUESTED, id, adminId, null, null);
+                return true;
+            }
+            default -> throw new IllegalStateException("Unknown status " + status);
+        }
+    }
+
+    /**
      * Saves the reviewed draft as a private recipe (FR-023, FR-024): one transaction moves the
      * submission to {@code SAVED} and only then creates the recipe; any validation problem rolls
      * both back. A second save finds no {@code ANALYSIS_READY} row and creates nothing (SC-004).

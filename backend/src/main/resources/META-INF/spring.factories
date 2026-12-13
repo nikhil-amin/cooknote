@@ -3,4 +3,5 @@ com.nikhilamin.cooknote.shared.config.RequiredSettingsCheck
 
 org.springframework.boot.diagnostics.FailureAnalyzer=\
 com.nikhilamin.cooknote.shared.config.DatabaseUnavailableFailureAnalyzer,\
-com.nikhilamin.cooknote.shared.config.MissingRequiredSettingFailureAnalyzer
+com.nikhilamin.cooknote.shared.config.MissingRequiredSettingFailureAnalyzer,\
+com.nikhilamin.cooknote.account.AdminBootstrapFailureAnalyzer

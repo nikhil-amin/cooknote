@@ -97,6 +97,10 @@ No body.
 | 409 | `SUBMISSION_STATUS_CONFLICT` | `ANALYSIS_READY` or `SAVED`; `currentStatus` member gives the current status (`status` stays the HTTP status, RFC 9457) |
 | 404 | `SUBMISSION_NOT_FOUND` | Unknown or not owned |
 
+Since feature 009 an administrator can also retry a failed submission
+(`specs/009-admin-area/contracts/admin-api.md`). Such an attempt has the trigger `ADMIN_RETRY`. It
+does not count towards the owner's retries or cooldown, and owner responses are unchanged.
+
 ## `POST /api/v1/submissions/{id}/recipe` — Save Recipe
 
 Body (`RecipeContent`, the reviewed draft without notes):

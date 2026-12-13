@@ -50,6 +50,6 @@ public class RegistrationController {
         sessionSignIn.signIn(new AccountPrincipal(account.getId(), account.getRole()), request, response);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .cacheControl(CacheControl.noStore())
-                .body(new AccountResponse(account.getUsername()));
+                .body(new AccountResponse(account.getUsername(), account.getRole()));
     }
 }

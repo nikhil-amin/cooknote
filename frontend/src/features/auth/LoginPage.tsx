@@ -1,6 +1,6 @@
 import { type SyntheticEvent, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import { safeReturnTo } from '../../auth/returnTo';
+import { landingPath } from '../../auth/returnTo';
 import { useAuth } from '../../auth/useAuth';
 import { FormErrorSummary } from '../../components/forms/FormErrorSummary';
 import { PasswordField } from '../../components/forms/PasswordField';
@@ -28,8 +28,8 @@ export function LoginPage() {
     setBusy(true);
     const outcome = await login(username, password);
     if (outcome.ok) {
-      auth.signedIn(outcome.value.username);
-      void navigate(safeReturnTo(params.get('returnTo')), { replace: true });
+      auth.signedIn(outcome.value.username, outcome.value.role);
+      void navigate(landingPath(outcome.value.role, params.get('returnTo')), { replace: true });
       return;
     }
     setBusy(false);

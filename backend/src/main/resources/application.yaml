@@ -59,6 +59,14 @@ cooknote:
     storage-dir: ${COOKNOTE_PHOTO_STORAGE_DIR:../data/photos}
     # Test-only switch: integration tests call the sweep with an explicit time (research R12). Not in .env.
     sweep-enabled: true
+  admin:
+    # Feature 009 (contracts/admin-api.md "Settings", research R6, R12).
+    retry-limit-per-minute: ${COOKNOTE_ADMIN_RETRY_LIMIT_PER_MINUTE:30}
+    bootstrap:
+      # First-administrator bootstrap (ADR-0012): off unless enabled for one start.
+      enabled: ${COOKNOTE_ADMIN_BOOTSTRAP_ENABLED:false}
+      username: ${COOKNOTE_ADMIN_BOOTSTRAP_USERNAME:}
+      password: ${COOKNOTE_ADMIN_BOOTSTRAP_PASSWORD:}
 
 springdoc:
   api-docs:

@@ -5,6 +5,7 @@ import {
   addRecipeViaUi,
   bookmarkRecipeViaUi,
   expectVisibleFocus,
+  adminCredentials,
   FR_AI_01_EXAMPLE,
   myRecipesHeading,
   navLink,
@@ -422,4 +423,52 @@ test('add, replace and remove a recipe photo using only the keyboard', async ({ 
   await page.keyboard.press('Enter');
   await expect(photo).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Add photo' })).toBeFocused();
+});
+
+// 009 SC-009: the whole admin journey with the keyboard alone.
+test('an administrator signs in and retries a failed analysis using only the keyboard', async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(90_000);
+  const marker = uniqueUsername('KeyFail');
+  const owner = await openAnonymousPage(browser);
+  await registerViaUi(owner, uniqueUsername('KeyOwner'));
+  await addRecipeViaUi(owner, `${marker} ${FR_AI_01_EXAMPLE}\n#fake:provider-error-once`);
+  await waitForStatusText(owner, 'We couldn’t analyse this recipe.');
+  await owner.context().close();
+
+  const { username, password } = adminCredentials();
+  await page.goto('/login');
+  await tabTo(page, page.getByLabel('Username'));
+  await page.keyboard.type(username);
+  await tabTo(page, page.getByLabel('Password', { exact: true }));
+  await page.keyboard.type(password);
+  await tabTo(page, page.getByRole('button', { name: 'Log in' }));
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'View failed submissions' })).toBeVisible();
+
+  await tabTo(page, page.getByRole('button', { name: 'Refresh' }));
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('Figures updated')).toBeAttached();
+
+  const nav = page.getByRole('navigation', { name: 'Admin' });
+  await page.goto('/admin');
+  await tabTo(page, nav.getByRole('link', { name: 'AI analysis' }));
+  await page.keyboard.press('Enter');
+  await tabTo(page, page.getByRole('link', { name: new RegExp(`^${marker}`) }));
+  await page.keyboard.press('Enter');
+  await tabTo(page, page.getByRole('button', { name: 'Retry analysis' }));
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('Analysis queued again.')).toBeVisible();
+
+  await tabTo(page, nav.getByRole('link', { name: 'Change password' }));
+  await page.keyboard.press('Enter');
+  await tabTo(page, page.getByLabel('Current password'));
+  await tabTo(page, page.getByRole('link', { name: 'Cancel' }));
+  await page.keyboard.press('Enter');
+  await tabTo(page, nav.getByRole('button', { name: 'Log out' }));
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/login/);
 });

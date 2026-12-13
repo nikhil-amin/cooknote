@@ -79,3 +79,14 @@ describe('OpenLayout', () => {
     expect(links()).toEqual(['Explore', 'Log in', 'Register']);
   });
 });
+
+describe('OpenLayout for an administrator (009)', () => {
+  it('shows the public frame with the admin area and Log out', () => {
+    show(makeAuth({ username: 'kitchen_ops', role: 'ADMIN' }));
+
+    expect(screen.getByText('Page content')).toBeVisible();
+    expect(links()).toEqual(['Explore', 'Admin area']);
+    expect(screen.getByRole('link', { name: 'Admin area' })).toHaveAttribute('href', '/admin');
+    expect(screen.getByRole('button', { name: 'Log out' })).toBeInTheDocument();
+  });
+});
