@@ -9,7 +9,8 @@ public record PublicRecipeSummary(
         String name,
         String classification,
         @Nullable Integer totalMinutes,
-        String creatorUsername) {
+        String creatorUsername,
+        @Nullable RecipePhoto photo) {
 
     @Override
     public String toString() {

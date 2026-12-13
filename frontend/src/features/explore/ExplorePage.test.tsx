@@ -8,6 +8,7 @@ import { mockViewport, scrollIntoView } from '../../test/browserMocks';
 import { makeAuth } from '../../test/renderRoute';
 import { okResult, problem } from '../submissions/testData';
 import { ExplorePage } from './ExplorePage';
+import { expectCardPhoto, photo } from '../../components/photo/testData';
 import { card, explorePage } from './testData';
 
 vi.mock('../../api/client', async (importOriginal) => {
@@ -112,6 +113,16 @@ describe('ExplorePage', () => {
     expect(second).toHaveTextContent('Non-veg');
     expect(second).toHaveTextContent('Total time not specified');
     expect(second).toHaveTextContent('by ravi');
+  });
+
+  it('shows each card thumbnail or the placeholder (008)', async () => {
+    mockedGet.mockResolvedValue(okResult(explorePage([{ ...PANEER, photo: photo() }, CHICKEN])));
+    show();
+    await screen.findByRole('link', { name: PANEER.name });
+
+    const [first, second] = screen.getAllByRole('listitem') as [HTMLElement, HTMLElement];
+    expectCardPhoto(first, photo());
+    expectCardPhoto(second, null);
   });
 
   it('says when nothing has been shared yet', async () => {

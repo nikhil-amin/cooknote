@@ -41,6 +41,9 @@ class ProfileListIT {
     @Autowired
     private JdbcTemplate jdbc;
 
+    @Autowired
+    private com.nikhilamin.cooknote.photo.PhotoStorageProperties photoStorage;
+
     private UUID publish(User owner, String name, int minute) {
         return insertPublicRecipe(jdbc, owner.id(), name, "VEG", BASE.plusSeconds(minute * 60L));
     }
@@ -82,6 +85,31 @@ class ProfileListIT {
 
             assertThat(allIds(visitor, username, 50)).containsExactly(newest, middle, oldest);
             assertThat(count(visitor, username)).isEqualTo(3);
+        }
+    }
+
+    /** 008 FR-011: profile cards carry the photo member; order and paging are unchanged by photos. */
+    @Test
+    void cardsCarryThePhotoMemberAndPagingIsUnchanged() {
+        try (User owner = newUser(port, jdbc, "PhotoProfile");
+                ApiClient visitor = anonymous(port)) {
+            Map<UUID, UUID> photos = new java.util.HashMap<>();
+            for (int n = 0; n < 5; n++) {
+                UUID recipe = publish(owner, "Dish " + n, n);
+                if (n % 2 == 1) {
+                    photos.put(
+                            recipe,
+                            com.nikhilamin.cooknote.photo.PhotoTestSupport.insertPhoto(
+                                    jdbc, photoStorage, owner.id(), recipe));
+                }
+            }
+
+            assertMatches(visitor, owner);
+            visitor.get(recipesPath(usernameOf(jdbc, owner.id())))
+                    .json()
+                    .path("items")
+                    .forEach(item -> com.nikhilamin.cooknote.photo.PhotoTestSupport.assertPhotoMember(
+                            item, photos.get(UUID.fromString(item.path("id").asString()))));
         }
     }
 

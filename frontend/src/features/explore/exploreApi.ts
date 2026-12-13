@@ -1,3 +1,4 @@
+import type { RecipePhoto } from '../../components/photo/types';
 import { getJson } from '../../api/client';
 import { type RecipeOutcome, recipeOutcome } from '../recipes/recipesApi';
 import type { Classification, RecipeContent } from '../submissions/submissionsApi';
@@ -8,6 +9,8 @@ export interface PublicRecipe extends RecipeContent {
   totalMinutes: number | null;
   creatorUsername: string;
   publishedAt: string;
+  /** 008: the recipe's photo, or null. */
+  photo: RecipePhoto | null;
 }
 
 /** One card of Explore. */
@@ -17,6 +20,7 @@ export interface PublicRecipeSummary {
   classification: Classification;
   totalMinutes: number | null;
   creatorUsername: string;
+  photo: RecipePhoto | null;
 }
 
 export interface ExplorePage {

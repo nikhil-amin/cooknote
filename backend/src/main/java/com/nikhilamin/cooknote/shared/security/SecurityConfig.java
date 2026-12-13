@@ -81,6 +81,10 @@ public class SecurityConfig {
                                 // query behind these returns public recipes only (005 research R5).
                                 .requestMatchers(HttpMethod.GET, "/api/v1/public/**")
                                 .permitAll()
+                                // Recipe photos: the service serves a photo only to those who may see its
+                                // recipe now, and answers 404 to everyone else (008 research R10).
+                                .requestMatchers(HttpMethod.GET, "/api/v1/photos/**")
+                                .permitAll()
                                 .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html", "/error")
                                 .permitAll()
                                 .anyRequest()
@@ -88,10 +92,13 @@ public class SecurityConfig {
         return http.build();
     }
 
-    /** The XSRF-TOKEN cookie is readable by the SPA, which echoes it in X-XSRF-TOKEN. */
+    /**
+     * The XSRF-TOKEN cookie is readable by the SPA, which echoes it in X-XSRF-TOKEN. Photo images
+     * never set it (008 research R10).
+     */
     @Bean
     CsrfTokenRepository csrfTokenRepository() {
-        return CookieCsrfTokenRepository.withHttpOnlyFalse();
+        return new ImageRequestsCsrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse());
     }
 
     @Bean

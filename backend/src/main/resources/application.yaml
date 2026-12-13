@@ -13,6 +13,12 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+  servlet:
+    multipart:
+      # Recipe photos (008 research R13): 5 MB means 5 MiB, so exactly 5,242,880 bytes is accepted;
+      # the request may carry the draft JSON beside the photo.
+      max-file-size: 5MB
+      max-request-size: 6MB
   jpa:
     # Flyway owns the schema; Hibernate only checks that the entities match it (002 research R9).
     hibernate:
@@ -48,6 +54,11 @@ cooknote:
     fake-failure-simulation: ${COOKNOTE_FAKE_ANALYZER_FAILURE_SIMULATION:false}
     # Test-only switch: integration tests drive the worker step by step (research R3). Not in .env.
     poller-enabled: true
+  photos:
+    # Feature 008 (contracts/photos-api.md "Configuration added", research R6).
+    storage-dir: ${COOKNOTE_PHOTO_STORAGE_DIR:../data/photos}
+    # Test-only switch: integration tests call the sweep with an explicit time (research R12). Not in .env.
+    sweep-enabled: true
 
 springdoc:
   api-docs:
@@ -58,6 +69,10 @@ springdoc:
 
 server:
   port: ${COOKNOTE_BACKEND_PORT:8080}
+  tomcat:
+    # Reads the rest of a slightly too large upload, so the client gets the 413 problem instead of a
+    # reset connection (008 research R13).
+    max-swallow-size: 8MB
   servlet:
     session:
       # Idle timeout; Spring Session uses it as the maximum inactive interval (002 research R4).

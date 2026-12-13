@@ -8,6 +8,7 @@ export function card(overrides: Partial<PublicRecipeSummary> = {}): PublicRecipe
     classification: 'VEG',
     totalMinutes: 30,
     creatorUsername: 'asha_cooks',
+    photo: null,
     ...overrides,
   };
 }
@@ -35,6 +36,7 @@ export function publicRecipe(overrides: Partial<PublicRecipe> = {}): PublicRecip
     servings: 'Serves 4',
     creatorUsername: 'asha_cooks',
     publishedAt: '2026-12-11T08:00:00Z',
+    photo: null,
     ...overrides,
   };
 }

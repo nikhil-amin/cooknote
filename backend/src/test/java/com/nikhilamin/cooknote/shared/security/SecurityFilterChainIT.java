@@ -79,6 +79,21 @@ class SecurityFilterChainIT {
         }
     }
 
+    /** 008 research R10: photo images are open; the service decides who sees what. */
+    @Test
+    void photoImagesAreOpenButPhotoChangesNeedASession() {
+        try (ApiClient client = new ApiClient(port)) {
+            Response image = client.get("/api/v1/photos/" + java.util.UUID.randomUUID() + "/display");
+            assertThat(image.status()).isEqualTo(404);
+            assertThat(image.code()).isEqualTo("PHOTO_NOT_FOUND");
+            assertThat(client.sessionCookie()).isEmpty();
+
+            Response remove = client.delete("/api/v1/recipes/" + java.util.UUID.randomUUID() + "/photo");
+            assertThat(remove.status()).isEqualTo(401);
+            assertThat(remove.code()).isEqualTo("NOT_AUTHENTICATED");
+        }
+    }
+
     @Test
     void apiDocsArePublic() {
         try (ApiClient client = new ApiClient(port)) {

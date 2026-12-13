@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import { PageShell } from '../../components/PageShell';
+import { RecipePhotoImage } from '../../components/photo/RecipePhotoImage';
 import type { PublicRecipe } from '../explore/exploreApi';
 import { CreatorLink } from '../profile/CreatorLink';
 import { openedFromProfile } from '../profile/fromProfile';
@@ -51,6 +52,9 @@ export function PublicRecipeView({ recipe }: { recipe: PublicRecipe }) {
             Published <time dateTime={recipe.publishedAt}>{formatDate(recipe.publishedAt)}</time>
           </p>
         </div>
+        {recipe.photo !== null && (
+          <RecipePhotoImage photo={recipe.photo} recipeName={recipe.name} />
+        )}
         <SaveRecipeButton
           recipeId={recipe.id}
           name={recipe.name}

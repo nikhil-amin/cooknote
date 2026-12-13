@@ -5,8 +5,10 @@ import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import com.nikhilamin.cooknote.photo.PhotoStorageProperties;
 import com.nikhilamin.cooknote.shared.security.SessionProperties;
 import com.nikhilamin.cooknote.submission.SubmissionProperties;
+import java.nio.file.Path;
 import java.time.Duration;
 import org.flywaydb.core.Flyway;
 import org.flywaydb.core.api.MigrationVersion;
@@ -40,7 +42,8 @@ class StartupDiagnosticsTest {
                         beans.getBeanProvider(JdbcConnectionDetails.class),
                         beans.getBeanProvider(Flyway.class),
                         new SessionProperties(Duration.ofHours(24), Duration.ofDays(14)),
-                        analysis(true))
+                        analysis(true),
+                        new PhotoStorageProperties("photo-store-test", true))
                 .logDiagnostics();
 
         assertThat(output.getOut())
@@ -52,6 +55,8 @@ class StartupDiagnosticsTest {
                 .contains("Session timeouts: idle 24h, absolute 14d")
                 .contains(
                         "Analysis: fake analyzer, failure simulation on, timeout 30s, retry cooldown 60s, max retries 5")
+                .contains("Photo storage: "
+                        + Path.of("photo-store-test").toAbsolutePath().normalize())
                 .doesNotContain(USERNAME)
                 .doesNotContain(PASSWORD);
     }
@@ -64,7 +69,8 @@ class StartupDiagnosticsTest {
                         beans.getBeanProvider(JdbcConnectionDetails.class),
                         beans.getBeanProvider(Flyway.class),
                         new SessionProperties(Duration.ofHours(24), Duration.ofDays(14)),
-                        analysis(false))
+                        analysis(false),
+                        new PhotoStorageProperties("photo-store-test", true))
                 .logDiagnostics();
 
         assertThat(output.getOut())

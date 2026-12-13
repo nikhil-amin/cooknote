@@ -12,7 +12,8 @@ public record RecipeSummary(
         String classification,
         @Nullable Integer totalMinutes,
         Instant updatedAt,
-        RecipeVisibility visibility) {
+        RecipeVisibility visibility,
+        @Nullable RecipePhoto photo) {
 
     @Override
     public String toString() {

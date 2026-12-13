@@ -27,6 +27,7 @@ the Vite dev server all read.
 | `COOKNOTE_ANALYSIS_LEASE` | no | `2m` | no | backend | How long a claimed analysis may run before recovery treats it as interrupted; must be longer than the timeout (feature 003) |
 | `COOKNOTE_ANALYSIS_MAX_RECOVERIES` | no | `3` | no | backend | Automatic recoveries per submission before it becomes FAILED (feature 003) |
 | `COOKNOTE_FAKE_ANALYZER_FAILURE_SIMULATION` | no | `false` (`.env.example`: `true`) | no | backend | Honour `#fake:<mode>` lines to simulate analyzer failures; local development and tests only (feature 003) |
+| `COOKNOTE_PHOTO_STORAGE_DIR` | no | `../data/photos` | no | backend | Folder for recipe photo files; relative to the backend's working directory, created at startup if missing (feature 008) |
 
 ## Rules
 

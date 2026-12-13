@@ -22,6 +22,7 @@ export function recipe(overrides: Partial<Recipe> = {}): Recipe {
     version: 3,
     visibility: 'PRIVATE',
     publishedAt: null,
+    photo: null,
     ...overrides,
   };
 }
@@ -34,6 +35,7 @@ export function summary(overrides: Partial<RecipeSummary> = {}): RecipeSummary {
     totalMinutes: 30,
     updatedAt: '2026-12-10T09:20:11Z',
     visibility: 'PRIVATE',
+    photo: null,
     ...overrides,
   };
 }

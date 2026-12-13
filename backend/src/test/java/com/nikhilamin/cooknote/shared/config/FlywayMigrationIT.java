@@ -41,23 +41,23 @@ class FlywayMigrationIT {
     }
 
     @Test
-    void schemaIsAtVersion9() {
+    void schemaIsAtVersion10() {
         assertThat(flyway.info().current()).isNotNull();
-        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("9");
+        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("10");
     }
 
     @Test
-    void historyHasNineSuccessfulMigrations() {
+    void historyHasTenSuccessfulMigrations() {
         Integer total = jdbcTemplate.queryForObject("SELECT count(*) FROM flyway_schema_history", Integer.class);
         Integer successful =
                 jdbcTemplate.queryForObject("SELECT count(*) FROM flyway_schema_history WHERE success", Integer.class);
 
-        assertThat(total).isEqualTo(9);
-        assertThat(successful).isEqualTo(9);
+        assertThat(total).isEqualTo(10);
+        assertThat(successful).isEqualTo(10);
     }
 
     @Test
-    void createsTheAccountSessionSubmissionRecipeAndBookmarkTablesOnly() {
+    void createsTheAccountSessionSubmissionRecipeBookmarkAndPhotoTablesOnly() {
         List<String> tables = jdbcTemplate.queryForList("""
                 SELECT table_name FROM information_schema.tables
                 WHERE table_schema = 'public' AND table_name <> 'flyway_schema_history'
@@ -70,6 +70,7 @@ class FlywayMigrationIT {
                         "bookmark",
                         "recipe",
                         "recipe_ingredient",
+                        "recipe_photo",
                         "recipe_step",
                         "spring_session",
                         "spring_session_attributes",
@@ -241,6 +242,73 @@ class FlywayMigrationIT {
                         "CREATE INDEX bookmark_recipe_idx ON public.bookmark USING btree (recipe_id)",
                         "CREATE INDEX bookmark_user_saved_idx ON public.bookmark USING btree"
                                 + " (user_id, created_at DESC, recipe_id DESC)");
+    }
+
+    // --- Feature 008: recipe photos (data-model.md "Migration V10") ----------------------------------
+
+    @Test
+    void recipePhotoHasFiveRequiredColumns() {
+        List<String> columns = jdbcTemplate.queryForList("""
+                SELECT column_name || ' ' || data_type || ' ' || is_nullable
+                  FROM information_schema.columns
+                 WHERE table_name = 'recipe_photo'
+                 ORDER BY ordinal_position
+                """, String.class);
+
+        assertThat(columns)
+                .containsExactly(
+                        "recipe_id uuid NO",
+                        "id uuid NO",
+                        "width integer NO",
+                        "height integer NO",
+                        "created_at timestamp with time zone NO");
+    }
+
+    @Test
+    void recipePhotoKeysAndChecks() {
+        List<String> constraints = jdbcTemplate.queryForList("""
+                SELECT conname || ' ' || pg_get_constraintdef(oid) FROM pg_constraint
+                 WHERE conrelid = 'recipe_photo'::regclass
+                   AND contype <> 'n'
+                 ORDER BY conname
+                """, String.class);
+
+        assertThat(constraints)
+                .containsExactly(
+                        "recipe_photo_height_ck CHECK (((height >= 1) AND (height <= 1600)))",
+                        "recipe_photo_id_uq UNIQUE (id)",
+                        "recipe_photo_pkey PRIMARY KEY (recipe_id)",
+                        "recipe_photo_recipe_fk FOREIGN KEY (recipe_id) REFERENCES recipe(id) ON DELETE CASCADE",
+                        "recipe_photo_width_ck CHECK (((width >= 1) AND (width <= 1600)))");
+    }
+
+    @Test
+    void aRecipeHasAtMostOnePhotoOfAllowedSizeAndLosesItWhenDeleted() {
+        java.util.UUID owner = schemaUser();
+        java.util.UUID submission = insertSubmission(owner, "Chop onions.");
+        java.util.UUID recipe = java.util.UUID.randomUUID();
+        jdbcTemplate.update("""
+                INSERT INTO recipe (id, owner_id, source_submission_id, name, classification, created_at, updated_at)
+                VALUES (?, ?, ?, 'Dal', 'VEG', now(), now())
+                """, recipe, owner, submission);
+        String insert = "INSERT INTO recipe_photo (recipe_id, id, width, height, created_at)"
+                + " VALUES (?, gen_random_uuid(), ?, ?, now())";
+
+        assertThatThrownBy(() -> jdbcTemplate.update(insert, recipe, 0, 100))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("recipe_photo_width_ck");
+        assertThatThrownBy(() -> jdbcTemplate.update(insert, recipe, 100, 1601))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("recipe_photo_height_ck");
+        assertThat(jdbcTemplate.update(insert, recipe, 1600, 1)).isEqualTo(1);
+        assertThatThrownBy(() -> jdbcTemplate.update(insert, recipe, 100, 100))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("recipe_photo_pkey");
+
+        jdbcTemplate.update("DELETE FROM recipe WHERE id = ?", recipe);
+        assertThat(jdbcTemplate.queryForObject(
+                        "SELECT count(*) FROM recipe_photo WHERE recipe_id = ?", Integer.class, recipe))
+                .isZero();
     }
 
     @Test

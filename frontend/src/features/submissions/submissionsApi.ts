@@ -1,4 +1,4 @@
-import { type ApiResult, getJson, postJson, problemOf } from '../../api/client';
+import { type ApiResult, getJson, postJson, postMultipart, problemOf } from '../../api/client';
 import { type FormFailure, toFailure } from '../account/accountApi';
 
 /** contracts/submissions-api.md. */
@@ -147,13 +147,27 @@ export async function getSubmission(id: string): Promise<SubmissionOutcome<Submi
   return outcome(await getJson<Submission>(`${BASE}/${encodeURIComponent(id)}`), isSubmission);
 }
 
-/** POST /api/v1/submissions/{id}/recipe: Save Recipe (FR-023). */
+/**
+ * POST /api/v1/submissions/{id}/recipe: Save Recipe (FR-023). With a photo (008 FR-002) it is one
+ * multipart request with a `recipe` JSON part and a `photo` part; without one, JSON as before.
+ */
 export async function saveRecipe(
   id: string,
   content: RecipeContent,
+  photo: File | null = null,
 ): Promise<SubmissionOutcome<SaveRecipeResult>> {
+  const path = `${BASE}/${encodeURIComponent(id)}/recipe`;
+  let result: ApiResult<SaveRecipeResult>;
+  if (photo === null) {
+    result = await postJson<SaveRecipeResult>(path, content);
+  } else {
+    const form = new FormData();
+    form.append('recipe', new Blob([JSON.stringify(content)], { type: 'application/json' }));
+    form.append('photo', photo);
+    result = await postMultipart<SaveRecipeResult>(path, form);
+  }
   return outcome(
-    await postJson<SaveRecipeResult>(`${BASE}/${encodeURIComponent(id)}/recipe`, content),
+    result,
     (body) =>
       typeof body === 'object' &&
       body !== null &&

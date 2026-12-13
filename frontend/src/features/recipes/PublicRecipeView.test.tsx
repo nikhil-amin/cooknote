@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getJson, putJson } from '../../api/client';
 import { AuthContext } from '../../auth/authContext';
 import { makeAuth } from '../../test/renderRoute';
+import { photo } from '../../components/photo/testData';
 import { publicRecipe } from '../explore/testData';
 import { savedState } from '../saved/testData';
 import { okResult, problem } from '../submissions/testData';
@@ -16,11 +17,11 @@ vi.mock('../../api/client', async (importOriginal) => {
   return { ...actual, getJson: vi.fn(), putJson: vi.fn() };
 });
 
-function show(state: unknown = null, auth = makeAuth()) {
+function show(state: unknown = null, auth = makeAuth(), recipe = publicRecipe()) {
   return render(
     <AuthContext value={auth}>
       <MemoryRouter initialEntries={[{ pathname: `/recipes/${RECIPE_ID}`, state }]}>
-        <PublicRecipeView recipe={publicRecipe()} />
+        <PublicRecipeView recipe={recipe} />
       </MemoryRouter>
     </AuthContext>,
   );
@@ -33,6 +34,22 @@ describe('PublicRecipeView', () => {
 
   afterEach(() => {
     vi.resetAllMocks();
+  });
+
+  it('shows the photo below the heading and creator line when there is one (008)', () => {
+    show(null, makeAuth(), publicRecipe({ photo: photo() }));
+
+    const image = screen.getByRole('img', { name: 'Photo of Paneer Butter Masala' });
+    expect(image).toHaveAttribute('src', photo().displayUrl);
+    const creator = screen.getByRole('link', { name: /view profile/ });
+    expect(creator.compareDocumentPosition(image) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('shows no photo and no placeholder without one (008)', () => {
+    show();
+
+    expect(screen.queryByRole('img')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('photo-placeholder')).not.toBeInTheDocument();
   });
 
   it('lets a signed-in viewer save it', async () => {

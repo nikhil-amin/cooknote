@@ -25,8 +25,25 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 /** Spec US5 scenarios 1–5, FR-016, FR-023, SC-009. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@Import(PostgresTestcontainer.class)
+@Import({PostgresTestcontainer.class, AccountDeletionIT.DeletedEvents.class})
 class AccountDeletionIT {
+
+    /** Every {@link AccountDeleted} seen, and whether a transaction was active when it was published. */
+    @org.springframework.boot.test.context.TestConfiguration
+    static class DeletedEvents {
+
+        final java.util.List<String> seen = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+        @org.springframework.context.event.EventListener
+        void on(AccountDeleted deleted) {
+            seen.add(deleted.userId() + " "
+                    + org.springframework.transaction.support.TransactionSynchronizationManager
+                            .isActualTransactionActive());
+        }
+    }
+
+    @Autowired
+    private DeletedEvents deletedEvents;
 
     private static final String PASSWORD = "simmering-tomatoes-42";
 
@@ -222,6 +239,21 @@ class AccountDeletionIT {
                         "SELECT count(*) FROM recipe_step t JOIN recipe r ON r.id = t.recipe_id WHERE r.owner_id = ?",
                         Integer.class,
                         owner));
+    }
+
+    /** 008 FR-017: photo files of the account are removed after this event's transaction commits. */
+    @Test
+    void accountDeletedIsPublishedOnceInsideTheDeletion() {
+        try (ApiClient client = signedIn()) {
+            UUID id = idOf(username);
+
+            assertThat(delete(client, "not-the-password").status()).isEqualTo(400);
+            assertThat(deletedEvents.seen).noneMatch(entry -> entry.startsWith(id.toString()));
+
+            assertThat(delete(client, PASSWORD).status()).isEqualTo(204);
+            assertThat(deletedEvents.seen.stream().filter(entry -> entry.startsWith(id.toString())))
+                    .containsExactly(id + " true");
+        }
     }
 
     @Test

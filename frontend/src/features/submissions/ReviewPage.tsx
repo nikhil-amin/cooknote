@@ -1,6 +1,8 @@
 import { type SyntheticEvent, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import { FormErrorSummary } from '../../components/forms/FormErrorSummary';
+import { PhotoPicker } from '../../components/photo/PhotoPicker';
+import { isPhotoErrorCode, photoMessage } from '../../components/photo/photoMessages';
 import { SubmitButton } from '../../components/forms/SubmitButton';
 import { PageShell } from '../../components/PageShell';
 import { RecipeContentFields } from '../../components/recipe-editor/RecipeContentFields';
@@ -80,6 +82,8 @@ function ReviewForm({ submission, draft }: { submission: Submission; draft: Draf
   const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
   const saving = useRef(false);
+  // The chosen photo stays through failed saves and goes with the other edits on leaving.
+  const [photo, setPhoto] = useState<File | null>(null);
 
   function fail(next: SubmissionFailure) {
     setFailure(next);
@@ -98,7 +102,7 @@ function ReviewForm({ submission, draft }: { submission: Submission; draft: Draf
     }
     saving.current = true;
     setBusy(true);
-    const outcome = await saveRecipe(submission.id, form.content);
+    const outcome = await saveRecipe(submission.id, form.content, photo);
     saving.current = false;
     setBusy(false);
     if (
@@ -109,7 +113,17 @@ function ReviewForm({ submission, draft }: { submission: Submission; draft: Draf
       void navigate(`/submissions/${submission.id}`);
       return;
     }
-    // Every edit stays on screen.
+    // Every edit, and the chosen photo, stays on screen.
+    const { code } = outcome.failure;
+    if (isPhotoErrorCode(code)) {
+      // Shown at the picker and listed in the summary like a field problem.
+      fail({
+        fieldErrors: { photo: outcome.failure.message ?? photoMessage(code) },
+        code,
+        transient: false,
+      });
+      return;
+    }
     fail(outcome.failure);
   }
 
@@ -121,7 +135,7 @@ function ReviewForm({ submission, draft }: { submission: Submission; draft: Draf
         <p>Check the draft against your text, change anything you like, then save it.</p>
         <OriginalText text={submission.originalText} collapsible />
         <FormErrorSummary
-          errors={summaryItems(errors, fieldOrder(values))}
+          errors={summaryItems(errors, [...fieldOrder(values), 'photo'])}
           message={failure?.message}
           attempt={attempt}
         />
@@ -135,6 +149,21 @@ function ReviewForm({ submission, draft }: { submission: Submission; draft: Draf
           onAnnounce={setAnnouncement}
         />
         <NotesEditor rows={notes} onChange={setNotes} onAnnounce={setAnnouncement} />
+        <PhotoPicker
+          id="photo"
+          file={photo}
+          onChange={(file) => {
+            setPhoto(file);
+            if (errors.photo !== undefined) {
+              setFailure(null);
+            }
+          }}
+          error={errors.photo}
+          disabled={busy}
+        />
+        <p className="visually-hidden" role="status">
+          {busy && photo !== null ? 'Saving recipe and photo…' : ''}
+        </p>
         <div className="form__actions">
           <SubmitButton busy={busy} busyLabel="Saving…">
             Save Recipe

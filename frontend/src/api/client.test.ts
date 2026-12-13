@@ -1,5 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { deleteJson, getJson, onNotAuthenticated, postJson, problemOf, putJson } from './client';
+import {
+  deleteJson,
+  getJson,
+  onNotAuthenticated,
+  postJson,
+  postMultipart,
+  problemOf,
+  putJson,
+  putMultipart,
+} from './client';
 
 function jsonResponse(status: number, body: unknown, contentType = 'application/json'): Response {
   return new Response(JSON.stringify(body), {
@@ -74,6 +83,42 @@ describe('api client', () => {
     expect(headersOfCall(0)['X-XSRF-TOKEN']).toBe('token-123');
     expect(headersOfCall(1)['X-XSRF-TOKEN']).toBe('token-123');
     expect(headersOfCall(1)['Content-Type']).toBeUndefined();
+  });
+
+  it('sends a multipart form with the CSRF header and no Content-Type', async () => {
+    fetchMock.mockImplementation(() => Promise.resolve(jsonResponse(200, { ok: true })));
+    const form = new FormData();
+    form.append('photo', new File(['x'], 'dish.jpg', { type: 'image/jpeg' }));
+
+    await postMultipart('/api/v1/submissions/1/recipe', form);
+    await putMultipart('/api/v1/recipes/1/photo', form);
+
+    expect(fetchMock.mock.calls[0]?.[1]?.method).toBe('POST');
+    expect(fetchMock.mock.calls[1]?.[1]?.method).toBe('PUT');
+    for (const index of [0, 1]) {
+      expect(fetchMock.mock.calls[index]?.[1]?.body).toBe(form);
+      expect(headersOfCall(index)['X-XSRF-TOKEN']).toBe('token-123');
+      expect(headersOfCall(index)['Content-Type']).toBeUndefined();
+    }
+  });
+
+  it('maps multipart errors and refreshes the CSRF token like other changes', async () => {
+    fetchMock
+      .mockResolvedValueOnce(problem(413, 'PHOTO_TOO_LARGE'))
+      .mockResolvedValueOnce(problem(403, 'CSRF_TOKEN_INVALID'))
+      .mockResolvedValueOnce(jsonResponse(200, { authenticated: true }))
+      .mockRejectedValueOnce(new TypeError('offline'));
+    const form = new FormData();
+
+    const tooLarge = await putMultipart('/api/v1/recipes/1/photo', form);
+    const staleToken = await putMultipart('/api/v1/recipes/1/photo', form);
+    const offline = await putMultipart('/api/v1/recipes/1/photo', form);
+
+    expect(problemOf(tooLarge)?.code).toBe('PHOTO_TOO_LARGE');
+    expect(problemOf(staleToken)?.code).toBe('CSRF_TOKEN_INVALID');
+    expect(fetchMock.mock.calls[2]?.[0]).toBe('/api/v1/session');
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+    expect(offline).toEqual({ kind: 'unreachable' });
   });
 
   it('does not send the CSRF header on GET', async () => {

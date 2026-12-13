@@ -78,6 +78,25 @@ to the owner; do not quietly work around it.
   (signed in; own public profile plus Account settings and Log out), in
   `frontend/src/features/profile`. Creator usernames link to the profile. Profile replaces Account
   in the main navigation; Log out is on `/profile` and `/account` (`useLogOut`).
+- Recipe photos (feature `008-recipe-photos`), package `com.nikhilamin.cooknote.photo`. One
+  optional finished-dish photo per recipe: added while reviewing a draft (`POST
+  /api/v1/submissions/{id}/recipe` also accepts `multipart/form-data` with a `recipe` JSON part and
+  a `photo` part) or from recipe details (`PUT`/`DELETE /api/v1/recipes/{id}/photo`; the recipe
+  `version` is unchanged). JPEG, PNG or WebP up to 5 MiB and 40 MP, checked by content, converted to
+  two metadata-free WebP files (display ≤1600 px, thumbnail ≤400 px) with the native
+  `webp-imageio` library (ADR-0015; the JVM runs with `--enable-native-access=ALL-UNNAMED`). Files
+  live under `COOKNOTE_PHOTO_STORAGE_DIR` (default `../data/photos`, i.e. root `data/photos`,
+  git-ignored) as `{owner}/{recipe}/{photoId}-{display|thumbnail}.webp`; written before the row,
+  removed only after commit (or after rollback for an unsaved change). `GET
+  /api/v1/photos/{photoId}/{display|thumbnail}` is open to all but serves a photo only while its
+  recipe is public or to its owner; every refusal is the same 404 `PHOTO_NOT_FOUND` — see
+  `specs/008-recipe-photos/contracts/photos-api.md`. Image GETs never set the CSRF cookie
+  (`shared/security/ImageRequestsCsrfTokenRepository`). Migration `V10` (`recipe_photo`). Recipe
+  and account deletion remove the files after commit (`account` now publishes `AccountDeleted`);
+  an hourly `PhotoSweeper` removes orphans older than 1 h. Every recipe response and card has a
+  nullable `photo` member. Frontend: shared components in `frontend/src/components/photo`
+  (`PhotoPicker`, `PhotoThumbnail`, `RecipePhotoImage`), `PhotoSection` and `RemovePhotoDialog` on
+  recipe details; the edit page has no photo controls.
 - API errors use RFC 9457 problem details under `/api/v1` (ADR-0014).
 - Settings come from the root `.env` (git-ignored); every setting is listed in `.env.example`
   and in `specs/001-project-foundation/contracts/configuration.md`.

@@ -48,6 +48,8 @@ class ApiDocsIT {
                 Map.entry("/api/v1/bookmarks", List.of("get")),
                 Map.entry("/api/v1/public/profiles/{username}", List.of("get")),
                 Map.entry("/api/v1/public/profiles/{username}/recipes", List.of("get")),
+                Map.entry("/api/v1/recipes/{id}/photo", List.of("put", "delete")),
+                Map.entry("/api/v1/photos/{photoId}/{variant}", List.of("get")),
                 Map.entry("/api/v1/bookmarks/{recipeId}", List.of("get", "put", "delete")));
         int count = 0;
         for (Map.Entry<String, List<String>> entry : expected.entrySet()) {
@@ -62,7 +64,7 @@ class ApiDocsIT {
                 count++;
             }
         }
-        assertThat(count).isEqualTo(27);
+        assertThat(count).isEqualTo(30);
         for (String path :
                 List.of("/api/v1/public/profiles/{username}", "/api/v1/public/profiles/{username}/recipes")) {
             assertThat(paths.path(path).path("get").path("tags").get(0).asString())
@@ -96,6 +98,46 @@ class ApiDocsIT {
             assertThat(paths.path(path).path("get").path("tags").get(0).asString())
                     .isEqualTo("Explore");
         }
+    }
+
+    /** 008: the multipart bodies and the photo member are documented. */
+    @Test
+    void openApiDocumentDescribesRecipePhotos() throws Exception {
+        JsonNode doc = JsonMapper.builder().build().readTree(fetchDocs().body());
+        JsonNode paths = doc.path("paths");
+
+        JsonNode saveBody = paths.path("/api/v1/submissions/{id}/recipe")
+                .path("post")
+                .path("requestBody")
+                .path("content");
+        assertThat(saveBody.has("application/json")).as("JSON save body").isTrue();
+        JsonNode saveParts = saveBody.path("multipart/form-data").path("schema").path("properties");
+        assertThat(saveParts.has("recipe")).as("recipe part").isTrue();
+        assertThat(saveParts.has("photo")).as("photo part").isTrue();
+        JsonNode putParts = paths.path("/api/v1/recipes/{id}/photo")
+                .path("put")
+                .path("requestBody")
+                .path("content")
+                .path("multipart/form-data")
+                .path("schema")
+                .path("properties");
+        assertThat(putParts.has("photo")).as("photo part of PUT").isTrue();
+        assertThat(paths.path("/api/v1/photos/{photoId}/{variant}")
+                        .path("get")
+                        .path("tags")
+                        .get(0)
+                        .asString())
+                .isEqualTo("Photos");
+
+        JsonNode schemas = doc.path("components").path("schemas");
+        for (String schema :
+                List.of("RecipeResponse", "RecipeSummary", "PublicRecipeResponse", "PublicRecipeSummary")) {
+            assertThat(schemas.path(schema).path("properties").has("photo"))
+                    .as("%s.photo", schema)
+                    .isTrue();
+        }
+        assertThat(schemas.path("RecipePhoto").path("properties").propertyNames())
+                .containsExactlyInAnyOrder("thumbnailUrl", "displayUrl", "width", "height");
     }
 
     private HttpResponse<String> fetchDocs() throws Exception {

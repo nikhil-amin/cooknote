@@ -1,6 +1,21 @@
-import { describe, expect, it } from 'vitest';
-import type { ApiResult } from '../../api/client';
-import { fieldKey, isOpen, toSubmissionFailure } from './submissionsApi';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { type ApiResult, postJson, postMultipart } from '../../api/client';
+import { DRAFT } from './testData';
+import {
+  fieldKey,
+  isOpen,
+  type RecipeContent,
+  saveRecipe,
+  toSubmissionFailure,
+} from './submissionsApi';
+
+vi.mock('../../api/client', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../api/client')>();
+  return { ...actual, postJson: vi.fn(), postMultipart: vi.fn() };
+});
+
+const mockedPost = vi.mocked(postJson);
+const mockedMultipart = vi.mocked(postMultipart);
 
 function problem(
   status: number,
@@ -96,5 +111,68 @@ describe('isOpen', () => {
     expect(isOpen('FAILED')).toBe(false);
     expect(isOpen('ANALYSIS_READY')).toBe(false);
     expect(isOpen('SAVED')).toBe(false);
+  });
+});
+
+describe('saveRecipe (008)', () => {
+  // The draft without its notes, which are never sent.
+  const content = Object.fromEntries(
+    Object.entries(DRAFT).filter(([key]) => key !== 'notes'),
+  ) as RecipeContent;
+  const saved: ApiResult<unknown> = {
+    kind: 'response',
+    ok: true,
+    status: 201,
+    body: { recipeId: 'r-1', submission: {} },
+  };
+
+  afterEach(() => {
+    mockedPost.mockReset();
+    mockedMultipart.mockReset();
+  });
+
+  it('sends JSON without a photo', async () => {
+    mockedPost.mockResolvedValue(saved);
+
+    const outcome = await saveRecipe('s-1', content);
+
+    expect(outcome.ok).toBe(true);
+    expect(mockedPost).toHaveBeenCalledWith('/api/v1/submissions/s-1/recipe', content);
+    expect(mockedMultipart).not.toHaveBeenCalled();
+  });
+
+  it('sends a recipe JSON part and a photo part with a photo', async () => {
+    mockedMultipart.mockResolvedValue(saved);
+    const photo = new File(['x'], 'dish.png', { type: 'image/png' });
+
+    const outcome = await saveRecipe('s-1', content, photo);
+
+    expect(outcome.ok).toBe(true);
+    const form = mockedMultipart.mock.calls[0]?.[1];
+    expect(mockedMultipart.mock.calls[0]?.[0]).toBe('/api/v1/submissions/s-1/recipe');
+    expect(form?.get('photo')).toBe(photo);
+    const recipe = form?.get('recipe') as Blob;
+    expect(recipe.type).toBe('application/json');
+    expect(JSON.parse(await recipe.text())).toEqual(content);
+  });
+
+  it('maps a photo error to its code and the server message', async () => {
+    mockedMultipart.mockResolvedValue(problem(413, 'PHOTO_TOO_LARGE'));
+
+    const outcome = await saveRecipe(
+      's-1',
+      content,
+      new File(['x'], 'a.jpg', { type: 'image/jpeg' }),
+    );
+
+    expect(outcome).toEqual({
+      ok: false,
+      failure: {
+        fieldErrors: {},
+        message: 'Detail from the server.',
+        code: 'PHOTO_TOO_LARGE',
+        transient: false,
+      },
+    });
   });
 });

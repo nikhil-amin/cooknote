@@ -38,6 +38,9 @@ class RecipeListIT {
     @Autowired
     private JdbcTemplate jdbc;
 
+    @Autowired
+    private com.nikhilamin.cooknote.photo.PhotoStorageProperties photoStorage;
+
     private record Seeded(UUID id, String name, String classification, Instant createdAt, Instant updatedAt) {}
 
     private Seeded seed(User user, String name, String classification, int createdDay, int updatedDay) {
@@ -125,6 +128,32 @@ class RecipeListIT {
             assertThat(card.path("totalMinutes").asInt()).isEqualTo(30);
             assertThat(Instant.parse(card.path("updatedAt").asString())).isEqualTo(BASE.plusSeconds(9 * 86_400L));
             assertThat(card.has("ingredients")).isFalse();
+        }
+    }
+
+    /** 008 FR-011: cards carry the photo member; order and paging are unchanged by photos. */
+    @Test
+    void cardsCarryThePhotoMemberAndPagingIsUnchanged() {
+        try (User user = newUser(port, jdbc, "PhotoCards")) {
+            List<String> expected = new ArrayList<>();
+            java.util.Map<String, UUID> photos = new java.util.HashMap<>();
+            for (int i = 5; i >= 1; i--) {
+                Seeded seeded = seed(user, "Recipe", "VEG", i, i);
+                expected.add(seeded.id().toString());
+                if (i % 2 == 0) {
+                    photos.put(
+                            seeded.id().toString(),
+                            com.nikhilamin.cooknote.photo.PhotoTestSupport.insertPhoto(
+                                    jdbc, photoStorage, user.id(), seeded.id()));
+                }
+            }
+
+            assertThat(allPages(user, "", 2)).containsExactlyElementsOf(expected);
+            list(user, "")
+                    .json()
+                    .path("items")
+                    .forEach(item -> com.nikhilamin.cooknote.photo.PhotoTestSupport.assertPhotoMember(
+                            item, photos.get(item.path("id").asString())));
         }
     }
 

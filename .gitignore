@@ -19,6 +19,8 @@ frontend/*.tsbuildinfo
 .env
 .env.*
 !.env.example
+# Recipe photo files written by a local backend (feature 008)
+/data/
 
 # Logs
 *.log

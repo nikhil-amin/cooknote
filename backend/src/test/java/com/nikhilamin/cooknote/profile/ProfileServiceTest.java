@@ -31,7 +31,7 @@ class ProfileServiceTest {
 
     private static ProfileRecipeRow row(int minute) {
         return new ProfileRecipeRow(
-                new PublicRecipeSummary(UUID.randomUUID(), "Dal " + minute, "VEG", 30, "asha"),
+                new PublicRecipeSummary(UUID.randomUUID(), "Dal " + minute, "VEG", 30, "asha", null),
                 Instant.parse("2026-12-01T10:00:00Z").plusSeconds(minute * 60L));
     }
 

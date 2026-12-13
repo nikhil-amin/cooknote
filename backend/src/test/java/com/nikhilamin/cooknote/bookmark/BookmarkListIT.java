@@ -48,6 +48,9 @@ class BookmarkListIT {
     private JdbcTemplate jdbc;
 
     @Autowired
+    private com.nikhilamin.cooknote.photo.PhotoStorageProperties photoStorage;
+
+    @Autowired
     private MutableClock clock;
 
     @AfterEach
@@ -101,11 +104,44 @@ class BookmarkListIT {
             assertThat(ids(page)).containsExactly(later, earlier);
             JsonNode card = page.path("items").get(0);
             assertThat(card.propertyNames())
-                    .containsExactlyInAnyOrder("id", "name", "classification", "totalMinutes", "creatorUsername");
+                    .containsExactlyInAnyOrder(
+                            "id", "name", "classification", "totalMinutes", "creatorUsername", "photo");
             assertThat(card.path("name").asString()).isEqualTo("Published second");
             assertThat(card.path("classification").asString()).isEqualTo("VEG");
             assertThat(card.path("totalMinutes").asInt()).isEqualTo(30);
             assertThat(card.path("creatorUsername").asString()).isEqualTo(username(owner.id()));
+        }
+    }
+
+    /** 008 FR-011: saved cards carry the photo member; order and paging are unchanged by photos. */
+    @Test
+    void cardsCarryThePhotoMemberAndPagingIsUnchanged() {
+        try (User owner = newUser(port, jdbc, "PhotoCook");
+                User saver = newUser(port, jdbc, "PhotoSaver")) {
+            List<UUID> newestFirst = saveRecipes(owner, saver, 5);
+            Map<UUID, UUID> photos = new java.util.HashMap<>();
+            for (int n = 0; n < newestFirst.size(); n += 2) {
+                UUID recipe = newestFirst.get(n);
+                photos.put(
+                        recipe,
+                        com.nikhilamin.cooknote.photo.PhotoTestSupport.insertPhoto(
+                                jdbc, photoStorage, owner.id(), recipe));
+            }
+
+            List<UUID> all = new ArrayList<>();
+            String query = "?size=2";
+            for (int page = 0; page < 10; page++) {
+                JsonNode body = list(saver.client(), query).json();
+                all.addAll(ids(body));
+                body.path("items")
+                        .forEach(item -> com.nikhilamin.cooknote.photo.PhotoTestSupport.assertPhotoMember(
+                                item, photos.get(UUID.fromString(item.path("id").asString()))));
+                if (body.path("nextCursor").isNull()) {
+                    break;
+                }
+                query = "?size=2&cursor=" + body.path("nextCursor").asString();
+            }
+            assertThat(all).containsExactlyElementsOf(newestFirst);
         }
     }
 
