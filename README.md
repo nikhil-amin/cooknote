@@ -235,7 +235,7 @@ protection rely on. Stop it with `Ctrl+C`.
 | Frontend auto-format | `npm run format` | `frontend/` |
 | Frontend production build | `npm run build` | `frontend/` |
 | Install the e2e browser (once) | `npx playwright install chromium` | `frontend/` |
-| End-to-end tests (status, account, recipe creation, management, publishing and Explore, saved recipe, public profile, recipe photo and admin journeys, failure and retry, keyboard, accessibility) | `npm run test:e2e` | `frontend/` |
+| End-to-end tests (status, account, recipe creation, management, publishing and Explore, saved recipe, public profile, recipe photo, admin and account deletion journeys, failure and retry, keyboard, accessibility) | `npm run test:e2e` | `frontend/` |
 
 - Backend integration tests (`*IT`) run against a disposable PostgreSQL container started by
   Testcontainers. Docker Desktop must be running; your local database and `.env` are never used.
