@@ -242,6 +242,5 @@ and the `test` profile, never the local database or `.env`.
 - Feature 013: the owner has not yet tried a live provider by hand (Groq) or run the accuracy
   evaluation (`specs/013-provider-agnostic-ai/quickstart.md` §2 and §3).
 - ADR-0016 (frontend design system) is Proposed until the owner accepts it.
-- ADR-0019 (remove the fake analyzer) is Proposed until the owner accepts it.
 - CI is deferred (ADR-0010).
 - All nine critical journeys in requirements §7 run as automated end-to-end tests.
