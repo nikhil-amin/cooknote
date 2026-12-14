@@ -1,6 +1,6 @@
 # ADR-0019: Remove the fake analyzer; analysis needs a configured model
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-14
 - **Deciders:** Project owner
 
