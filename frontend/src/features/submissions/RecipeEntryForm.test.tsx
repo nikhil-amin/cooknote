@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -20,12 +20,16 @@ vi.mock('../../api/client', async (importOriginal) => {
 
 const mockedGet = vi.mocked(getJson);
 
-const settings = (aiProvider: 'ANTHROPIC' | null = null) =>
-  okResult({ maxEntryCharacters: 12_000, aiProvider });
+const settings = (aiProvider: string | null = null, aiLocal = false) =>
+  okResult({ maxEntryCharacters: 12_000, aiProvider, aiLocal });
 
 const NOTICE =
   'Your title, ingredients and method are sent to Anthropic, an AI provider, to turn them into' +
   ' a recipe. Your photo and account details are not sent.';
+
+const LOCAL_NOTICE =
+  'Your title, ingredients and method are analysed by an AI model on this server and are not sent' +
+  ' to an outside service. Your photo and account details are not used.';
 
 const EMPTY: RecipeEntry = { title: '', ingredients: '', method: '' };
 
@@ -169,7 +173,7 @@ describe('RecipeEntryForm', () => {
 
   // 012 (FR-008): users are told where their text goes, only when a live AI provider is used.
   it('tells the user their text goes to Anthropic, above the submit button', async () => {
-    mockedGet.mockResolvedValue(settings('ANTHROPIC'));
+    mockedGet.mockResolvedValue(settings('Anthropic'));
     render(<Form />);
 
     const notice = await screen.findByText(NOTICE);
@@ -179,11 +183,45 @@ describe('RecipeEntryForm', () => {
     expect(mockedGet).toHaveBeenCalledTimes(1);
   });
 
+  // 013 (FR-009): the notice names whichever provider is configured, or says the text stays.
+  it('names the configured provider, as plain text', async () => {
+    mockedGet.mockResolvedValue(settings('<b>Groq</b>'));
+    render(<Form />);
+
+    expect(await screen.findByText(/are sent to <b>Groq<\/b>, an AI provider/)).toBeInTheDocument();
+    expect(screen.queryByText(LOCAL_NOTICE)).not.toBeInTheDocument();
+  });
+
+  it('says a local model keeps the text on the server', async () => {
+    mockedGet.mockResolvedValue(settings(null, true));
+    render(<Form />);
+
+    const notice = await screen.findByText(LOCAL_NOTICE);
+    expect(notice.tagName).toBe('P');
+    expect(notice.compareDocumentPosition(submitButton())).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(screen.queryByText(/an AI provider/)).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['a hosted provider', 'Groq', false],
+    ['a local model', null, true],
+  ])('shows no notice about %s on a read-only entry', async (_case, provider, local) => {
+    mockedGet.mockResolvedValue(settings(provider, local));
+    render(<Form readOnly />);
+
+    await waitFor(() => {
+      expect(mockedGet).toHaveBeenCalled();
+    });
+    await act(async () => {});
+    expect(screen.queryByText(/your title, ingredients and method are/i)).not.toBeInTheDocument();
+  });
+
   it('shows no notice when no provider is used', async () => {
+    mockedGet.mockResolvedValue(settings());
     render(<Form />);
 
     await screen.findByText('0 of 12,000 characters');
-    expect(screen.queryByText(NOTICE)).not.toBeInTheDocument();
+    expect(screen.queryByText(/your title, ingredients and method are/i)).not.toBeInTheDocument();
   });
 
   // 012 (FR-009): one total over the three fields, counted in code points like the server.
@@ -194,7 +232,9 @@ describe('RecipeEntryForm', () => {
   });
 
   it('marks the count over the limit and announces only the thresholds', async () => {
-    mockedGet.mockResolvedValue(okResult({ maxEntryCharacters: 10, aiProvider: null }));
+    mockedGet.mockResolvedValue(
+      okResult({ maxEntryCharacters: 10, aiProvider: null, aiLocal: false }),
+    );
     render(<Form initial={{ title: 'abcd', ingredients: 'efgh', method: '' }} />);
     const method = screen.getByLabelText('Method');
 

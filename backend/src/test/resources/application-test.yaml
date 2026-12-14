@@ -8,9 +8,6 @@ cooknote:
     poller-enabled: false
     fake-failure-simulation: true
   ai:
-    # Never the live analyzer in tests, whatever the developer's environment says (012 FR-019).
-    analyzer: fake
-    api-key: ""
     # Some tests start many analyses as one user; DailyLimitIT sets its own low limit.
     daily-attempts-per-user: 1000
   photos:
@@ -34,6 +31,10 @@ server:
 
 # Every cached test context keeps its own pool; keep each one small and let idle connections go.
 spring:
+  # Never the live analyzer in tests, whatever the developer's environment says (012 FR-019).
+  ai:
+    model:
+      chat: fake
   datasource:
     hikari:
       maximum-pool-size: 6

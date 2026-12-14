@@ -114,22 +114,37 @@ public class StubAnthropicServer implements AutoCloseable {
         requests.clear();
     }
 
+    /** Settings as an {@code .env} from feature 012 gives them, with the selector the test profile sets. */
+    public List<String> settings() {
+        return List.of(
+                "--spring.ai.model.chat=claude",
+                "--COOKNOTE_AI_MODEL=claude-haiku-5-5",
+                "--COOKNOTE_AI_API_KEY=" + KEY,
+                "--COOKNOTE_AI_BASE_URL=" + baseUrl());
+    }
+
     /**
      * Starts the whole application with the live analyzer pointed at this stub and the poller off.
      * The caller closes it.
      */
     public ConfigurableApplicationContext startApplication(String... extraArguments) {
+        List<String> arguments = new ArrayList<>(settings());
+        arguments.addAll(List.of(extraArguments));
+        return startApplication(arguments);
+    }
+
+    /** The whole application with these settings and the test database. The caller closes it. */
+    public static ConfigurableApplicationContext startApplication(List<String> settings, Class<?>... extraSources) {
         ConnectionDetails db = PostgresTestcontainer.connectionDetails();
         List<String> arguments = new ArrayList<>(List.of(
                 "--server.port=0",
-                "--cooknote.ai.analyzer=claude",
-                "--cooknote.ai.api-key=" + KEY,
-                "--cooknote.ai.base-url=" + baseUrl(),
                 "--spring.datasource.url=" + db.jdbcUrl(),
                 "--spring.datasource.username=" + db.username(),
                 "--spring.datasource.password=" + db.password()));
-        arguments.addAll(List.of(extraArguments));
-        return new SpringApplicationBuilder(CookNoteApplication.class)
+        arguments.addAll(settings);
+        List<Class<?>> sources = new ArrayList<>(List.of(CookNoteApplication.class));
+        sources.addAll(List.of(extraSources));
+        return new SpringApplicationBuilder(sources.toArray(Class<?>[]::new))
                 .profiles("test")
                 .run(arguments.toArray(String[]::new));
     }

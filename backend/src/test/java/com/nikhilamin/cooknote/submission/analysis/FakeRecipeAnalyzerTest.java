@@ -46,7 +46,7 @@ class FakeRecipeAnalyzerTest {
     void reportsItselfAsFakeAndUsesNothing() {
         AnalyzerResult result = analyzer.analyze(new AnalysisRequest("Dal", "1 cup dal", "Boil the dal.", 1));
 
-        assertThat(analyzer.info()).isEqualTo(new AnalyzerInfo("fake", "fake"));
+        assertThat(analyzer.info()).isEqualTo(new AnalyzerInfo("fake", "fake", "fake"));
         assertThat(((AnalyzerResult.RawOutput) result).usage()).isEqualTo(new Usage("fake", "fake", 0, 0, false));
     }
 

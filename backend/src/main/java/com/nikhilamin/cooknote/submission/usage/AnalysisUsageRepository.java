@@ -43,9 +43,9 @@ public class AnalysisUsageRepository {
                         INSERT INTO analysis_usage (user_id, submission_id, attempt_no, trigger,
                                counts_toward_daily_limit, started_at, model, prompt_version, input_tokens,
                                output_tokens, usage_estimated, input_price_per_mtok, output_price_per_mtok,
-                               estimated_cost_usd)
+                               estimated_cost_usd, provider)
                         VALUES (:user, :submission, :attemptNo, :trigger, :counts, :now, :model, :prompt, 0, 0,
-                               false, :inputPrice, :outputPrice, 0)
+                               false, :inputPrice, :outputPrice, 0, :provider)
                         """)
                 .param("user", userId)
                 .param("submission", submissionId)
@@ -57,6 +57,7 @@ public class AnalysisUsageRepository {
                 .param("prompt", analyzer.promptVersion())
                 .param("inputPrice", inputPricePerMtok)
                 .param("outputPrice", outputPricePerMtok)
+                .param("provider", analyzer.provider())
                 .update();
     }
 
@@ -70,6 +71,7 @@ public class AnalysisUsageRepository {
                         usage == null ? 0 : usage.inputTokens(),
                         usage == null ? 0 : usage.outputTokens(),
                         usage != null && usage.estimated(),
+                        usage == null ? null : usage.model(),
                         now));
     }
 
@@ -86,6 +88,7 @@ public class AnalysisUsageRepository {
                         CostCalculator.estimatedInputTokens(row.requestCharacters()),
                         maxOutputTokens,
                         true,
+                        null,
                         now));
     }
 
@@ -116,16 +119,19 @@ public class AnalysisUsageRepository {
             int inputTokens,
             int outputTokens,
             boolean estimated,
+            @Nullable String model,
             Instant now) {
         jdbc.sql("""
                         UPDATE analysis_usage
                            SET input_tokens = :input, output_tokens = :output, usage_estimated = :estimated,
-                               estimated_cost_usd = :cost, finished_at = :now
+                               estimated_cost_usd = :cost, finished_at = :now,
+                               model = coalesce(cast(:model AS varchar), model)
                          WHERE submission_id = :submission AND attempt_no = :attemptNo AND finished_at IS NULL
                         """)
                 .param("input", inputTokens)
                 .param("output", outputTokens)
                 .param("estimated", estimated)
+                .param("model", model)
                 .param("cost", CostCalculator.cost(inputTokens, outputTokens, row.inputPrice(), row.outputPrice()))
                 .param("now", at(now))
                 .param("submission", submissionId)

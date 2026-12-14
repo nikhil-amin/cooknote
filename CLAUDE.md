@@ -135,17 +135,24 @@ to the owner; do not quietly work around it.
   "Not given". `DESIGN.md`, `PRODUCT.md` and `.impeccable/` hold the Impeccable design record;
   `e2e/visual-layout.spec.ts` checks the phone layout and the accessibility scans run at
   320, 390 and 1280 px.
-- Live AI analysis (feature `012-live-ai-analyzer`, ADR-0017).
-  `COOKNOTE_ANALYZER` is `fake` (default, all tests) or `claude`; `ClaudeRecipeAnalyzer` uses Spring
-  AI 2.1.0 (`spring-ai-anthropic`, no starter) with the prompt and output schema in
-  `resources/submission/prompts`. Migration `V13` (`analysis_usage`: tokens, prices and estimated
-  cost per attempt, no text, kept when recipes and accounts are deleted). Limits, decided when an
-  attempt is claimed (`submission.usage.AiLimits`): a monthly budget (`ANALYSIS_PAUSED` on retry)
-  and a daily number per user (`DAILY_ANALYSIS_LIMIT_REACHED`); title, ingredients and method are
-  at most 12,000 characters together. `GET /api/v1/submissions/settings` drives the form's count
-  and Anthropic notice; the admin dashboard has an `ai` object. Tests use
-  `StubAnthropicServer`, never the live API. A provider failure is one recorded attempt with no
-  retry; a reply with no content is `UNEXPECTED_FORMAT` with an estimated cost (ADR-0017 note).
+- Live AI analysis (feature `012-live-ai-analyzer`, ADR-0017; provider handling changed by `013`
+  below). The prompt and output schema are in `resources/submission/prompts`. Migration `V13`
+  (`analysis_usage`: tokens, prices and estimated cost per attempt, no text, kept when recipes and
+  accounts are deleted). Limits, decided when an attempt is claimed (`submission.usage.AiLimits`): a
+  monthly budget (`ANALYSIS_PAUSED` on retry) and a daily number per user
+  (`DAILY_ANALYSIS_LIMIT_REACHED`); title, ingredients and method are at most 12,000 characters
+  together. The admin dashboard has an `ai` object. A provider failure is one recorded attempt with
+  no retry; a reply with no content is `UNEXPECTED_FORMAT` with an estimated cost (ADR-0017 note).
+- Provider-agnostic AI (feature `013-provider-agnostic-ai`, ADR-0018). `COOKNOTE_ANALYZER` is
+  `fake` (default, all tests), `openai` (any OpenAI-compatible service, such as Groq or Ollama),
+  `anthropic` (`claude` still works) or the ID of a provider whose Spring AI starter was added to
+  `backend/pom.xml`; switching among the included ones needs `.env` only
+  (`COOKNOTE_AI_MODEL`, `_BASE_URL`, `_API_KEY`; see
+  `specs/013-provider-agnostic-ai/contracts/configuration.md`). `AnalyzerDefaults` maps those to the
+  chosen provider's Spring AI properties, and `ChatModelRecipeAnalyzer` uses only the neutral
+  `ChatModel`: no provider types in `src/main`. Migration `V14` (`analysis_usage.provider`).
+  `GET /api/v1/submissions/settings` returns `aiProvider` and `aiLocal` for the form's notice. Tests
+  use `StubOpenAiServer` and `StubAnthropicServer`, never a live API.
 - API errors use RFC 9457 problem details under `/api/v1` (ADR-0014).
 - Settings come from the root `.env` (git-ignored); every setting is listed in `.env.example`
   and in `specs/001-project-foundation/contracts/configuration.md`.
@@ -206,7 +213,7 @@ and the `test` profile, never the local database or `.env`.
   tables, columns, flags or endpoints.
 - Never call the live AI API from automated tests or as an AI assistant; use the
   `FakeRecipeAnalyzer` (ADR-0005) or a simulated provider. Only the owner runs the live accuracy
-  evaluation or switches the live analyzer on (ADR-0017).
+  evaluation or switches a live provider on (ADR-0017, ADR-0018).
 - Never commit credentials or `.env` files. Commit only example config with placeholders.
 - Tests are mandatory (Constitution III). Run them before reporting results. Never say
   tests passed unless they were executed; report failures verbatim.
@@ -221,10 +228,10 @@ and the `test` profile, never the local database or `.env`.
 
 - Product decisions are listed in requirements §10. OD-01 and OD-03 to OD-10 are resolved
   (2026-12-10 to 2026-12-13; OD-01 by ADR-0017: Anthropic Claude Haiku 5.5 with cost limits, built
-  in feature `012-live-ai-analyzer`); one remains open:
+  in feature `012-live-ai-analyzer`; widened to any provider by ADR-0018); one remains open:
   - OD-02: license; not selected, required before any public release (ADR-0010).
-- Feature 012: the owner has not yet run the live accuracy evaluation or switched `claude` on
-  (`specs/012-live-ai-analyzer/quickstart.md` §2 and §3).
+- Feature 013: the owner has not yet tried a live provider by hand (Groq) or run the accuracy
+  evaluation (`specs/013-provider-agnostic-ai/quickstart.md` §2 and §3).
 - ADR-0016 (frontend design system) is Proposed until the owner accepts it.
 - CI is deferred (ADR-0010).
 - All nine critical journeys in requirements §7 run as automated end-to-end tests.

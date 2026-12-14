@@ -208,18 +208,18 @@ describe('InReviewPage', () => {
   });
 
   // 012 (US3, US4): the notice, and why a retry is blocked.
-  it('shows the Anthropic notice when a provider is used', async () => {
+  it('shows the notice naming the provider', async () => {
     mockedGet.mockImplementation((url) =>
       Promise.resolve(
         url.endsWith('/settings')
-          ? okResult({ maxEntryCharacters: 12_000, aiProvider: 'ANTHROPIC' })
+          ? okResult({ maxEntryCharacters: 12_000, aiProvider: 'Groq', aiLocal: false })
           : okResult(submission()),
       ),
     );
 
     show();
 
-    expect(await screen.findByText(/are sent to Anthropic/)).toBeInTheDocument();
+    expect(await screen.findByText(/are sent to Groq/)).toBeInTheDocument();
   });
 
   it('says the daily limit is reached and when to retry, with Retry disabled', async () => {
@@ -285,7 +285,9 @@ describe('InReviewPage', () => {
       let reads = 0;
       mockedGet.mockImplementation((url) => {
         if (url.endsWith('/settings')) {
-          return Promise.resolve(okResult({ maxEntryCharacters: 12_000, aiProvider: null }));
+          return Promise.resolve(
+            okResult({ maxEntryCharacters: 12_000, aiProvider: null, aiLocal: false }),
+          );
         }
         reads += 1;
         return Promise.resolve(

@@ -25,6 +25,8 @@
         <maven-enforcer-plugin.version>3.7.0</maven-enforcer-plugin.version>
         <spotless-maven-plugin.version>3.12.0</spotless-maven-plugin.version>
         <webp-imageio.version>0.11.0</webp-imageio.version>
+        <!-- The version springdoc's swagger-core needs; see dependencyManagement. -->
+        <swagger-annotations.version>3.0.0</swagger-annotations.version>
         <spring-ai.version>2.1.0</spring-ai.version>
         <!-- "live-ai" tests call the paid API; only the owner runs them, with -Pai-eval (012 research R13). -->
         <excludedGroups>live-ai</excludedGroups>
@@ -34,6 +36,12 @@
 
     <dependencyManagement>
         <dependencies>
+            <!-- The OpenAI SDK asks for an older version, which would break /v3/api-docs. -->
+            <dependency>
+                <groupId>io.swagger.core.v3</groupId>
+                <artifactId>swagger-annotations</artifactId>
+                <version>${swagger-annotations.version}</version>
+            </dependency>
             <dependency>
                 <groupId>org.springframework.ai</groupId>
                 <artifactId>spring-ai-bom</artifactId>
@@ -92,11 +100,17 @@
             <artifactId>webp-imageio</artifactId>
             <version>${webp-imageio.version}</version>
         </dependency>
-        <!-- Live recipe analysis (012, ADR-0017): the model module only, without the starter, so
-             nothing is configured unless COOKNOTE_ANALYZER=claude. Brings anthropic-java. -->
+        <!-- Live recipe analysis (013 research R1, R12, ADR-0018): one Spring AI starter per provider,
+             chosen by spring.ai.model.chat (COOKNOTE_ANALYZER). Nothing is configured with "fake".
+             OpenAI-compatible: Groq, OpenRouter, OpenAI, Ollama, LM Studio. Add another provider's
+             starter here; no Java changes. -->
         <dependency>
             <groupId>org.springframework.ai</groupId>
-            <artifactId>spring-ai-anthropic</artifactId>
+            <artifactId>spring-ai-starter-model-openai</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-starter-model-anthropic</artifactId>
         </dependency>
         <dependency>
             <groupId>org.postgresql</groupId>
@@ -107,6 +121,13 @@
             <groupId>org.springdoc</groupId>
             <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
             <version>${springdoc.version}</version>
+        </dependency>
+
+        <!-- The exceptions that providers added by the owner can throw (013 research R6); tests only. -->
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-retry</artifactId>
+            <scope>test</scope>
         </dependency>
 
         <dependency>
@@ -245,8 +266,9 @@
     </build>
 
     <profiles>
-        <!-- The owner's accuracy evaluation against the live model (012 research R13). It needs
-             ANTHROPIC_API_KEY and costs money: ".\mvnw -Pai-eval test". -->
+        <!-- The owner's accuracy evaluation against the configured live model (013 research R11). It
+             takes the COOKNOTE_AI_* settings from the environment and may cost money:
+             ".\mvnw -Pai-eval test". -->
         <profile>
             <id>ai-eval</id>
             <properties>

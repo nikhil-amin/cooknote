@@ -8,11 +8,15 @@ import com.nikhilamin.cooknote.account.ApiClient;
 import com.nikhilamin.cooknote.submission.AnalysisWorker;
 import com.nikhilamin.cooknote.submission.SubmissionTestSupport;
 import com.nikhilamin.cooknote.submission.analysis.StubAnthropicServer;
+import com.nikhilamin.cooknote.submission.analysis.StubOpenAiServer;
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.system.CapturedOutput;
@@ -67,6 +71,48 @@ class AnalysisUsageIT {
             assertThat(row(usage).get("user_id")).isNull();
             assertThat((BigDecimal) row(usage).get("estimated_cost_usd")).isEqualByComparingTo("0.001234");
             assertThat((BigDecimal) row(usage).get("input_price_per_mtok")).isEqualByComparingTo("0.3");
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource({"1.00, 2.00, true, 0.005000, false", "'', '', true, 0.000000, false", "1.00, 2.00, false, , true"})
+    void anOpenAiCompatibleAttemptRecordsItsProviderTokensAndCost(
+            String inputPrice, String outputPrice, boolean reportsUsage, BigDecimal cost, boolean estimated) {
+        String recipe = "{\"name\":\"n\",\"classification\":\"VEG\",\"ingredients\":[{\"name\":\"rice\","
+                + "\"quantity\":null,\"unit\":null}],\"steps\":[\"Boil.\"],"
+                + "\"prepMinutes\":null,\"cookMinutes\":null,\"servings\":null}";
+        try (StubOpenAiServer stub = new StubOpenAiServer();
+                ConfigurableApplicationContext app = StubAnthropicServer.startApplication(List.of(
+                        "--spring.ai.model.chat=openai",
+                        "--COOKNOTE_AI_MODEL=configured-model",
+                        "--COOKNOTE_AI_BASE_URL=" + stub.baseUrl(),
+                        "--COOKNOTE_AI_API_KEY=" + StubOpenAiServer.KEY,
+                        "--cooknote.ai.input-price-per-mtok=" + inputPrice,
+                        "--cooknote.ai.output-price-per-mtok=" + outputPrice));
+                ApiClient client = SubmissionTestSupport.newUser(
+                        Integer.parseInt(app.getEnvironment().getRequiredProperty("local.server.port")), "Priced")) {
+            var live = app.getBean(JdbcTemplate.class);
+            var liveWorker = app.getBean(AnalysisWorker.class);
+            liveWorker.runOnce();
+            stub.reset();
+            stub.enqueue(
+                    reportsUsage
+                            ? StubOpenAiServer.success(recipe, 1_000, 2_000)
+                            : StubOpenAiServer.withoutUsage(recipe));
+            UUID id = SubmissionTestSupport.submit(client, "Rice", "rice", "Boil rice.");
+
+            liveWorker.runOnce();
+
+            Map<String, Object> usage = live.queryForMap("SELECT * FROM analysis_usage WHERE submission_id = ?", id);
+            assertThat(usage.get("provider")).isEqualTo("openai");
+            assertThat(usage.get("model")).isEqualTo("served-model");
+            assertThat(usage.get("usage_estimated")).isEqualTo(estimated);
+            if (estimated) {
+                assertThat(usage.get("input_tokens")).isEqualTo(6);
+                assertThat(usage.get("output_tokens")).isEqualTo(4096);
+            } else {
+                assertThat((BigDecimal) usage.get("estimated_cost_usd")).isEqualByComparingTo(cost);
+            }
         }
     }
 

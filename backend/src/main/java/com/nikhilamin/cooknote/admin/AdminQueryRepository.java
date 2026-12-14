@@ -48,7 +48,7 @@ public class AdminQueryRepository {
                                (SELECT count(*) FROM submission WHERE status = 'FAILED') AS failed,
                                month.spend, month.live
                           FROM (SELECT coalesce(sum(estimated_cost_usd), 0) AS spend,
-                                       count(*) FILTER (WHERE model <> 'fake') AS live
+                                       count(*) FILTER (WHERE provider <> 'fake') AS live
                                   FROM analysis_usage
                                  WHERE started_at >= :monthStart AND started_at < :monthEnd) AS month
                         """)

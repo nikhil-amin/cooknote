@@ -63,10 +63,15 @@ public class SubmissionController {
     @GetMapping(path = "/settings", produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(
             summary = "Get the entry settings",
-            description = "The total character limit, and the provider the texts are sent to, if any.")
+            description =
+                    "The total character limit, the provider the texts are sent to, if any, and whether a local model analyses them.")
     public ResponseEntity<SubmissionSettingsResponse> settings() {
         return noStore(
-                HttpStatus.OK, new SubmissionSettingsResponse(entry.maxCharacters(), ai.live() ? "ANTHROPIC" : null));
+                HttpStatus.OK,
+                new SubmissionSettingsResponse(
+                        entry.maxCharacters(),
+                        ai.live() && !ai.local() ? ai.providerName() : null,
+                        ai.live() && ai.local()));
     }
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)

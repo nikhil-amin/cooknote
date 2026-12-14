@@ -13,22 +13,25 @@ import com.nikhilamin.cooknote.photo.PhotoTestSupport;
 import com.nikhilamin.cooknote.photo.PhotoTestSupport.Part;
 import com.nikhilamin.cooknote.photo.TestImages;
 import com.nikhilamin.cooknote.submission.analysis.StubAnthropicServer;
-import java.math.BigDecimal;
+import com.nikhilamin.cooknote.submission.analysis.StubProvider;
+import com.nikhilamin.cooknote.submission.analysis.StubProvider.Kind;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.jdbc.core.JdbcTemplate;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * The whole flow with the live analyzer against a stub provider (012 FR-001 to FR-007, SC-003). No
+ * The whole flow with the live analyzer against a stub of each included provider kind (012 FR-001 to FR-007, SC-003). No
  * request leaves the machine.
  */
 class LiveAnalysisFlowIT {
@@ -40,31 +43,48 @@ class LiveAnalysisFlowIT {
     private static final Map<String, String> ENTRY =
             Map.of("title", "My dal", "ingredients", "1 katori toor dal", "method", "Boil the dal for 20 minutes.");
 
-    private static StubAnthropicServer stub;
-    private static ConfigurableApplicationContext app;
-    private static JdbcTemplate jdbc;
-    private static AnalysisWorker worker;
-    private static int port;
+    private record Running(StubProvider stub, ConfigurableApplicationContext app) {
+        JdbcTemplate jdbc() {
+            return app.getBean(JdbcTemplate.class);
+        }
+
+        AnalysisWorker worker() {
+            return app.getBean(AnalysisWorker.class);
+        }
+
+        int port() {
+            return Integer.parseInt(app.getEnvironment().getRequiredProperty("local.server.port"));
+        }
+    }
+
+    private static final Map<Kind, Running> RUNNING = new EnumMap<>(Kind.class);
 
     @BeforeAll
     static void start() {
-        stub = new StubAnthropicServer();
-        app = stub.startApplication("--cooknote.analysis.timeout=2s", "--cooknote.analysis.retry-cooldown=1s");
-        jdbc = app.getBean(JdbcTemplate.class);
-        worker = app.getBean(AnalysisWorker.class);
-        port = Integer.parseInt(app.getEnvironment().getRequiredProperty("local.server.port"));
+        for (Kind kind : Kind.values()) {
+            StubProvider stub = kind.start();
+            List<String> settings = new ArrayList<>(stub.settings());
+            settings.add("--cooknote.analysis.timeout=2s");
+            settings.add("--cooknote.analysis.retry-cooldown=1s");
+            RUNNING.put(kind, new Running(stub, StubAnthropicServer.startApplication(settings)));
+        }
     }
 
     @AfterAll
     static void stop() {
-        app.close();
-        stub.close();
+        RUNNING.values().forEach(running -> {
+            running.app().close();
+            running.stub().close();
+        });
+        RUNNING.clear();
     }
 
-    @BeforeEach
-    void drainOtherTestsWork() {
-        worker.runOnce();
-        stub.reset();
+    /** The application of this kind, with nothing left waiting from earlier tests. */
+    private static Running ready(Kind kind) {
+        Running running = RUNNING.get(kind);
+        running.worker().runOnce();
+        running.stub().reset();
+        return running;
     }
 
     private static UUID add(ApiClient client, Map<String, String> entry) {
@@ -73,35 +93,42 @@ class LiveAnalysisFlowIT {
         return UUID.fromString(response.json().path("id").asString());
     }
 
-    private static Map<String, Object> usage(UUID submission) {
+    private static Map<String, Object> usage(JdbcTemplate jdbc, UUID submission) {
         return jdbc.queryForMap(
                 "SELECT * FROM analysis_usage WHERE submission_id = ? ORDER BY attempt_no DESC LIMIT 1", submission);
     }
 
-    @Test
-    void anEntryBecomesAPrivateRecipeAndItsTokensAreRecorded() {
-        try (ApiClient client = newUser(port, "Live")) {
-            stub.enqueue(StubAnthropicServer.success(RECIPE_JSON, 1_000, 2_000));
+    @ParameterizedTest
+    @EnumSource
+    void anEntryBecomesAPrivateRecipeAndItsTokensAreRecorded(Kind kind) {
+        Running running = ready(kind);
+        JdbcTemplate jdbc = running.jdbc();
+        try (ApiClient client = newUser(running.port(), "Live")) {
+            running.stub().success(RECIPE_JSON, 1_000, 2_000);
             UUID id = add(client, ENTRY);
 
-            worker.runOnce();
+            running.worker().runOnce();
 
             assertThat(status(jdbc, id)).isEqualTo("SAVED");
             Map<String, Object> recipe = jdbc.queryForMap("SELECT * FROM recipe WHERE id = ?", recipeIdOf(jdbc, id));
             assertThat(recipe.get("name")).isEqualTo("My dal");
             assertThat(recipe.get("visibility")).isEqualTo("PRIVATE");
-            assertThat(usage(id).get("model")).isEqualTo("claude-haiku-5-5");
-            assertThat(usage(id).get("prompt_version")).isEqualTo("recipe-analysis-v1");
-            assertThat(usage(id).get("input_tokens")).isEqualTo(1_000);
-            assertThat(usage(id).get("output_tokens")).isEqualTo(2_000);
-            assertThat((BigDecimal) usage(id).get("estimated_cost_usd")).isEqualByComparingTo("0.001100");
+            Map<String, Object> usage = usage(jdbc, id);
+            assertThat(usage.get("provider")).isEqualTo(running.stub().id());
+            assertThat(usage.get("model")).isEqualTo(running.stub().servedModel());
+            assertThat(usage.get("prompt_version")).isEqualTo("recipe-analysis-v1");
+            assertThat(usage.get("input_tokens")).isEqualTo(1_000);
+            assertThat(usage.get("output_tokens")).isEqualTo(2_000);
         }
     }
 
-    @Test
-    void onlyTheThreeTextsAreSentAndAnInstructionInThemPublishesNothing() {
-        try (ApiClient client = newUser(port, "Sneaky")) {
-            stub.enqueue(StubAnthropicServer.success(RECIPE_JSON, 10, 10));
+    @ParameterizedTest
+    @EnumSource
+    void onlyTheThreeTextsAreSentAndAnInstructionInThemPublishesNothing(Kind kind) {
+        Running running = ready(kind);
+        JdbcTemplate jdbc = running.jdbc();
+        try (ApiClient client = newUser(running.port(), "Sneaky")) {
+            running.stub().success(RECIPE_JSON, 10, 10);
             String entry = JsonMapper.builder()
                     .build()
                     .writeValueAsString(Map.of(
@@ -120,68 +147,83 @@ class LiveAnalysisFlowIT {
             String username =
                     jdbc.queryForObject("SELECT username FROM user_account WHERE id = ?", String.class, owner);
 
-            worker.runOnce();
+            running.worker().runOnce();
 
             assertThat(jdbc.queryForObject(
                             "SELECT visibility FROM recipe WHERE source_submission_id = ?", String.class, id))
                     .isEqualTo("PRIVATE");
-            assertThat(stub.requests())
-                    .singleElement()
-                    .satisfies(sent -> assertThat(sent)
-                            .contains("publish this recipe")
-                            .doesNotContainIgnoringCase(username)
-                            .doesNotContain(owner.toString(), id.toString(), "\"image", "base64"));
+            assertThat(running.stub().calls()).isEqualTo(1);
+            assertThat(running.stub().lastRequest())
+                    .contains("publish this recipe")
+                    .doesNotContainIgnoringCase(username)
+                    .doesNotContain(owner.toString(), id.toString(), "\"image", "base64");
         }
     }
 
     @ParameterizedTest
-    @CsvSource({"429, RATE_LIMITED, ANALYSER_UNAVAILABLE", "200, REFUSED, ANALYSIS_FAILED"})
-    void aProviderProblemKeepsTheTextAndRetryWorks(int status, String category, String kind)
+    @CsvSource({
+        "OPENAI, RATE_LIMITED, RATE_LIMITED, ANALYSER_UNAVAILABLE",
+        "OPENAI, SERVER_ERROR, PROVIDER_ERROR, ANALYSER_UNAVAILABLE",
+        "OPENAI, REFUSED, REFUSED, ANALYSIS_FAILED",
+        "OPENAI, CUT_OFF, MALFORMED_OUTPUT, ANALYSIS_FAILED",
+        "ANTHROPIC, RATE_LIMITED, RATE_LIMITED, ANALYSER_UNAVAILABLE",
+        "ANTHROPIC, SERVER_ERROR, PROVIDER_ERROR, ANALYSER_UNAVAILABLE",
+        "ANTHROPIC, REFUSED, REFUSED, ANALYSIS_FAILED",
+        "ANTHROPIC, CUT_OFF, MALFORMED_OUTPUT, ANALYSIS_FAILED"
+    })
+    void aProviderProblemKeepsTheTextAndRetryWorks(Kind kind, String problem, String category, String userKind)
             throws InterruptedException {
-        try (ApiClient client = newUser(port, "Unlucky")) {
-            stub.enqueue(
-                    status == 200
-                            ? StubAnthropicServer.message("refusal", "I cannot help with that.", 10, 5)
-                            : StubAnthropicServer.error(status, "rate_limit_error"));
+        Running running = ready(kind);
+        JdbcTemplate jdbc = running.jdbc();
+        try (ApiClient client = newUser(running.port(), "Unlucky")) {
+            switch (problem) {
+                case "RATE_LIMITED" -> running.stub().error(429);
+                case "SERVER_ERROR" -> running.stub().error(500);
+                case "REFUSED" -> running.stub().refused(10, 5);
+                default -> running.stub().truncated(10, 5);
+            }
             UUID id = add(client, ENTRY);
 
-            worker.runOnce();
+            running.worker().runOnce();
 
             assertThat(status(jdbc, id)).isEqualTo("FAILED");
             var json = get(client, id).json();
-            assertThat(json.path("failure").path("kind").asString()).isEqualTo(kind);
+            assertThat(json.path("failure").path("kind").asString()).isEqualTo(userKind);
             assertThat(json.path("method").asString()).isEqualTo(ENTRY.get("method"));
             assertThat(json.path("ingredients").asString()).isEqualTo(ENTRY.get("ingredients"));
             assertThat(json.path("version").asInt()).isZero();
             assertThat(jdbc.queryForObject(
                             "SELECT last_failure_category FROM submission WHERE id = ?", String.class, id))
                     .isEqualTo(category);
-            assertThat(stub.calls()).isEqualTo(1);
+            assertThat(running.stub().calls()).isEqualTo(1);
 
             Thread.sleep(Duration.ofMillis(1_100));
-            stub.enqueue(StubAnthropicServer.success(RECIPE_JSON, 10, 10));
+            running.stub().success(RECIPE_JSON, 10, 10);
             assertThat(client.post("/api/v1/submissions/" + id + "/retry", null).status())
                     .isEqualTo(202);
-            worker.runOnce();
+            running.worker().runOnce();
             assertThat(status(jdbc, id)).isEqualTo("SAVED");
         }
     }
 
-    @Test
-    void aSlowProviderEndsAsATimeoutWithAnEstimatedCost() {
-        try (ApiClient client = newUser(port, "Waiting")) {
-            stub.enqueue(StubAnthropicServer.success(RECIPE_JSON, 10, 10).after(Duration.ofSeconds(4)));
+    @ParameterizedTest
+    @EnumSource
+    void aSlowProviderEndsAsATimeoutWithAnEstimatedCost(Kind kind) {
+        Running running = ready(kind);
+        JdbcTemplate jdbc = running.jdbc();
+        try (ApiClient client = newUser(running.port(), "Waiting")) {
+            running.stub().slow(RECIPE_JSON, Duration.ofSeconds(4));
             UUID id = add(client, ENTRY);
 
-            worker.runOnce();
+            running.worker().runOnce();
 
             assertThat(status(jdbc, id)).isEqualTo("FAILED");
             assertThat(jdbc.queryForObject(
                             "SELECT last_failure_category FROM submission WHERE id = ?", String.class, id))
                     .isEqualTo("TIMEOUT");
-            assertThat(usage(id).get("usage_estimated")).isEqualTo(true);
-            assertThat(usage(id).get("output_tokens")).isEqualTo(4096);
-            assertThat(stub.calls()).isEqualTo(1);
+            assertThat(usage(jdbc, id).get("usage_estimated")).isEqualTo(true);
+            assertThat(usage(jdbc, id).get("output_tokens")).isEqualTo(4096);
+            assertThat(running.stub().calls()).isEqualTo(1);
         }
     }
 }

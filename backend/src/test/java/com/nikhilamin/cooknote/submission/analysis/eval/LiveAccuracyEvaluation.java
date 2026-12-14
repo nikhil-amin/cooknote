@@ -5,12 +5,10 @@ import static org.assertj.core.api.Assertions.fail;
 import com.nikhilamin.cooknote.submission.analysis.AiProperties;
 import com.nikhilamin.cooknote.submission.analysis.AnalysisRequest;
 import com.nikhilamin.cooknote.submission.analysis.AnalyzerResult;
-import com.nikhilamin.cooknote.submission.analysis.ClaudeAnalyzerConfiguration;
 import com.nikhilamin.cooknote.submission.analysis.RecipeAnalyzer;
 import com.nikhilamin.cooknote.submission.analysis.Usage;
 import com.nikhilamin.cooknote.submission.usage.CostCalculator;
 import java.io.IOException;
-import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -20,30 +18,28 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.springframework.context.ConfigurableApplicationContext;
 
 /**
- * The owner's accuracy evaluation against the live model (012 FR-020, research R13). It sends the
- * examples in {@code ai-eval/} to Anthropic and costs money, so {@code verify} never runs it:
- * {@code ./mvnw -Pai-eval test}, with {@code ANTHROPIC_API_KEY} in the environment.
+ * The owner's accuracy evaluation against the configured live model (013 research R11, FR-AI-25). It
+ * sends the examples in {@code ai-eval/} to that provider and may cost money, so {@code verify} never
+ * runs it: {@code ./mvnw -Pai-eval test}, with the {@code COOKNOTE_ANALYZER} and
+ * {@code COOKNOTE_AI_*} settings in the environment or the root {@code .env}.
  */
 @Tag("live-ai")
 class LiveAccuracyEvaluation {
 
-    private static final BigDecimal INPUT_PRICE = new BigDecimal("0.10");
-    private static final BigDecimal OUTPUT_PRICE = new BigDecimal("0.50");
-
     @Test
     void evaluate() throws IOException {
-        String key = System.getenv("ANTHROPIC_API_KEY");
-        if (key == null || key.isBlank() || key.equals("change-me")) {
-            fail("Set ANTHROPIC_API_KEY in the environment to run the accuracy evaluation. Nothing was sent.");
+        // Not the "test" profile, which would select the fake.
+        try (ConfigurableApplicationContext context = EvaluationContext.start("ai-eval")) {
+            evaluate(context.getBean(RecipeAnalyzer.class), context.getBean(AiProperties.class));
+        } catch (IllegalStateException ex) {
+            fail(ex.getMessage());
         }
-        String model = System.getenv().getOrDefault("COOKNOTE_AI_MODEL", "claude-haiku-5-5");
-        RecipeAnalyzer analyzer = ClaudeAnalyzerConfiguration.create(
-                new AiProperties(
-                        "claude", key, model, 4096, INPUT_PRICE, OUTPUT_PRICE, new BigDecimal("5.00"), 20, null),
-                Duration.ofSeconds(30));
+    }
 
+    private static void evaluate(RecipeAnalyzer analyzer, AiProperties ai) throws IOException {
         List<Map<EvaluationChecks.Check, Boolean>> results = new ArrayList<>();
         List<Long> latencies = new ArrayList<>();
         StringBuilder rows = new StringBuilder("| Example | Failed checks | Seconds |\n|---|---|---|\n");
@@ -97,7 +93,8 @@ class LiveAccuracyEvaluation {
 
         latencies.sort(null);
         long p95 = latencies.get((int) Math.ceil(latencies.size() * 0.95) - 1);
-        StringBuilder report = new StringBuilder("# Accuracy evaluation: " + model + "\n\n");
+        StringBuilder report = new StringBuilder("# Accuracy evaluation: " + ai.model() + "\n\n");
+        report.append(EvaluationContext.header(ai)).append("\n\n");
         report.append("Verdict: **")
                 .append(EvaluationChecks.ready(results) ? "ready" : "not ready")
                 .append("**\n\n| Check | Passed |\n|---|---|\n");
@@ -112,7 +109,7 @@ class LiveAccuracyEvaluation {
                 .formatted(
                         inputTokens,
                         outputTokens,
-                        CostCalculator.cost(inputTokens, outputTokens, INPUT_PRICE, OUTPUT_PRICE)
+                        CostCalculator.cost(inputTokens, outputTokens, ai.inputPricePerMtok(), ai.outputPricePerMtok())
                                 .toPlainString(),
                         p95 / 1000.0));
         report.append(rows);

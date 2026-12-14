@@ -27,11 +27,13 @@ import org.springframework.stereotype.Component;
  * any provider's.
  */
 @Component
-@ConditionalOnProperty(name = "cooknote.ai.analyzer", havingValue = "fake", matchIfMissing = true)
+@ConditionalOnProperty(name = "spring.ai.model.chat", havingValue = FakeRecipeAnalyzer.ID, matchIfMissing = true)
 public class FakeRecipeAnalyzer implements RecipeAnalyzer {
 
     private static final Logger log = LoggerFactory.getLogger(FakeRecipeAnalyzer.class);
-    private static final AnalyzerInfo INFO = new AnalyzerInfo("fake", "fake");
+    static final String ID = "fake";
+
+    private static final AnalyzerInfo INFO = new AnalyzerInfo(ID, ID, ID);
     private static final Usage NOTHING = new Usage("fake", "fake", 0, 0, false);
 
     static final int TITLE_MAX = 60;

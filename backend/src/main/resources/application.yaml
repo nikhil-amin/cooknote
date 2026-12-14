@@ -28,6 +28,22 @@ spring:
     jdbc:
       # Session tables come from Flyway migration V3 (002 research R2).
       initialize-schema: never
+  ai:
+    model:
+      # Feature 013 (contracts/configuration.md): "fake", or the Spring AI chat model that receives
+      # recipe text. AnalyzerDefaults passes COOKNOTE_AI_MODEL, _BASE_URL and _API_KEY to it.
+      chat: ${COOKNOTE_ANALYZER:fake}
+      # CookNote only uses chat. The starters would otherwise build these, and need a key to start.
+      embedding: none
+      image: none
+      moderation: none
+      decision: none
+      audio:
+        speech: none
+        transcription: none
+    anthropic:
+      chat:
+        max-tokens: ${COOKNOTE_AI_MAX_OUTPUT_TOKENS:4096}
 
 cooknote:
   # Single source for the required database password (checked at startup).
@@ -58,17 +74,17 @@ cooknote:
     # Feature 012 (contracts/configuration.md, research R10): title, ingredients and method together.
     max-characters: ${COOKNOTE_ENTRY_MAX_CHARACTERS:12000}
   ai:
-    # Feature 012 (contracts/configuration.md). "claude" sends recipe text to Anthropic and costs money.
-    analyzer: ${COOKNOTE_ANALYZER:fake}
-    api-key: ${ANTHROPIC_API_KEY:}
-    model: ${COOKNOTE_AI_MODEL:claude-haiku-5-5}
+    # Features 012 and 013 (contracts/configuration.md). Anything but "fake" sends recipe text to a model.
+    provider: ${spring.ai.model.chat}
+    provider-name: ${COOKNOTE_AI_PROVIDER_NAME:}
+    local: ${COOKNOTE_AI_LOCAL:}
     max-output-tokens: ${COOKNOTE_AI_MAX_OUTPUT_TOKENS:4096}
-    input-price-per-mtok: ${COOKNOTE_AI_INPUT_PRICE_PER_MTOK:0.10}
-    output-price-per-mtok: ${COOKNOTE_AI_OUTPUT_PRICE_PER_MTOK:0.50}
+    # Blank: Anthropic's Haiku prices, otherwise 0.
+    input-price-per-mtok: ${COOKNOTE_AI_INPUT_PRICE_PER_MTOK:}
+    output-price-per-mtok: ${COOKNOTE_AI_OUTPUT_PRICE_PER_MTOK:}
+    native-schema: ${COOKNOTE_AI_NATIVE_SCHEMA:true}
     monthly-budget-usd: ${COOKNOTE_AI_MONTHLY_BUDGET_USD:5.00}
     daily-attempts-per-user: ${COOKNOTE_AI_DAILY_ATTEMPTS_PER_USER:20}
-    # Test-only: points the live analyzer at a stub provider. Not in .env.
-    base-url: ${COOKNOTE_AI_BASE_URL:}
   photos:
     # Feature 008 (contracts/photos-api.md "Configuration added", research R6).
     storage-dir: ${COOKNOTE_PHOTO_STORAGE_DIR:../data/photos}

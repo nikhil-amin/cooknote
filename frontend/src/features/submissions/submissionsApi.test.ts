@@ -167,7 +167,7 @@ describe('deleteEntry', () => {
 // 012: the form's settings, and the two new refusals of Retry.
 describe('getSubmissionSettings', () => {
   it('reads the settings', async () => {
-    const value = { maxEntryCharacters: 12_000, aiProvider: 'ANTHROPIC' };
+    const value = { maxEntryCharacters: 12_000, aiProvider: 'Anthropic', aiLocal: false };
     mockedGet.mockResolvedValue(okResult(value));
 
     expect(await getSubmissionSettings()).toEqual({ ok: true, value });

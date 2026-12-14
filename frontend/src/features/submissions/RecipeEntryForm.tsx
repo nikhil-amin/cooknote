@@ -20,9 +20,13 @@ export const TITLE_MAX = 200;
 export const INGREDIENTS_MAX = 5_000;
 export const METHOD_MAX = 10_000;
 
-export const AI_NOTICE =
-  'Your title, ingredients and method are sent to Anthropic, an AI provider, to turn them into' +
+export const hostedAiNotice = (provider: string) =>
+  `Your title, ingredients and method are sent to ${provider}, an AI provider, to turn them into` +
   ' a recipe. Your photo and account details are not sent.';
+
+export const LOCAL_AI_NOTICE =
+  'Your title, ingredients and method are analysed by an AI model on this server and are not sent' +
+  ' to an outside service. Your photo and account details are not used.';
 
 const NUMBER = new Intl.NumberFormat('en');
 
@@ -264,7 +268,10 @@ export function RecipeEntryForm({
         />
       )}
 
-      {!readOnly && settings?.aiProvider === 'ANTHROPIC' && <p className="notice">{AI_NOTICE}</p>}
+      {!readOnly && settings?.aiProvider && (
+        <p className="notice">{hostedAiNotice(settings.aiProvider)}</p>
+      )}
+      {!readOnly && settings?.aiLocal && <p className="notice">{LOCAL_AI_NOTICE}</p>}
 
       <div className="form__actions form__actions--end">
         {!readOnly && (
