@@ -28,6 +28,9 @@ export const LOCAL_AI_NOTICE =
   'Your title, ingredients and method are analysed by an AI model on this server and are not sent' +
   ' to an outside service. Your photo and account details are not used.';
 
+export const NOT_SET_UP_NOTICE =
+  'AI analysis is not set up yet. Your recipe will be saved, and analysed once it is.';
+
 const NUMBER = new Intl.NumberFormat('en');
 
 export const INGREDIENTS_HINT =
@@ -165,6 +168,10 @@ export function RecipeEntryForm({
   return (
     <form className="form" noValidate onSubmit={(event) => void send(event)}>
       <FormErrorSummary errors={summary} message={message} attempt={attempt} />
+      {/* At the top: it says what will happen to everything below. */}
+      {!readOnly && settings?.aiConfigured === false && (
+        <p className="notice">{NOT_SET_UP_NOTICE}</p>
+      )}
       <div className="field">
         <label className="field__label" htmlFor="title">
           Title

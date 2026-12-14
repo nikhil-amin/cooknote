@@ -138,6 +138,8 @@ public class StubAnthropicServer implements AutoCloseable {
         ConnectionDetails db = PostgresTestcontainer.connectionDetails();
         List<String> arguments = new ArrayList<>(List.of(
                 "--server.port=0",
+                // The caller brings its own analyzer selector (014 research R7).
+                "--cooknote.test.simulated-provider=false",
                 "--spring.datasource.url=" + db.jdbcUrl(),
                 "--spring.datasource.username=" + db.username(),
                 "--spring.datasource.password=" + db.password()));

@@ -21,7 +21,7 @@ vi.mock('../../api/client', async (importOriginal) => {
 const mockedGet = vi.mocked(getJson);
 
 const settings = (aiProvider: string | null = null, aiLocal = false) =>
-  okResult({ maxEntryCharacters: 12_000, aiProvider, aiLocal });
+  okResult({ maxEntryCharacters: 12_000, aiConfigured: true, aiProvider, aiLocal });
 
 const NOTICE =
   'Your title, ingredients and method are sent to Anthropic, an AI provider, to turn them into' +
@@ -224,6 +224,38 @@ describe('RecipeEntryForm', () => {
     expect(screen.queryByText(/your title, ingredients and method are/i)).not.toBeInTheDocument();
   });
 
+  // 014 (FR-009): without an analyzer the recipe is kept and waits.
+  const notSetUp = () =>
+    okResult({
+      maxEntryCharacters: 12_000,
+      aiConfigured: false,
+      aiProvider: null,
+      aiLocal: false,
+    });
+  const NOT_SET_UP =
+    'AI analysis is not set up yet. Your recipe will be saved, and analysed once it is.';
+
+  it('says analysis is not set up, as the only notice and above the submit button', async () => {
+    mockedGet.mockResolvedValue(notSetUp());
+    render(<Form />);
+
+    const notice = await screen.findByText(NOT_SET_UP);
+    expect(notice.tagName).toBe('P');
+    expect(notice.compareDocumentPosition(submitButton())).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(screen.queryByText(/your title, ingredients and method are/i)).not.toBeInTheDocument();
+  });
+
+  it('does not say it on a read-only entry', async () => {
+    mockedGet.mockResolvedValue(notSetUp());
+    render(<Form readOnly />);
+
+    await waitFor(() => {
+      expect(mockedGet).toHaveBeenCalled();
+    });
+    await act(async () => {});
+    expect(screen.queryByText(NOT_SET_UP)).not.toBeInTheDocument();
+  });
+
   // 012 (FR-009): one total over the three fields, counted in code points like the server.
   it('counts the characters of all three texts together', async () => {
     render(<Form initial={{ title: 'ab', ingredients: 'c😀', method: 'def' }} />);
@@ -233,7 +265,7 @@ describe('RecipeEntryForm', () => {
 
   it('marks the count over the limit and announces only the thresholds', async () => {
     mockedGet.mockResolvedValue(
-      okResult({ maxEntryCharacters: 10, aiProvider: null, aiLocal: false }),
+      okResult({ maxEntryCharacters: 10, aiConfigured: true, aiProvider: null, aiLocal: false }),
     );
     render(<Form initial={{ title: 'abcd', ingredients: 'efgh', method: '' }} />);
     const method = screen.getByLabelText('Method');

@@ -25,6 +25,12 @@ public class AnalyzerDefaults implements EnvironmentPostProcessor, Ordered {
     static final String SOURCE = "cooknoteAnalyzerDefaults";
     static final String PROVIDER_PROPERTY = "spring.ai.model.chat";
 
+    /** Spring AI's selector for "no chat model": AI analysis is not set up (014 research R1). */
+    static final String NOT_CONFIGURED = "none";
+
+    /** Set when the removed value {@code fake} was given, so that startup can say so. */
+    public static final String REMOVED_FAKE_PROPERTY = "cooknote.ai.removed-fake";
+
     /** Stands for "no key": OpenAI's client will not start without one, and no real key is used. */
     static final String NO_KEY = "unused";
 
@@ -35,18 +41,27 @@ public class AnalyzerDefaults implements EnvironmentPostProcessor, Ordered {
 
     @Override
     public void postProcessEnvironment(ConfigurableEnvironment environment, SpringApplication application) {
-        String configured = environment.getProperty(PROVIDER_PROPERTY, FakeRecipeAnalyzer.ID);
+        String configured = environment.getProperty(PROVIDER_PROPERTY, "");
         String id = configured.strip().toLowerCase(Locale.ROOT);
+        Map<String, Object> selected = new HashMap<>();
         if (id.equals("claude")) {
             // The name feature 012 used.
             id = ChatProvider.ANTHROPIC;
+        } else if (id.equals("fake")) {
+            // Old .env files still start (014 FR-002).
+            selected.put(REMOVED_FAKE_PROPERTY, "true");
+            id = NOT_CONFIGURED;
+        } else if (id.isEmpty()) {
+            // Unset would make every starter on the classpath build its client.
+            id = NOT_CONFIGURED;
         }
         if (!id.equals(configured)) {
-            environment
-                    .getPropertySources()
-                    .addFirst(new MapPropertySource("cooknoteAnalyzerId", Map.of(PROVIDER_PROPERTY, id)));
+            selected.put(PROVIDER_PROPERTY, id);
         }
-        if (!id.equals(FakeRecipeAnalyzer.ID) && PROVIDER_ID.matcher(id).matches()) {
+        if (!selected.isEmpty()) {
+            environment.getPropertySources().addFirst(new MapPropertySource("cooknoteAnalyzerId", selected));
+        }
+        if (!id.equals(NOT_CONFIGURED) && PROVIDER_ID.matcher(id).matches()) {
             addDefaults(environment, id);
         }
     }

@@ -73,6 +73,16 @@ public final class SubmissionErrors {
         }
     }
 
+    /** 503: no analyzer is configured (014 FR-005). No Retry-After: nobody knows when one will be. */
+    public static final class AnalysisNotConfiguredException extends ApiProblemException {
+        public AnalysisNotConfiguredException() {
+            super(
+                    HttpStatus.SERVICE_UNAVAILABLE,
+                    "ANALYSIS_NOT_CONFIGURED",
+                    "AI analysis is not set up yet. Your recipe will be analysed once it is.");
+        }
+    }
+
     /** 503: the month's AI budget is used up (012 FR-013a), with Retry-After. */
     public static final class AnalysisPausedException extends ApiProblemException {
         private static final DateTimeFormatter DAY =

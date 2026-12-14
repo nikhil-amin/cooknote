@@ -9,18 +9,30 @@
     4. Opens the backend and the frontend dev server in two new PowerShell windows.
     5. Waits for the backend status endpoint, then opens the app in the browser.
 
-    Stop everything with scripts\stop-local.ps1, or close the two windows and run
+    With -Simulated a third window runs the test-only simulated AI provider, and the backend is
+    pointed at it through environment variables of its own window; .env is not changed. The
+    end-to-end tests need this.
+
+    Stop everything with scripts\stop-local.ps1, or close the windows and run
     `docker compose stop`.
 
 .PARAMETER NoBrowser
     Do not open the browser when the app is ready.
 
+.PARAMETER Simulated
+    Analyse recipes with the simulated provider instead of what .env says. For the end-to-end
+    tests only. Its port is COOKNOTE_E2E_PROVIDER_PORT (environment, default 8091).
+
 .EXAMPLE
     powershell -ExecutionPolicy Bypass -File scripts\start-local.ps1
+
+.EXAMPLE
+    powershell -ExecutionPolicy Bypass -File scripts\start-local.ps1 -Simulated
 #>
 [CmdletBinding()]
 param(
-    [switch]$NoBrowser
+    [switch]$NoBrowser,
+    [switch]$Simulated
 )
 
 # Native tools (docker, npm) write progress to stderr; Windows PowerShell 5.1 would turn that
@@ -90,10 +102,36 @@ if (-not (Test-Path (Join-Path $frontendDir 'node_modules'))) {
 }
 
 # 4. Backend and frontend, each in its own window
+$backendEnv = ''
+$simulator = $null
+if ($Simulated) {
+    $providerPort = if ($env:COOKNOTE_E2E_PROVIDER_PORT) { $env:COOKNOTE_E2E_PROVIDER_PORT } else { '8091' }
+    Write-Step "Starting the simulated AI provider on port $providerPort (new window)"
+    $simulator = Start-Process powershell -PassThru -ArgumentList @(
+        '-NoExit', '-Command',
+        "`$Host.UI.RawUI.WindowTitle = 'CookNote simulator'; `$env:COOKNOTE_E2E_PROVIDER_PORT = '$providerPort'; Set-Location '$frontendDir'; npm run e2e:provider"
+    )
+    # Environment variables beat .env; they exist in the backend window only.
+    $settings = [ordered]@{
+        COOKNOTE_ANALYZER                  = 'openai'
+        COOKNOTE_AI_BASE_URL               = "http://127.0.0.1:$providerPort/v1"
+        COOKNOTE_AI_MODEL                  = 'simulated'
+        COOKNOTE_AI_API_KEY                = 'simulated'
+        COOKNOTE_AI_LOCAL                  = 'false'
+        COOKNOTE_AI_PROVIDER_NAME          = 'CookNote simulator'
+        # Simulated calls must not count against the real monthly budget.
+        COOKNOTE_AI_INPUT_PRICE_PER_MTOK   = '0'
+        COOKNOTE_AI_OUTPUT_PRICE_PER_MTOK  = '0'
+    }
+    foreach ($name in $settings.Keys) {
+        $backendEnv += "`$env:$name = '$($settings[$name])'; "
+    }
+}
+
 Write-Step "Starting backend on port $backendPort (new window)"
 $backend = Start-Process powershell -PassThru -ArgumentList @(
     '-NoExit', '-Command',
-    "`$Host.UI.RawUI.WindowTitle = 'CookNote backend'; Set-Location '$backendDir'; .\mvnw spring-boot:run"
+    "`$Host.UI.RawUI.WindowTitle = 'CookNote backend'; Set-Location '$backendDir'; $backendEnv.\mvnw spring-boot:run"
 )
 
 Write-Step "Starting frontend on port $frontendPort (new window)"
@@ -103,7 +141,9 @@ $frontend = Start-Process powershell -PassThru -ArgumentList @(
 )
 
 New-Item -ItemType Directory -Force (Split-Path $pidFile) | Out-Null
-"$($backend.Id)`n$($frontend.Id)" | Set-Content -Encoding ascii $pidFile
+$ids = @($backend.Id, $frontend.Id)
+if ($null -ne $simulator) { $ids += $simulator.Id }
+$ids | Set-Content -Encoding ascii $pidFile
 
 # 5. Wait for the backend
 $statusUrl = "http://localhost:$backendPort/api/v1/status"
@@ -132,6 +172,9 @@ Write-Host "CookNote is running:" -ForegroundColor Green
 Write-Host "  App      $appUrl"
 Write-Host "  API      http://localhost:$backendPort/api/v1/status"
 Write-Host "  API docs http://localhost:$backendPort/swagger-ui.html"
+if ($Simulated) {
+    Write-Host "  AI       simulated provider on port $providerPort (test only; no real analysis)" -ForegroundColor Yellow
+}
 Write-Host "Stop it with: scripts\stop-local.ps1"
 
 if (-not $NoBrowser) {

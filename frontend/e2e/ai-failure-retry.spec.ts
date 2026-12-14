@@ -6,10 +6,11 @@ import {
   submitRecipeViaUi,
   uniqueUsername,
   waitForStatusText,
+  uniqueOnce,
 } from './helpers';
 
 // Journey §7.7 (010 US3): a failed analysis keeps everything written, and the owner retries after
-// the cooldown (SC-005). Needs COOKNOTE_FAKE_ANALYZER_FAILURE_SIMULATION=true on the backend; waits
+// the cooldown (SC-005). Needs the app running against the simulated provider; waits
 // out the real 60 s cooldown.
 test('a failed analysis keeps the recipe and can be retried after the cooldown', async ({
   page,
@@ -17,7 +18,7 @@ test('a failed analysis keeps the recipe and can be retried after the cooldown',
   test.setTimeout(150_000);
   await registerViaUi(page, uniqueUsername('Retry'));
   const base = recipeText('Stubborn paneer');
-  const text = { ...base, method: `${base.method}\n#fake:provider-error-once` };
+  const text = { ...base, method: `${base.method}\n${uniqueOnce('provider-error')}` };
 
   await submitRecipeViaUi(page, text);
   await expect(page.locator('.entry-card', { hasText: text.title })).toContainText(
@@ -28,7 +29,7 @@ test('a failed analysis keeps the recipe and can be retried after the cooldown',
   await waitForStatusText(page, 'The AI review failed.');
   await expect(
     page.getByText('The analyser was unavailable.'),
-    'the backend must run with COOKNOTE_FAKE_ANALYZER_FAILURE_SIMULATION=true',
+    'the backend must use the simulated provider',
   ).toBeVisible();
 
   await expect(page.getByLabel('Ingredients')).toHaveValue(text.ingredients);

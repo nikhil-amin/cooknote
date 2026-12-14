@@ -46,11 +46,11 @@ export interface EntryUpdate extends RecipeEntry {
 }
 
 /** In order of precedence (012 contracts/submissions-api.md). */
-export type BlockedBy = 'BUDGET' | 'DAILY_LIMIT' | 'COOLDOWN' | 'RETRY_LIMIT';
+export type BlockedBy = 'NOT_CONFIGURED' | 'BUDGET' | 'DAILY_LIMIT' | 'COOLDOWN' | 'RETRY_LIMIT';
 
 export interface RetryState {
   allowed: boolean;
-  /** Seconds until a retry is allowed; 0 when allowed; null when the limit is reached. */
+  /** Seconds until a retry is allowed; 0 when allowed; null when nobody can say when. */
   availableInSeconds: number | null;
   /** Why a retry is not allowed now; null when it is. */
   blockedBy: BlockedBy | null;
@@ -84,6 +84,8 @@ export interface Submission {
 export interface SubmissionSettings {
   /** The most code points title, ingredients and method may hold together. */
   maxEntryCharacters: number;
+  /** Whether AI analysis is set up; without it, entries wait (014 FR-009). */
+  aiConfigured: boolean;
   /** The name of the outside provider the texts are sent to; null when there is none. */
   aiProvider: string | null;
   /** Whether an AI model on the server's own machine or network analyses them. */

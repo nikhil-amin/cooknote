@@ -137,7 +137,7 @@ class DailyLimitIT {
     @Test
     void aBlockedEditGivesItsRetryBack() {
         try (ApiClient client = newUser(port, "Editing")) {
-            UUID id = submit(client, RECIPE + "\n#fake:provider-error");
+            UUID id = submit(client, RECIPE + "\n#sim:provider-error");
             worker.runOnce();
             analysed(client);
 

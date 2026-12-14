@@ -21,7 +21,6 @@ class SubmissionPropertiesTest {
         values.put("cooknote.analysis.timeout", "30s");
         values.put("cooknote.analysis.lease", "2m");
         values.put("cooknote.analysis.max-recoveries", "3");
-        values.put("cooknote.analysis.fake-failure-simulation", "false");
         values.put("cooknote.analysis.poller-enabled", "true");
         return values;
     }
@@ -35,7 +34,6 @@ class SubmissionPropertiesTest {
         assertThat(properties.timeout()).isEqualTo(Duration.ofSeconds(30));
         assertThat(properties.lease()).isEqualTo(Duration.ofMinutes(2));
         assertThat(properties.maxRecoveries()).isEqualTo(3);
-        assertThat(properties.fakeFailureSimulation()).isFalse();
         assertThat(properties.pollerEnabled()).isTrue();
     }
 

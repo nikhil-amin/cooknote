@@ -26,7 +26,7 @@ const DISH = path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtures',
 // everything it left behind is gone, as seen by a visitor, another user and an administrator.
 // What no one else can observe (private recipes, the user's own bookmarks, rows and files) is
 // checked at the database and file level by AccountDeletionIT and PhotoLifecycleIT. Needs
-// COOKNOTE_FAKE_ANALYZER_FAILURE_SIMULATION=true and an existing administrator.
+// the app running against the simulated provider and an existing administrator.
 test('delete an account and confirm all associated data is removed', async ({ page, browser }) => {
   test.setTimeout(180_000);
   const cook = uniqueUsername('Leaving');
@@ -48,7 +48,7 @@ test('delete an account and confirm all associated data is removed', async ({ pa
   const photoUrl = new URL((await photo.getAttribute('src')) ?? '', page.url()).toString();
   await publishRecipeViaUi(page);
   const stuck = recipeText(`${marker} paneer`);
-  await submitRecipeViaUi(page, { ...stuck, method: `${stuck.method}\n#fake:provider-error` });
+  await submitRecipeViaUi(page, { ...stuck, method: `${stuck.method}\n#sim:provider-error` });
   await openEntryViaUi(page, stuck.title);
   await waitForStatusText(page, 'The AI review failed.');
 

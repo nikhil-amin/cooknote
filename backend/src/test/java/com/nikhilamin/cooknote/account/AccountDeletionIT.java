@@ -109,7 +109,7 @@ class AccountDeletionIT {
             UUID id = idOf(username);
             UUID saved = SubmissionTestSupport.submit(client, SubmissionTestSupport.RECIPE);
             UUID ready = SubmissionTestSupport.submit(client, SubmissionTestSupport.RECIPE);
-            UUID failed = SubmissionTestSupport.submit(client, SubmissionTestSupport.RECIPE + "\n#fake:provider-error");
+            UUID failed = SubmissionTestSupport.submit(client, SubmissionTestSupport.RECIPE + "\n#sim:provider-error");
             UUID othersSubmission = SubmissionTestSupport.submit(other, SubmissionTestSupport.RECIPE);
             for (UUID entry : List.of(saved, ready, failed, othersSubmission)) {
                 SubmissionTestSupport.runAnalysis(jdbc, worker, entry);

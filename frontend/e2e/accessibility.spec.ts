@@ -15,6 +15,7 @@ import {
   submitRecipeViaUi,
   uniqueUsername,
   waitForStatusText,
+  uniqueOnce,
 } from './helpers';
 
 // SC-008 (WCAG 2.2 AA), FR-031 (no horizontal scrolling, primary action visible), FR-032 (44 px).
@@ -108,7 +109,7 @@ for (const viewport of VIEWPORTS) {
 }
 
 // SC-011: Add Recipe and every state of a recipe in review. Needs the backend to run with
-// COOKNOTE_FAKE_ANALYZER_FAILURE_SIMULATION=true.
+// the app running against the simulated provider.
 for (const viewport of VIEWPORTS) {
   test.describe(`AI recipe screens, ${viewport.name}`, () => {
     test.use({ viewport: { width: viewport.width, height: viewport.height } });
@@ -150,7 +151,7 @@ for (const viewport of VIEWPORTS) {
       const failing = recipeText('Failing paneer');
       await submitRecipeViaUi(page, {
         ...failing,
-        method: `${failing.method}\n#fake:rule-violation`,
+        method: `${failing.method}\n#sim:rule-violation`,
       });
       await openEntryViaUi(page, failing.title);
       await waitForStatusText(page, 'The AI review failed.');
@@ -487,7 +488,7 @@ for (const viewport of VIEWPORTS) {
       const stuck = recipeText(`${marker} paneer`);
       await submitRecipeViaUi(owner, {
         ...stuck,
-        method: `${stuck.method}\n#fake:provider-error-once`,
+        method: `${stuck.method}\n${uniqueOnce('provider-error')}`,
       });
       await openEntryViaUi(owner, stuck.title);
       await waitForStatusText(owner, 'The AI review failed.');

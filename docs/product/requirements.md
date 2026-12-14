@@ -2,7 +2,7 @@
 
 **Product:** CookNote
 **Tagline:** Your recipes, your way.
-**Document status:** Approved baseline — 2026-12-06; amended 2026-12-10 (OD-03, OD-04, OD-05, OD-06, OD-07, OD-09 resolved); amended 2026-12-13 (OD-08, OD-10 resolved); amended 2026-12-13 (guided recipe creation, feature 010); amended 2026-12-13 (OD-01 resolved, live AI analyzer, feature 012); amended 2026-12-14 (any language model, feature 013)
+**Document status:** Approved baseline — 2026-12-06; amended 2026-12-10 (OD-03, OD-04, OD-05, OD-06, OD-07, OD-09 resolved); amended 2026-12-13 (OD-08, OD-10 resolved); amended 2026-12-13 (guided recipe creation, feature 010); amended 2026-12-13 (OD-01 resolved, live AI analyzer, feature 012); amended 2026-12-14 (any language model, feature 013); amended 2026-12-14 (fake analyzer removed, feature 014)
 **Owner:** Project owner (approval required for any change to this document)
 
 ---
@@ -205,17 +205,17 @@ creation workflow.
 
 **AI provider**
 
-- **FR-AI-19** The deterministic fake analyzer, which conforms to the same contract as the
-  live analyzer, is the default and the only analyzer used by automated tests. The owner can
-  instead switch on a live analyzer that uses a supported provider and model
-  ([ADR-0018](../adr/0018-provider-agnostic-ai-analysis.md)). *(Amended 2026-12-14, feature 013;
-  previously Anthropic Claude Haiku 5.5 only. See also
-  [ADR-0005](../adr/0005-recipe-analyzer-abstraction.md).)*
+- **FR-AI-19** Recipes are analysed only by a live analyzer that the owner configures with a
+  supported provider and model ([ADR-0018](../adr/0018-provider-agnostic-ai-analysis.md)). Without
+  one, entries are kept and wait for analysis. Automated tests use simulated provider servers only,
+  never a live provider. *(Amended 2026-12-14, feature 014; previously a deterministic fake analyzer
+  was the default. See [ADR-0019](../adr/0019-remove-fake-analyzer.md).)*
 - **FR-AI-20** When the live analyzer is on, the recipe entry form names the configured provider
   that receives the title, ingredients and method. For a model on the owner's own machine it says
   that the text is analysed on this server and not sent to an outside service. In both cases it
-  says that the photo and account details are not sent. *(Added 2026-12-13, feature 012; amended
-  2026-12-14, feature 013.)*
+  says that the photo and account details are not sent. When no analyzer is configured, the form
+  says that the recipe is saved and will be analysed once AI analysis is set up. *(Added
+  2026-12-13, feature 012; amended 2026-12-14, features 013 and 014.)*
 - **FR-AI-21** The title, ingredients and method of an entry together hold at most a
   configurable number of characters (default 12,000). *(Added 2026-12-13, feature 012.)*
 - **FR-AI-22** Each user has a configurable maximum number of analysis attempts in any
@@ -238,6 +238,10 @@ creation workflow.
   setting is optional. Anthropic and OpenAI-compatible services need no other change; any other
   provider that Spring AI supports needs at most its starter in `pom.xml`, never a code change.
   *(Added 2026-12-14, feature 013.)*
+- **FR-AI-27** With no analyzer configured, the app starts, accepts entries and keeps them waiting
+  for analysis, makes no analysis attempt, and refuses retries with a message that analysis is not
+  set up. Analysis of waiting entries starts after the owner configures an analyzer and restarts.
+  *(Added 2026-12-14, feature 014.)*
 
 ### 3.3 Submission lifecycle and retries
 
@@ -358,8 +362,8 @@ creation workflow.
   failed submissions; and, for the current calendar month (UTC), estimated AI spending
   against the budget, the number of attempts sent to the live AI provider, and whether the
   budget has been reached. "Attempts sent to the live AI provider" means attempts sent to whichever
-  live provider is configured, local ones included. *(Amended 2026-12-13, feature 012, and
-  2026-12-14, feature 013.)*
+  live provider is configured, local ones included. The dashboard also shows whether AI analysis
+  is set up. *(Amended 2026-12-13, feature 012, and 2026-12-14, features 013 and 014.)*
 - **FR-ADM-04** AI analysis management: list submissions by status; view original text,
   owner, status, failure details and retry history; retry analysis.
 - **FR-ADM-05** Admin actions are recorded in an audit log.
@@ -519,8 +523,9 @@ analyzer output may be retained for diagnostics.
 - **NFR-DEV-01** The full application runs locally with documented steps and no cloud
   services ([ADR-0004](../adr/0004-local-development-environment.md)), except a hosted AI
   provider, which is used only when the owner switches a hosted live analyzer on
-  ([ADR-0018](../adr/0018-provider-agnostic-ai-analysis.md)). A local model keeps the app fully
-  offline. *(Amended 2026-12-13, feature 012, and 2026-12-14, feature 013.)*
+  ([ADR-0018](../adr/0018-provider-agnostic-ai-analysis.md)). Recipe analysis needs a configured
+  analyzer; a model on the owner's machine keeps the app fully offline. *(Amended 2026-12-13,
+  feature 012, and 2026-12-14, features 013 and 014.)*
 - **NFR-DEV-02** Environment-specific settings come from environment configuration;
   an example configuration file documents every setting without real secrets.
 - **NFR-DEV-03** Startup diagnostics are useful and never print secrets.

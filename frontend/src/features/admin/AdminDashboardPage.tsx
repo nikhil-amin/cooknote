@@ -137,6 +137,9 @@ function Figures({ figures }: { figures: AdminFigures }) {
       <div className="admin-figures__tile admin-figures__tile--wide">
         <dt>AI usage this month</dt>
         <dd>
+          {!figures.ai.configured && (
+            <span>AI analysis is not set up. Entries wait until a provider is configured.</span>
+          )}
           <span className="admin-figures__value">
             {`US$${figures.ai.monthSpendUsd} of US$${figures.ai.monthBudgetUsd}`}
           </span>

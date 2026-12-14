@@ -30,20 +30,23 @@ public final class EvaluationContext {
 
     /**
      * @param profile {@code test} in the normal run; anything else also reads the root {@code .env}
-     * @throws IllegalStateException when the fake analyzer is selected: there is nothing to evaluate
+     * @throws IllegalStateException when no analyzer is configured: there is nothing to evaluate
      */
     public static ConfigurableApplicationContext start(String profile, String... settings) {
         List<String> arguments = new ArrayList<>(List.of(
                 "--spring.profiles.active=" + profile,
+                // What is evaluated is what the settings name, never the tests' simulated provider.
+                "--cooknote.test.simulated-provider=false",
                 // Not used, but every start of the application checks that it is there.
                 "--cooknote.database.password=not-used-by-the-evaluation"));
         arguments.addAll(Arrays.asList(settings));
         ConfigurableApplicationContext context = new SpringApplicationBuilder(Analyzer.class)
                 .web(WebApplicationType.NONE)
                 .run(arguments.toArray(String[]::new));
-        if (!context.getBean(AiProperties.class).live()) {
+        if (!context.getBean(AiProperties.class).configured()) {
             context.close();
-            throw new IllegalStateException("Set COOKNOTE_ANALYZER to the provider to evaluate. Nothing was sent.");
+            throw new IllegalStateException(
+                    "There is nothing to evaluate: set COOKNOTE_ANALYZER to the provider. Nothing was sent.");
         }
         return context;
     }

@@ -144,7 +144,7 @@ class SensitiveLoggingIT {
             List<UUID> failed = new ArrayList<>();
             for (String mode : modes) {
                 failed.add(SubmissionTestSupport.submit(
-                        client, marker + " title", marker + " flour", text + "\n#fake:" + mode + "-once"));
+                        client, marker + " title", marker + " flour", text + "\n#sim:" + mode + "-once"));
             }
             worker.runOnce();
             assertThat(SubmissionTestSupport.status(jdbc, succeeded)).isEqualTo("SAVED");
@@ -192,7 +192,7 @@ class SensitiveLoggingIT {
     @Test
     void adminActionsLogAndAuditNoContent(CapturedOutput output) {
         String marker = "Aq" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
-        String text = "Marker " + marker + " curry\n" + SubmissionTestSupport.RECIPE + "\n#fake:provider-error";
+        String text = "Marker " + marker + " curry\n" + SubmissionTestSupport.RECIPE + "\n#sim:provider-error";
         String newPassword = "changed-secret-" + marker;
         Set<String> secrets = new LinkedHashSet<>(Set.of(marker, newPassword, AdminTestSupport.PASSWORD, "Simulated"));
         UUID adminId;

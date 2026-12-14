@@ -49,7 +49,7 @@ class SubmissionDeleteIT {
     @Test
     void waitingAndFailedEntriesAreDeletedWithTheirAttempts() {
         try (ApiClient client = newUser(port, "Deleter")) {
-            UUID failed = submit(client, RECIPE + "\n#fake:provider-error");
+            UUID failed = submit(client, RECIPE + "\n#sim:provider-error");
             worker.runOnce();
             UUID pending = submit(client, RECIPE);
 
@@ -94,7 +94,7 @@ class SubmissionDeleteIT {
     void anAdministratorCannotRetryADeletedEntry() {
         try (ApiClient client = newUser(port, "Withdrawer");
                 ApiClient admin = AdminTestSupport.newAdmin(port, jdbc, encoder, "Retrier")) {
-            UUID id = submit(client, RECIPE + "\n#fake:provider-error");
+            UUID id = submit(client, RECIPE + "\n#sim:provider-error");
             worker.runOnce();
             assertThat(delete(client, id).status()).isEqualTo(204);
 

@@ -24,6 +24,7 @@ and update the status of the old one.
 | [0016](0016-frontend-design-system.md) | Frontend design system ("Seed packet") and bundled fonts | Proposed |
 | [0017](0017-live-ai-analyzer-claude-haiku.md) | Live recipe analysis with Claude Haiku 5.5 through Spring AI | Superseded by 0018 |
 | [0018](0018-provider-agnostic-ai-analysis.md) | Recipe analysis with any language model through Spring AI | Accepted |
+| [0019](0019-remove-fake-analyzer.md) | Remove the fake analyzer; analysis needs a configured model | Proposed |
 
 **Statuses:** Proposed → Accepted → (Superseded by ADR-NNNN | Deprecated).
 Only the project owner moves an ADR to Accepted.

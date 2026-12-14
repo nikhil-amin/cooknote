@@ -48,3 +48,8 @@ budget has been approved, and paid API calls are not permitted.
 **Note (2026-12-14, feature 013):** the live analyzer behind this contract is now provider-neutral:
 any Spring AI chat model, chosen by configuration
 ([ADR-0018](0018-provider-agnostic-ai-analysis.md)).
+
+**Note (2026-12-14, feature 014):** the `RecipeAnalyzer` contract and the shared validation stay.
+The deterministic fake analyzer is removed: recipes are analysed by a configured live analyzer or
+not at all, and tests use simulated provider servers
+([ADR-0019](0019-remove-fake-analyzer.md)).

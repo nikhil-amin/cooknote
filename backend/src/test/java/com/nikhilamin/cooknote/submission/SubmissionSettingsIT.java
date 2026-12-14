@@ -36,15 +36,16 @@ class SubmissionSettingsIT {
     private PasswordEncoder passwordEncoder;
 
     @Test
-    void aUserReadsTheLimitAndThatNoProviderIsUsed() {
+    void aUserReadsTheLimitAndThatTheSimulatedModelIsLocal() {
         try (ApiClient client = SubmissionTestSupport.newUser(port, "Settings")) {
             Response response = client.get(SETTINGS);
 
             assertThat(response.status()).as(response.body()).isEqualTo(200);
-            assertThat(response.json().size()).isEqualTo(3);
+            assertThat(response.json().size()).isEqualTo(4);
+            assertThat(response.json().path("aiConfigured").asBoolean()).isTrue();
             assertThat(response.json().path("maxEntryCharacters").asInt()).isEqualTo(12_000);
             assertThat(response.json().path("aiProvider").isNull()).isTrue();
-            assertThat(response.json().path("aiLocal").asBoolean()).isFalse();
+            assertThat(response.json().path("aiLocal").asBoolean()).isTrue();
         }
     }
 
@@ -71,6 +72,7 @@ class SubmissionSettingsIT {
                                     ? null
                                     : json.path("aiProvider").asString())
                     .isEqualTo(name);
+            assertThat(json.path("aiConfigured").asBoolean()).isTrue();
             assertThat(json.path("aiLocal").asBoolean()).isEqualTo(local);
         }
     }

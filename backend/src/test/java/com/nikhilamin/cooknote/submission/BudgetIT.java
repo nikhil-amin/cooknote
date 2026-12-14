@@ -109,7 +109,7 @@ class BudgetIT {
     private PlatformTransactionManager transactionManager;
 
     @Autowired
-    private RecipeAnalyzer fake;
+    private RecipeAnalyzer configured;
 
     private final ScriptedRecipeAnalyzer scripted = new ScriptedRecipeAnalyzer();
     private final List<AnalysisWorker> built = new ArrayList<>();
@@ -139,7 +139,7 @@ class BudgetIT {
                 usages,
                 ai,
                 aiLimits,
-                analyzer,
+                SubmissionTestSupport.provider(analyzer),
                 properties,
                 events,
                 recipeService,
@@ -234,9 +234,9 @@ class BudgetIT {
     }
 
     @Test
-    void aBudgetOfZeroStopsTheFakeToo() {
+    void aBudgetOfZeroStopsAnalysis() {
         AiProperties nothing = new AiProperties(
-                "fake",
+                "openai",
                 null,
                 null,
                 ai.maxOutputTokens(),
@@ -245,11 +245,11 @@ class BudgetIT {
                 BigDecimal.ZERO,
                 ai.dailyAttemptsPerUser(),
                 null,
-                null);
+                ai.connection());
         try (ApiClient client = newUser(port, "Frozen")) {
             UUID id = submit(client, RECIPE);
 
-            workerWith(fake, new AiLimits(usages, nothing, clock)).runOnce();
+            workerWith(configured, new AiLimits(usages, nothing, clock)).runOnce();
 
             assertThat(status(jdbc, id)).isEqualTo("FAILED");
             assertThat(jdbc.queryForObject(
@@ -261,7 +261,7 @@ class BudgetIT {
     @Test
     void withPricesOfZeroNoAmountOfUseReachesTheBudget() {
         AiProperties free = new AiProperties(
-                "fake",
+                "openai",
                 null,
                 null,
                 ai.maxOutputTokens(),
@@ -270,7 +270,7 @@ class BudgetIT {
                 ai.monthlyBudgetUsd(),
                 ai.dailyAttemptsPerUser(),
                 null,
-                null);
+                ai.connection());
         scripted.then(request -> scripted.failure(FailureCategory.PROVIDER_ERROR, 100_000_000, 100_000_000));
         AnalysisWorker unpriced = new AnalysisWorker(
                 submissions,
@@ -278,7 +278,7 @@ class BudgetIT {
                 usages,
                 free,
                 limits,
-                scripted,
+                SubmissionTestSupport.provider(scripted),
                 properties,
                 events,
                 recipeService,

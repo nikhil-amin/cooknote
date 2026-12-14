@@ -1,12 +1,16 @@
 # Test profile: satisfies the required-setting check. The Testcontainers service connection
 # overrides the datasource URL and credentials, so this value is never used to connect.
 cooknote:
+  test:
+    # Never a live analyzer in tests, whatever the developer's environment says (012 FR-019):
+    # SimulatedProviderSettings points the analyzer at a simulated provider in this JVM. A test that
+    # brings its own stub, or runs without an analyzer, sets this to false with its own selector.
+    simulated-provider: true
   database:
     password: test-only-not-a-secret
   analysis:
     # Tests drive analysis through AnalysisWorker.runOnce() (003 research R3).
     poller-enabled: false
-    fake-failure-simulation: true
   ai:
     # Some tests start many analyses as one user; DailyLimitIT sets its own low limit.
     daily-attempts-per-user: 1000
@@ -31,10 +35,11 @@ server:
 
 # Every cached test context keeps its own pool; keep each one small and let idle connections go.
 spring:
-  # Never the live analyzer in tests, whatever the developer's environment says (012 FR-019).
+  # Where the simulated provider is switched off and no selector is given, nothing is configured,
+  # even if the developer's environment names a provider.
   ai:
     model:
-      chat: fake
+      chat: none
   datasource:
     hikari:
       maximum-pool-size: 6

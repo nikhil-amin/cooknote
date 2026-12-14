@@ -14,6 +14,14 @@ export function uniqueUsername(prefix: string): string {
   return `${prefix}_${Math.random().toString(36).slice(2, 12)}`;
 }
 
+/**
+ * A line that makes the simulated provider fail once with `mode`. The marker keeps the text unlike
+ * any it has seen before, because the simulator may outlive one run.
+ */
+export function uniqueOnce(mode: string): string {
+  return `#sim:${mode}-once\nMarker ${uniqueUsername('run')}.`;
+}
+
 /** The home screen's heading: shown once a user is signed in. */
 export function myRecipesHeading(page: Page) {
   return page.getByRole('heading', { level: 1, name: 'My Recipes' });

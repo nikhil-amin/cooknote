@@ -87,9 +87,10 @@ public final class AdminTestSupport {
                 value);
     }
 
-    /** A submission of {@code owner} whose analysis has failed, simulated by {@code #fake:<mode>}. */
+    /** A submission of {@code owner} whose analysis has failed, simulated by {@code #sim:<mode>}. */
     public static UUID failedSubmission(ApiClient owner, JdbcTemplate jdbc, AnalysisWorker worker, String mode) {
-        UUID id = SubmissionTestSupport.submit(owner, SubmissionTestSupport.RECIPE + "\n#fake:" + mode);
+        UUID id = SubmissionTestSupport.submit(
+                owner, SubmissionTestSupport.unique(SubmissionTestSupport.RECIPE + "\n#sim:" + mode));
         analyse(jdbc, worker, id);
         assertThat(SubmissionTestSupport.status(jdbc, id)).isEqualTo("FAILED");
         return id;

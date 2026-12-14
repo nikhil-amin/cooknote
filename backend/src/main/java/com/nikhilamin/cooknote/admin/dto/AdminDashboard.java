@@ -9,7 +9,13 @@ public record AdminDashboard(
 
     /**
      * This UTC month's AI use (012 contracts/admin-api.md). Amounts are US dollars with two
-     * decimals; live attempts are those sent to a real model.
+     * decimals; live attempts are those sent to a real model. {@code configured} says whether AI
+     * analysis is set up (014 FR-010).
      */
-    public record Ai(String monthSpendUsd, String monthBudgetUsd, long monthLiveAttempts, boolean budgetReached) {}
+    public record Ai(
+            boolean configured,
+            String monthSpendUsd,
+            String monthBudgetUsd,
+            long monthLiveAttempts,
+            boolean budgetReached) {}
 }

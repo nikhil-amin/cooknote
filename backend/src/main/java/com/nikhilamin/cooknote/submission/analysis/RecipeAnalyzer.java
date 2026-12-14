@@ -2,8 +2,8 @@ package com.nikhilamin.cooknote.submission.analysis;
 
 /**
  * The contract every analyzer implements (ADR-0005, contracts/analyzer-contract.md). Business
- * logic depends only on this. {@link FakeRecipeAnalyzer} is the default and the only one tests use;
- * {@link ChatModelRecipeAnalyzer} is the live one, over any Spring AI chat model (ADR-0018).
+ * logic depends only on this. {@link ChatModelRecipeAnalyzer} is the implementation, over any Spring
+ * AI chat model (ADR-0018); when none is configured there is no analyzer and entries wait (ADR-0019).
  */
 public interface RecipeAnalyzer {
 

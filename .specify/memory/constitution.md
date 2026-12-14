@@ -1,5 +1,17 @@
 <!--
 Sync Impact Report
+- Version change: 2.1.0 → 3.0.0 (MAJOR: a rule is removed)
+- Modified principles: V. Trustworthy AI Processing. The deterministic fake analyzer is no longer
+  the default or the test analyzer: recipes are analysed only by a configured live analyzer,
+  without one entries wait, and automated tests use simulated provider servers. "fake or real" is
+  now "real or simulated". Technology table row "AI" updated. Approved by the project owner with
+  the feature 014 spec on 2026-12-14.
+- Added sections: none. Removed sections: none.
+- Templates requiring updates: .specify/templates/*.md ✅ no references to the changed wording.
+- Follow-up: requirements.md (FR-AI-19, FR-AI-20, FR-AI-27, FR-ADM-03, NFR-DEV-01), ADR-0019,
+  notes on ADR-0004, ADR-0005 and ADR-0018, and CLAUDE.md, in feature 014
+  (specs/014-remove-fake-analyzer).
+- Previous:
 - Version change: 2.0.1 → 2.1.0 (MINOR: Principle V's live-AI condition generalised)
 - Modified principles: V. Trustworthy AI Processing, last bullet. A live AI call now needs an
   accepted ADR that sets the rules for choosing the provider, the model and the cost limits
@@ -87,7 +99,7 @@ cannot be undone by users.
   output; analysis MUST never modify or overwrite it, and it MUST never be lost. Only its owner
   may edit it, and only before analysis starts or after analysis fails.
 - Business logic MUST depend only on the analyzer contract, never on a specific provider.
-- Every analyzer result (fake or real) MUST be validated against a strict schema and
+- Every analyzer result (real or simulated) MUST be validated against a strict schema and
   business rules before a recipe is created from it; invalid output results in a recorded
   failure.
 - AI MUST NOT invent ingredients, quantities or durations. A recipe is created only from a
@@ -96,8 +108,9 @@ cannot be undone by users.
 - Analysis MUST run asynchronously through PostgreSQL-backed jobs with defined state
   transitions, concurrency control, idempotent retries and crash recovery (ADR-0007).
 - No paid or live AI API call may be made except under an accepted ADR that sets the rules for
-  choosing the provider, the model and the cost limits (ADR-0018). The deterministic fake
-  analyzer is the default and the only analyzer used by automated tests.
+  choosing the provider, the model and the cost limits (ADR-0018). Recipes are analysed only by a
+  configured live analyzer; without one, entries wait. Automated tests use simulated provider
+  servers, never a live provider.
 
 Rationale: AI output is untrusted input; the user's own words are the system of record.
 
@@ -155,7 +168,7 @@ the owner decides.
 | Local runtime | Docker Desktop, Docker Compose | ADR-0004 |
 | Testing | JUnit 5, Mockito, Spring Boot Test, Testcontainers; frontend and E2E tooling chosen in the foundation plan | Principle III |
 | Authentication | Server-side sessions (Spring Security; Spring Session JDBC evaluated) | ADR-0006 |
-| AI | `RecipeAnalyzer` contract; deterministic `FakeRecipeAnalyzer` (default, tests) and one opt-in live analyzer over any Spring AI chat model | ADR-0005, ADR-0018 |
+| AI | `RecipeAnalyzer` contract; one live analyzer over any Spring AI chat model, configured by the owner; simulated providers in tests | ADR-0005, ADR-0018, ADR-0019 |
 | Async processing | PostgreSQL-backed job state; no message broker | ADR-0007 |
 | API | REST under `/api/v1`, OpenAPI documentation, consistent error responses | Requirements NFR-DEV-04 |
 
@@ -209,4 +222,4 @@ assumed or added without that decision.
 - Runtime working guidance for AI assistants lives in `CLAUDE.md` and MUST NOT contradict
   this constitution.
 
-**Version**: 2.1.0 | **Ratified**: 2026-12-07 | **Last Amended**: 2026-12-14
+**Version**: 3.0.0 | **Ratified**: 2026-12-07 | **Last Amended**: 2026-12-14

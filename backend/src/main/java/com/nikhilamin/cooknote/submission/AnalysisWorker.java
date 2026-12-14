@@ -18,12 +18,12 @@ import com.nikhilamin.cooknote.submission.analysis.Usage;
 import com.nikhilamin.cooknote.submission.usage.AiLimits;
 import com.nikhilamin.cooknote.submission.usage.AnalysisUsageRepository;
 import com.nikhilamin.cooknote.submission.usage.CostCalculator;
-import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
@@ -36,6 +36,7 @@ import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.DisposableBean;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -45,7 +46,8 @@ import org.springframework.transaction.support.TransactionTemplate;
  * transaction on a virtual thread with the configured timeout, validate, then complete in a short
  * transaction fenced by the attempt number. Every outcome ends the {@code PROCESSING} state except
  * a crash, which {@link AnalysisRecovery} handles. Each claim also records a usage row, finished
- * with what the answer used (012 research R7).
+ * with what the answer used (012 research R7). When AI analysis is not set up there is no analyzer
+ * and nothing is claimed, so entries wait (014 research R2).
  */
 @Component
 public class AnalysisWorker implements DisposableBean {
@@ -68,7 +70,7 @@ public class AnalysisWorker implements DisposableBean {
     private final AnalysisUsageRepository usages;
     private final AiProperties ai;
     private final AiLimits limits;
-    private final RecipeAnalyzer analyzer;
+    private final @Nullable RecipeAnalyzer analyzer;
     private final SubmissionProperties properties;
     private final SubmissionEventLog events;
     private final RecipeService recipeService;
@@ -84,7 +86,7 @@ public class AnalysisWorker implements DisposableBean {
             // Before the analyzer, so a wrong COOKNOTE_ANALYZER is reported by name at startup.
             AiProperties ai,
             AiLimits limits,
-            RecipeAnalyzer analyzer,
+            ObjectProvider<RecipeAnalyzer> analyzer,
             SubmissionProperties properties,
             SubmissionEventLog events,
             RecipeService recipeService,
@@ -96,7 +98,7 @@ public class AnalysisWorker implements DisposableBean {
         this.usages = usages;
         this.ai = ai;
         this.limits = limits;
-        this.analyzer = analyzer;
+        this.analyzer = analyzer.getIfAvailable();
         this.properties = properties;
         this.events = events;
         this.recipeService = recipeService;
@@ -128,15 +130,16 @@ public class AnalysisWorker implements DisposableBean {
      * any call, and comes back marked as blocked (012 research R8).
      */
     public List<Claimed> claim(int limit) {
+        if (analyzer == null) {
+            return List.of();
+        }
+        var info = analyzer.info();
         List<Claimed> claimed = transaction.execute(status -> {
             var now = clock.instant();
             List<Claimed> rows = submissions.claim(limit, now, properties.lease());
             if (rows.isEmpty()) {
                 return rows;
             }
-            var info = analyzer.info();
-            BigDecimal inputPrice = info.free() ? BigDecimal.ZERO : ai.inputPricePerMtok();
-            BigDecimal outputPrice = info.free() ? BigDecimal.ZERO : ai.outputPricePerMtok();
             boolean paused = limits.budgetState().reached();
             List<Claimed> decided = new ArrayList<>(rows.size());
             for (Claimed row : rows) {
@@ -150,8 +153,8 @@ public class AnalysisWorker implements DisposableBean {
                             row.attemptNo(),
                             row.trigger(),
                             info,
-                            inputPrice,
-                            outputPrice,
+                            ai.inputPricePerMtok(),
+                            ai.outputPricePerMtok(),
                             now);
                     decided.add(row);
                 } else {
@@ -236,7 +239,8 @@ public class AnalysisWorker implements DisposableBean {
     private AnalyzerResult callAnalyzer(Claimed claimed) {
         AnalysisRequest request =
                 new AnalysisRequest(claimed.title(), claimed.ingredients(), claimed.method(), claimed.attemptNo());
-        Future<AnalyzerResult> call = analysisCalls.submit(() -> analyzer.analyze(request));
+        RecipeAnalyzer configured = configuredAnalyzer();
+        Future<AnalyzerResult> call = analysisCalls.submit(() -> configured.analyze(request));
         try {
             AnalyzerResult result = call.get(properties.timeout().toMillis(), TimeUnit.MILLISECONDS);
             if (result == null) {
@@ -268,7 +272,7 @@ public class AnalysisWorker implements DisposableBean {
 
     /** What a call that never answered may have cost (research R6). */
     private Usage estimate(Claimed claimed) {
-        var info = analyzer.info();
+        var info = configuredAnalyzer().info();
         int characters = characters(claimed.title()) + characters(claimed.ingredients()) + characters(claimed.method());
         return new Usage(
                 info.model(),
@@ -276,6 +280,11 @@ public class AnalysisWorker implements DisposableBean {
                 CostCalculator.estimatedInputTokens(characters),
                 ai.maxOutputTokens(),
                 true);
+    }
+
+    /** Only reached for a claimed row, and nothing is claimed without an analyzer. */
+    private RecipeAnalyzer configuredAnalyzer() {
+        return Objects.requireNonNull(analyzer, "no analyzer is configured");
     }
 
     private static int characters(@Nullable String text) {

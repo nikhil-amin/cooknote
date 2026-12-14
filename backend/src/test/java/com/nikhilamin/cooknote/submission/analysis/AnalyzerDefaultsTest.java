@@ -31,13 +31,16 @@ class AnalyzerDefaultsTest {
 
     @ParameterizedTest
     @NullSource
-    @ValueSource(strings = {"fake", "FAKE"})
-    void theFakeAddsNothing(String provider) {
+    @ValueSource(strings = {"", "  ", "none", "None", "fake", "FAKE"})
+    void notConfiguredSelectsNoModelAndAddsNoProviderDefaults(String provider) {
         ConfigurableEnvironment environment =
                 process(provider == null ? Map.of() : Map.of("spring.ai.model.chat", provider));
 
+        assertThat(environment.getProperty("spring.ai.model.chat")).isEqualTo("none");
         assertThat(environment.getPropertySources().contains(AnalyzerDefaults.SOURCE))
                 .isFalse();
+        assertThat(environment.getProperty(AnalyzerDefaults.REMOVED_FAKE_PROPERTY, Boolean.class, false))
+                .isEqualTo(provider != null && provider.equalsIgnoreCase("fake"));
     }
 
     @ParameterizedTest

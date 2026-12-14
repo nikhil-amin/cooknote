@@ -102,7 +102,7 @@ class AdminSubmissionApiIT {
 
     @Test
     void theTextsComeBackUnchanged() {
-        String text = "Chop <b>onions</b> & fry.\n\n  Add \"ghee\" 🧅\ttill golden.\n#fake:provider-error";
+        String text = "Chop <b>onions</b> & fry.\n\n  Add \"ghee\" 🧅\ttill golden.\n#sim:provider-error";
         try (ApiClient admin = admin();
                 ApiClient owner = SubmissionTestSupport.newUser(port, "Owner")) {
             UUID id = SubmissionTestSupport.submit(owner, text);
@@ -177,7 +177,7 @@ class AdminSubmissionApiIT {
             assertThat(json.path("statusChangedAt").asString())
                     .isEqualTo(
                             admin.get(PATH + id).json().path("statusChangedAt").asString());
-            assertThat(response.body()).doesNotContain(ownerName, "#fake");
+            assertThat(response.body()).doesNotContain(ownerName, "#sim");
             // Only the details read above is audited, not the status reads.
             admin.get(PATH + id + "/status");
             assertThat(auditEntries(jdbc, adminId))

@@ -25,6 +25,9 @@ locking semantics are database-specific).
   [ADR-0017](0017-live-ai-analyzer-claude-haiku.md): the Anthropic API, used only when the live
   recipe analyzer is switched on (`COOKNOTE_ANALYZER=claude`). With the default fake analyzer the
   application still runs fully locally. The decision in this ADR is otherwise unchanged.
+  *Note (2026-12-14, feature 014):* the fake analyzer is removed
+  ([ADR-0019](0019-remove-fake-analyzer.md)). With no analyzer configured the application runs
+  fully locally and recipes wait for analysis; a model on this machine analyses them offline.
 
 ## Consequences
 

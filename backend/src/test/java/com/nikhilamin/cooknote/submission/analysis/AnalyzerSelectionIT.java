@@ -43,11 +43,23 @@ class AnalyzerSelectionIT {
     }
 
     @Test
-    void theFakeIsUsedByDefaultAndNoProviderClientExists(CapturedOutput output) {
-        try (ConfigurableApplicationContext app = start("fake")) {
-            assertThat(app.getBean(RecipeAnalyzer.class)).isInstanceOf(FakeRecipeAnalyzer.class);
+    void nothingIsConfiguredByDefault(CapturedOutput output) {
+        // As .env.example has it, whatever the machine's own environment holds.
+        try (ConfigurableApplicationContext app = start("", "--COOKNOTE_ANALYZER=")) {
+            assertThat(app.getBeanNamesForType(RecipeAnalyzer.class)).isEmpty();
             assertThat(app.getBeanNamesForType(ChatModel.class)).isEmpty();
-            assertThat(output.getAll()).contains("Recipe analyzer: fake").doesNotContain(ZERO_PRICES);
+            assertThat(output.getAll())
+                    .contains("Analysis: not set up")
+                    .doesNotContain("Recipe analyzer:", "fake", ZERO_PRICES);
+        }
+    }
+
+    @Test
+    void fakeIsTreatedAsNotConfigured(CapturedOutput output) {
+        try (ConfigurableApplicationContext app = start("fake")) {
+            assertThat(app.getBeanNamesForType(RecipeAnalyzer.class)).isEmpty();
+            assertThat(app.getBeanNamesForType(ChatModel.class)).isEmpty();
+            assertThat(output.getAll()).contains("Analysis: not set up", "the fake analyzer was removed");
         }
     }
 

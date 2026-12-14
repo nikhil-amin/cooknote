@@ -116,3 +116,9 @@ Changes from ADR-0017:
   includes `/v1` (Groq: `https://api.groq.com/openai/v1`); "no retries" means
   `spring.ai.retry.max-attempts=0`; the starters' non-chat models are switched off in
   `application.yaml`, or the app cannot start without an OpenAI key.
+
+## Note from feature 014
+
+- 2026-12-14: the fake analyzer is removed
+  ([ADR-0019](0019-remove-fake-analyzer.md)). There is no fake default and no fake in tests; the
+  default is "not configured", in which entries wait. The rest of this decision is unchanged.

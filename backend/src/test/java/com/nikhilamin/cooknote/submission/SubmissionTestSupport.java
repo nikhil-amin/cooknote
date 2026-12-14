@@ -4,8 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.nikhilamin.cooknote.account.ApiClient;
 import com.nikhilamin.cooknote.account.ApiClient.Response;
+import com.nikhilamin.cooknote.submission.analysis.RecipeAnalyzer;
 import java.util.Map;
 import java.util.UUID;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.support.StaticListableBeanFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /** Helpers for submission integration tests: users, submissions and direct database reads. */
@@ -17,12 +20,25 @@ public final class SubmissionTestSupport {
 
     public static final String INGREDIENTS = "2 onions\n3 tomatoes\n200g paneer\nsalt to taste";
 
-    /** A method the fake analyzer turns into a valid recipe, also as the only text of an old entry. */
+    /** A method the simulated provider turns into a valid recipe, also as the only text of an old entry. */
     public static final String RECIPE = "I take two onions and three tomatoes, chop them finely. Heat some oil, add"
             + " mustard seeds and curry leaves. Then add onions and cook until golden. Add tomatoes, turmeric,"
             + " chilli powder and salt. Cook until soft. Add paneer and cook for five more minutes.";
 
     private SubmissionTestSupport() {}
+
+    /** The analyzer as the worker takes it, for tests that build a worker by hand. */
+    public static ObjectProvider<RecipeAnalyzer> provider(RecipeAnalyzer analyzer) {
+        return new StaticListableBeanFactory(Map.of("analyzer", analyzer)).getBeanProvider(RecipeAnalyzer.class);
+    }
+
+    /**
+     * The text with a random line, so that a {@code #sim:…-once} line fails once in this test: the
+     * simulated provider, shared by the whole run, fails the first request it has not seen before.
+     */
+    public static String unique(String text) {
+        return text + "\nMarker " + UUID.randomUUID() + ".";
+    }
 
     /** A new account, signed in on the returned client. */
     public static ApiClient newUser(int port, String prefix) {

@@ -30,9 +30,10 @@ spring:
       initialize-schema: never
   ai:
     model:
-      # Feature 013 (contracts/configuration.md): "fake", or the Spring AI chat model that receives
-      # recipe text. AnalyzerDefaults passes COOKNOTE_AI_MODEL, _BASE_URL and _API_KEY to it.
-      chat: ${COOKNOTE_ANALYZER:fake}
+      # Features 013 and 014 (contracts/configuration.md): empty (AI analysis not set up, so recipes
+      # wait), or the Spring AI chat model that receives recipe text. AnalyzerDefaults passes
+      # COOKNOTE_AI_MODEL, _BASE_URL and _API_KEY to it.
+      chat: ${COOKNOTE_ANALYZER:}
       # CookNote only uses chat. The starters would otherwise build these, and need a key to start.
       embedding: none
       image: none
@@ -67,14 +68,13 @@ cooknote:
     timeout: ${COOKNOTE_ANALYSIS_TIMEOUT:30s}
     lease: ${COOKNOTE_ANALYSIS_LEASE:2m}
     max-recoveries: ${COOKNOTE_ANALYSIS_MAX_RECOVERIES:3}
-    fake-failure-simulation: ${COOKNOTE_FAKE_ANALYZER_FAILURE_SIMULATION:false}
     # Test-only switch: integration tests drive the worker step by step (research R3). Not in .env.
     poller-enabled: true
   entry:
     # Feature 012 (contracts/configuration.md, research R10): title, ingredients and method together.
     max-characters: ${COOKNOTE_ENTRY_MAX_CHARACTERS:12000}
   ai:
-    # Features 012 and 013 (contracts/configuration.md). Anything but "fake" sends recipe text to a model.
+    # Features 012 to 014 (contracts/configuration.md). Anything but "none" sends recipe text to a model.
     provider: ${spring.ai.model.chat}
     provider-name: ${COOKNOTE_AI_PROVIDER_NAME:}
     local: ${COOKNOTE_AI_LOCAL:}

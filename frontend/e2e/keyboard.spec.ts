@@ -22,6 +22,7 @@ import {
   tabTo,
   uniqueUsername,
   waitForStatusText,
+  uniqueOnce,
 } from './helpers';
 
 // SC-008: the account flows work with the keyboard alone, with visible focus on each step.
@@ -95,11 +96,11 @@ test('add a recipe, then reorder and remove in the editor, using only the keyboa
   await page.keyboard.press('Enter');
   await expect(page.getByLabel('Recipe name')).toHaveValue('Keyboard curry');
 
-  const moveTomatoesUp = page.getByRole('button', { name: 'Move up tomatoes' });
+  const moveTomatoesUp = page.getByRole('button', { name: 'Move up three tomatoes' });
   await tabTo(page, moveTomatoesUp, 80);
   await page.keyboard.press('Enter');
   await expect(page.getByRole('group', { name: 'Ingredient 1' }).getByLabel('Name')).toHaveValue(
-    'tomatoes',
+    'three tomatoes',
   );
   await expect(moveTomatoesUp).toBeFocused();
   await expectVisibleFocus(moveTomatoesUp);
@@ -447,7 +448,7 @@ test('an administrator signs in and retries a failed analysis using only the key
   const stuck = recipeText(`${marker} paneer`);
   await submitRecipeViaUi(owner, {
     ...stuck,
-    method: `${stuck.method}\n#fake:provider-error-once`,
+    method: `${stuck.method}\n${uniqueOnce('provider-error')}`,
   });
   await openEntryViaUi(owner, stuck.title);
   await waitForStatusText(owner, 'The AI review failed.');
