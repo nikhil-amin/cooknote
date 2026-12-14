@@ -41,6 +41,25 @@ class FakeRecipeAnalyzerTest {
         }
     }
 
+    // 012: what the fake reports about itself and each answer (contracts/analyzer-contract.md).
+    @Test
+    void reportsItselfAsFakeAndUsesNothing() {
+        AnalyzerResult result = analyzer.analyze(new AnalysisRequest("Dal", "1 cup dal", "Boil the dal.", 1));
+
+        assertThat(analyzer.info()).isEqualTo(new AnalyzerInfo("fake", "fake"));
+        assertThat(((AnalyzerResult.RawOutput) result).usage()).isEqualTo(new Usage("fake", "fake", 0, 0, false));
+    }
+
+    @Test
+    void aSimulatedFailureAlsoUsesNothing() {
+        var simulating = new FakeRecipeAnalyzer(WordLists.load(), true);
+
+        AnalyzerResult result =
+                simulating.analyze(new AnalysisRequest("Dal", "1 cup dal", "Boil.\n#fake:rate-limited", 1));
+
+        assertThat(((AnalyzerResult.ProviderFailure) result).usage()).isEqualTo(new Usage("fake", "fake", 0, 0, false));
+    }
+
     @Test
     void referenceSetHasAtLeastTenCases() throws IOException {
         assertThat(referenceCases().count()).isGreaterThanOrEqualTo(10);

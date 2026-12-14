@@ -25,9 +25,24 @@
         <maven-enforcer-plugin.version>3.7.0</maven-enforcer-plugin.version>
         <spotless-maven-plugin.version>3.12.0</spotless-maven-plugin.version>
         <webp-imageio.version>0.11.0</webp-imageio.version>
+        <spring-ai.version>2.1.0</spring-ai.version>
+        <!-- "live-ai" tests call the paid API; only the owner runs them, with -Pai-eval (012 research R13). -->
+        <excludedGroups>live-ai</excludedGroups>
         <!-- The WebP library loads a JNI library; Java 24+ asks for an explicit opt-in (ADR-0015). -->
         <native-access.arg>--enable-native-access=ALL-UNNAMED</native-access.arg>
     </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>org.springframework.ai</groupId>
+                <artifactId>spring-ai-bom</artifactId>
+                <version>${spring-ai.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
 
     <dependencies>
         <dependency>
@@ -76,6 +91,12 @@
             <groupId>com.github.usefulness</groupId>
             <artifactId>webp-imageio</artifactId>
             <version>${webp-imageio.version}</version>
+        </dependency>
+        <!-- Live recipe analysis (012, ADR-0017): the model module only, without the starter, so
+             nothing is configured unless COOKNOTE_ANALYZER=claude. Brings anthropic-java. -->
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-anthropic</artifactId>
         </dependency>
         <dependency>
             <groupId>org.postgresql</groupId>
@@ -222,4 +243,30 @@
             </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <!-- The owner's accuracy evaluation against the live model (012 research R13). It needs
+             ANTHROPIC_API_KEY and costs money: ".\mvnw -Pai-eval test". -->
+        <profile>
+            <id>ai-eval</id>
+            <properties>
+                <excludedGroups></excludedGroups>
+                <groups>live-ai</groups>
+            </properties>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-surefire-plugin</artifactId>
+                        <configuration>
+                            <!-- Not named like a unit test, so it must be named here. -->
+                            <includes>
+                                <include>**/LiveAccuracyEvaluation.java</include>
+                            </includes>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 </project>

@@ -18,6 +18,12 @@ const FIGURES = {
   totalRecipes: 945,
   pendingSubmissions: 3,
   failedSubmissions: 7,
+  ai: {
+    monthSpendUsd: '1.24',
+    monthBudgetUsd: '5.00',
+    monthLiveAttempts: 37,
+    budgetReached: false,
+  },
 };
 
 const show = () => renderRoute(<AdminDashboardPage />, { path: '/admin' });
@@ -33,7 +39,7 @@ describe('AdminDashboardPage', () => {
     mockedGet.mockReset();
   });
 
-  it('says it is loading, then lists the four figures with their labels', async () => {
+  it('says it is loading, then lists the figures with their labels', async () => {
     mockedGet.mockResolvedValue(okResult(FIGURES));
     show();
 
@@ -45,6 +51,7 @@ describe('AdminDashboardPage', () => {
       ['Total recipes', '945'],
       ['Pending submissions (waiting or in progress)', '3'],
       ['Failed submissions', '7'],
+      ['AI usage this month', 'US$1.24 of US$5.00'],
     ]);
     expect(mockedGet).toHaveBeenCalledWith('/api/v1/admin/dashboard');
     expect(document.title).toContain('Admin dashboard');
@@ -101,6 +108,27 @@ describe('AdminDashboardPage', () => {
 
     expect(
       screen.getByText('Password changed. Other devices have been signed out.'),
+    ).toBeInTheDocument();
+  });
+
+  // 012 (FR-017): this month's AI spend against the budget.
+  it('shows the AI reviews, without a budget warning while money is left', async () => {
+    mockedGet.mockResolvedValue(okResult(FIGURES));
+    show();
+
+    expect(await screen.findByText('37 AI reviews')).toBeInTheDocument();
+    expect(screen.queryByText('Budget reached')).not.toBeInTheDocument();
+  });
+
+  it('says when the budget is reached, in words', async () => {
+    mockedGet.mockResolvedValue(
+      okResult({ ...FIGURES, ai: { ...FIGURES.ai, monthSpendUsd: '5.00', budgetReached: true } }),
+    );
+    show();
+
+    expect(await screen.findByText('Budget reached')).toBeInTheDocument();
+    expect(
+      screen.getByText('New AI reviews are paused until next month or until the budget is raised.'),
     ).toBeInTheDocument();
   });
 });

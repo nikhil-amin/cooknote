@@ -1,0 +1,43 @@
+{
+  "id": "09-thali-two-parts",
+  "title": "Lemon rice with chutney",
+  "ingredients": "2 cups cooked rice\n1 lemon\n1 spoon mustard seeds\n1/2 coconut\n2 green chillies",
+  "method": "For the rice, temper mustard seeds, add rice and lemon juice. For the chutney, grind the coconut with the chillies.",
+  "expect": {
+    "ingredients": [
+      {
+        "name": "rice",
+        "quantity": "2",
+        "unit": "cups"
+      },
+      {
+        "name": "lemon",
+        "quantity": "1",
+        "unit": null
+      },
+      {
+        "name": "mustard",
+        "quantity": "1",
+        "unit": "spoon"
+      },
+      {
+        "name": "coconut",
+        "quantity": "1/2",
+        "unit": null
+      },
+      {
+        "name": "chill",
+        "quantity": "2",
+        "unit": null
+      }
+    ],
+    "prepMinutes": null,
+    "cookMinutes": null,
+    "waitingMinutes": [],
+    "stepOrder": [
+      "temper",
+      "grind"
+    ],
+    "forbiddenText": []
+  }
+}

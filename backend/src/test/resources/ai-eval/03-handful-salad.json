@@ -1,0 +1,33 @@
+{
+  "id": "03-handful-salad",
+  "title": "Sprout salad",
+  "ingredients": "a handful of moong sprouts\nhalf a cucumber\njuice of 1 lemon\nsalt and pepper to taste",
+  "method": "Chop the cucumber. Toss everything together with the lemon juice.",
+  "expect": {
+    "ingredients": [
+      {
+        "name": "sprouts",
+        "quantity": "a handful",
+        "unit": null
+      },
+      {
+        "name": "salt",
+        "quantity": null,
+        "unit": null
+      },
+      {
+        "name": "pepper",
+        "quantity": null,
+        "unit": null
+      }
+    ],
+    "prepMinutes": null,
+    "cookMinutes": null,
+    "waitingMinutes": [],
+    "stepOrder": [
+      "chop",
+      "toss"
+    ],
+    "forbiddenText": []
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "id": "11-egg-bhurji",
+  "title": "Egg bhurji",
+  "ingredients": "3 eggs\n1 onion\n1 tomato\noil as needed\nsalt to taste",
+  "method": "Fry onion and tomato in oil, break in the eggs and scramble until set.",
+  "expect": {
+    "ingredients": [
+      {
+        "name": "egg",
+        "quantity": "3",
+        "unit": null
+      },
+      {
+        "name": "onion",
+        "quantity": "1",
+        "unit": null
+      },
+      {
+        "name": "tomato",
+        "quantity": "1",
+        "unit": null
+      },
+      {
+        "name": "oil",
+        "quantity": null,
+        "unit": null
+      },
+      {
+        "name": "salt",
+        "quantity": null,
+        "unit": null
+      }
+    ],
+    "prepMinutes": null,
+    "cookMinutes": null,
+    "waitingMinutes": [],
+    "stepOrder": [
+      "fry",
+      "egg"
+    ],
+    "forbiddenText": []
+  }
+}

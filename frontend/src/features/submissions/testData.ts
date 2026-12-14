@@ -36,9 +36,17 @@ export function processing(overrides: Partial<Submission> = {}): Submission {
   });
 }
 
+/** What the server says blocks a retry, when a test does not say. */
+function blockedByDefault(retry: Partial<NonNullable<Submission['retry']>>) {
+  if (retry.availableInSeconds === null) {
+    return 'RETRY_LIMIT';
+  }
+  return retry.allowed === true ? null : 'COOLDOWN';
+}
+
 export function failed(
   retry: Partial<NonNullable<Submission['retry']>> = {},
-  kind = 'ANALYSIS_FAILED',
+  kind: NonNullable<Submission['failure']>['kind'] = 'ANALYSIS_FAILED',
 ): Submission {
   const atLimit = retry.availableInSeconds === null;
   return submission({
@@ -46,8 +54,15 @@ export function failed(
     statusChangedAt: '2026-12-10T09:15:04Z',
     editable: !atLimit,
     lockReason: atLimit ? 'RETRY_LIMIT_REACHED' : null,
-    failure: { kind: kind as 'ANALYSIS_FAILED' | 'ANALYSER_UNAVAILABLE' },
-    retry: { allowed: false, availableInSeconds: 3, retriesUsed: 0, maxRetries: 5, ...retry },
+    failure: { kind },
+    retry: {
+      allowed: false,
+      availableInSeconds: 3,
+      blockedBy: blockedByDefault(retry),
+      retriesUsed: 0,
+      maxRetries: 5,
+      ...retry,
+    },
   });
 }
 

@@ -6,6 +6,8 @@ import com.nikhilamin.cooknote.recipe.RecipeContentRules;
 import com.nikhilamin.cooknote.recipe.dto.RecipePhoto;
 import com.nikhilamin.cooknote.shared.web.FieldError;
 import com.nikhilamin.cooknote.shared.web.ValidationFailedException;
+import com.nikhilamin.cooknote.submission.SubmissionErrors.AnalysisPausedException;
+import com.nikhilamin.cooknote.submission.SubmissionErrors.DailyAnalysisLimitReachedException;
 import com.nikhilamin.cooknote.submission.SubmissionErrors.RetryLimitReachedException;
 import com.nikhilamin.cooknote.submission.SubmissionErrors.RetryNotYetAvailableException;
 import com.nikhilamin.cooknote.submission.SubmissionErrors.SubmissionAlreadySavedException;
@@ -16,6 +18,7 @@ import com.nikhilamin.cooknote.submission.SubmissionErrors.SubmissionVersionConf
 import com.nikhilamin.cooknote.submission.SubmissionEventLog.Event;
 import com.nikhilamin.cooknote.submission.dto.SubmissionPage;
 import com.nikhilamin.cooknote.submission.dto.SubmissionResponse;
+import com.nikhilamin.cooknote.submission.usage.AiLimits;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -39,6 +42,8 @@ public class SubmissionService {
     private final SubmissionRepository submissions;
     private final PhotoService photoService;
     private final SubmissionProperties properties;
+    private final EntryProperties entry;
+    private final AiLimits limits;
     private final SubmissionEventLog events;
     private final Clock clock;
 
@@ -46,11 +51,15 @@ public class SubmissionService {
             SubmissionRepository submissions,
             PhotoService photoService,
             SubmissionProperties properties,
+            EntryProperties entry,
+            AiLimits limits,
             SubmissionEventLog events,
             Clock clock) {
         this.submissions = submissions;
         this.photoService = photoService;
         this.properties = properties;
+        this.entry = entry;
+        this.limits = limits;
         this.events = events;
         this.clock = clock;
     }
@@ -62,7 +71,7 @@ public class SubmissionService {
      */
     @Transactional
     public SubmissionResponse submit(UUID ownerId, EntryTexts texts, @Nullable ProcessedPhoto photo) {
-        EntryRules.require(texts);
+        EntryRules.require(texts, entry.maxCharacters());
         UUID id = UUID.randomUUID();
         UUID recipeId = UUID.randomUUID();
         Instant now = clock.instant().truncatedTo(ChronoUnit.MICROS);
@@ -71,12 +80,12 @@ public class SubmissionService {
             photoService.attachToNewSubmission(ownerId, id, recipeId, photo, now);
         }
         events.record(Event.SUBMITTED, id, ownerId, null, null);
-        return toResponse(owned(id, ownerId));
+        return toResponse(ownerId, owned(id, ownerId));
     }
 
     @Transactional(readOnly = true)
     public SubmissionResponse get(UUID ownerId, UUID id) {
-        return toResponse(owned(id, ownerId));
+        return toResponse(ownerId, owned(id, ownerId));
     }
 
     /** The owner's unfinished entries, newest first, one page. */
@@ -128,7 +137,7 @@ public class SubmissionService {
     @Transactional
     public SubmissionResponse update(
             UUID ownerId, UUID id, EntryTexts texts, int version, boolean removePhoto, @Nullable ProcessedPhoto photo) {
-        EntryRules.require(texts);
+        EntryRules.require(texts, entry.maxCharacters());
         Instant now = clock.instant().truncatedTo(ChronoUnit.MICROS);
         if (submissions.updateEntry(id, ownerId, texts, version, properties.maxRetries(), now) != 1) {
             throw notEditable(owned(id, ownerId));
@@ -140,7 +149,7 @@ public class SubmissionService {
             photoService.removeFromSubmission(ownerId, id, row.plannedRecipeId());
         }
         events.record(Event.ENTRY_EDITED, id, ownerId, null, null);
-        return toResponse(row);
+        return toResponse(ownerId, row);
     }
 
     /**
@@ -185,15 +194,18 @@ public class SubmissionService {
     @Transactional
     public RetryOutcome retry(UUID ownerId, UUID id) {
         Instant now = clock.instant();
+        if (owned(id, ownerId).status() == SubmissionStatus.FAILED) {
+            requireWithinLimits(ownerId, id, now);
+        }
         if (submissions.retry(id, ownerId, now, properties.retryCooldown(), properties.maxRetries()) == 1) {
             SubmissionRow row = owned(id, ownerId);
             events.record(Event.RETRY_REQUESTED, id, ownerId, null, null);
-            return new RetryOutcome(true, toResponse(row));
+            return new RetryOutcome(true, toResponse(ownerId, row));
         }
         SubmissionRow row = owned(id, ownerId);
         switch (row.status()) {
             case PENDING_ANALYSIS, PROCESSING -> {
-                return new RetryOutcome(false, toResponse(row));
+                return new RetryOutcome(false, toResponse(ownerId, row));
             }
             case SAVED -> {
                 events.record(Event.RETRY_REFUSED, id, ownerId, null, null);
@@ -212,6 +224,27 @@ public class SubmissionService {
         }
     }
 
+    /** Refuses a retry that the analysis would only turn down again (012 FR-012, FR-013a). */
+    private void requireWithinLimits(UUID ownerId, UUID id, Instant now) {
+        requireBudget(ownerId, id, now);
+        AiLimits.DailyState daily = limits.dailyState(ownerId);
+        Instant availableAt = daily.availableAt();
+        if (availableAt != null) {
+            events.record(Event.RETRY_REFUSED, id, ownerId, null, null);
+            throw new DailyAnalysisLimitReachedException(
+                    daily.limit(), availableAt, Math.max(1, RetryPolicy.secondsUntil(availableAt, now)));
+        }
+    }
+
+    private void requireBudget(UUID actorId, UUID id, Instant now) {
+        AiLimits.BudgetState budget = limits.budgetState();
+        if (budget.reached()) {
+            events.record(Event.RETRY_REFUSED, id, actorId, null, null);
+            throw new AnalysisPausedException(
+                    budget.resumesAt(), Math.max(1, RetryPolicy.secondsUntil(budget.resumesAt(), now)));
+        }
+    }
+
     /**
      * Administrator retry of anyone's failed submission (009 FR-015, FR-016, research R5). The
      * owner's cooldown and limit do not apply. The row is locked before its status is read, so the
@@ -223,6 +256,7 @@ public class SubmissionService {
     @Transactional
     public boolean adminRetry(UUID adminId, UUID id) {
         SubmissionStatus status = submissions.lockForAdmin(id).orElseThrow(SubmissionNotFoundException::new);
+        requireBudget(adminId, id, clock.instant());
         switch (status) {
             case PENDING_ANALYSIS, PROCESSING -> {
                 return false;
@@ -257,15 +291,25 @@ public class SubmissionService {
     }
 
     /** The API view of a row (contracts/submissions-api.md). */
-    private SubmissionResponse toResponse(SubmissionRow row) {
+    private SubmissionResponse toResponse(UUID ownerId, SubmissionRow row) {
         SubmissionResponse.Failure failure = null;
         SubmissionResponse.Retry retry = null;
         if (row.status() == SubmissionStatus.FAILED && row.lastFailureCategory() != null) {
             failure = new SubmissionResponse.Failure(row.lastFailureCategory().userKind());
-            RetryPolicy.State state =
-                    RetryPolicy.of(properties).state(row.retryCount(), row.lastFailedAt(), clock.instant());
+            AiLimits.BudgetState budget = limits.budgetState();
+            RetryPolicy.State state = RetryPolicy.of(properties)
+                    .state(
+                            row.retryCount(),
+                            row.lastFailedAt(),
+                            clock.instant(),
+                            budget.reached() ? budget.resumesAt() : null,
+                            limits.dailyState(ownerId).availableAt());
             retry = new SubmissionResponse.Retry(
-                    state.allowed(), state.availableInSeconds(), state.retriesUsed(), state.maxRetries());
+                    state.allowed(),
+                    state.availableInSeconds(),
+                    state.blockedBy(),
+                    state.retriesUsed(),
+                    state.maxRetries());
         }
         SubmissionResponse.LockReason lockReason = lockReason(row);
         return new SubmissionResponse(

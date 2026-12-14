@@ -55,4 +55,22 @@ describe('RetryCountdown', () => {
     expect(screen.getByText('You can retry in 5 s')).toBeVisible();
     expect(screen.getByRole('status')).toHaveTextContent('You can retry in 5 seconds.');
   });
+
+  // 012: a daily limit is hours away; the page names the time, so no seconds are shown.
+  it('can count down without showing the seconds', () => {
+    const onElapsed = vi.fn();
+    render(<RetryCountdown seconds={2} onElapsed={onElapsed} quiet />);
+
+    expect(screen.queryByText(/You can retry in/)).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    act(() => {
+      vi.advanceTimersByTime(1_000);
+    });
+    act(() => {
+      vi.advanceTimersByTime(1_000);
+    });
+
+    expect(onElapsed).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('status')).toHaveTextContent('You can retry now.');
+  });
 });

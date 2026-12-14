@@ -33,17 +33,34 @@ class RetryPolicyTest {
 
     @Test
     void allowedOnlyWhenCooldownPassedAndBelowTheLimit() {
-        assertThat(policy.state(0, FAILED_AT, FAILED_AT.plusSeconds(10)))
-                .isEqualTo(new RetryPolicy.State(false, 50L, 0, 5));
-        assertThat(policy.state(4, FAILED_AT, FAILED_AT.plusSeconds(61)))
-                .isEqualTo(new RetryPolicy.State(true, 0L, 4, 5));
+        assertThat(policy.state(0, FAILED_AT, FAILED_AT.plusSeconds(10), null, null))
+                .isEqualTo(new RetryPolicy.State(false, 50L, RetryPolicy.BlockedBy.COOLDOWN, 0, 5));
+        assertThat(policy.state(4, FAILED_AT, FAILED_AT.plusSeconds(61), null, null))
+                .isEqualTo(new RetryPolicy.State(true, 0L, null, 4, 5));
     }
 
     @Test
     void limitReachedAtMaxRetriesWithNoWaitTime() {
         assertThat(policy.limitReached(4)).isFalse();
         assertThat(policy.limitReached(5)).isTrue();
-        assertThat(policy.state(5, FAILED_AT, FAILED_AT.plusSeconds(3600)))
-                .isEqualTo(new RetryPolicy.State(false, null, 5, 5));
+        assertThat(policy.state(5, FAILED_AT, FAILED_AT.plusSeconds(3600), null, null))
+                .isEqualTo(new RetryPolicy.State(false, null, RetryPolicy.BlockedBy.RETRY_LIMIT, 5, 5));
+    }
+
+    @Test
+    void theBudgetBlocksFirstThenTheDailyLimitThenTheCooldown() {
+        Instant now = FAILED_AT.plusSeconds(10);
+        Instant budget = now.plusSeconds(1_000);
+        Instant daily = now.plusSeconds(500);
+
+        assertThat(policy.state(5, FAILED_AT, now, budget, daily))
+                .isEqualTo(new RetryPolicy.State(false, 1_000L, RetryPolicy.BlockedBy.BUDGET, 5, 5));
+        assertThat(policy.state(0, FAILED_AT, now, null, daily))
+                .isEqualTo(new RetryPolicy.State(false, 500L, RetryPolicy.BlockedBy.DAILY_LIMIT, 0, 5));
+        assertThat(policy.state(0, FAILED_AT, now, null, null))
+                .isEqualTo(new RetryPolicy.State(false, 50L, RetryPolicy.BlockedBy.COOLDOWN, 0, 5));
+        // Waiting out the cooldown would not help an entry with no retries left.
+        assertThat(policy.state(5, FAILED_AT, now, null, null))
+                .isEqualTo(new RetryPolicy.State(false, null, RetryPolicy.BlockedBy.RETRY_LIMIT, 5, 5));
     }
 }

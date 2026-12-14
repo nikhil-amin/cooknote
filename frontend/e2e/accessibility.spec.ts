@@ -118,9 +118,18 @@ for (const viewport of VIEWPORTS) {
       await registerViaUi(page, uniqueUsername('AxeCook'));
       const label = (name: string) => `${name} (${viewport.name})`;
 
+      // 012 SC-007: scan the form as it is with the live analyzer on. The settings are answered by
+      // the test, so no provider is involved.
+      await page.route(
+        (url) => url.pathname === '/api/v1/submissions/settings',
+        (route) => route.fulfill({ json: { maxEntryCharacters: 12000, aiProvider: 'ANTHROPIC' } }),
+      );
+      const notice = page.getByText('are sent to Anthropic, an AI provider', { exact: false });
+
       for (const screen of RECIPE_SCREENS) {
         await page.goto(screen.path);
         await checkScreen(page, screen, label(`${screen.path} empty`));
+        await expect(notice).toBeVisible();
       }
 
       const failing = recipeText('Failing paneer');
@@ -130,6 +139,7 @@ for (const viewport of VIEWPORTS) {
       });
       await openEntryViaUi(page, failing.title);
       await waitForStatusText(page, 'The AI review failed.');
+      await expect(notice).toBeVisible();
       await checkScreen(page, { path: '', primary: 'Save changes' }, label('failed entry'));
       await page.getByRole('button', { name: 'Delete', exact: true }).click();
       await expect(page.getByRole('dialog', { name: 'Delete this recipe?' })).toBeVisible();

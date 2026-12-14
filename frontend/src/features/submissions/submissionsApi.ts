@@ -45,10 +45,15 @@ export interface EntryUpdate extends RecipeEntry {
   removePhoto: boolean;
 }
 
+/** In order of precedence (012 contracts/submissions-api.md). */
+export type BlockedBy = 'BUDGET' | 'DAILY_LIMIT' | 'COOLDOWN' | 'RETRY_LIMIT';
+
 export interface RetryState {
   allowed: boolean;
   /** Seconds until a retry is allowed; 0 when allowed; null when the limit is reached. */
   availableInSeconds: number | null;
+  /** Why a retry is not allowed now; null when it is. */
+  blockedBy: BlockedBy | null;
   retriesUsed: number;
   maxRetries: number;
 }
@@ -70,9 +75,17 @@ export interface Submission {
   statusChangedAt: string;
   editable: boolean;
   lockReason: LockReason | null;
-  failure: { kind: 'ANALYSIS_FAILED' | 'ANALYSER_UNAVAILABLE' } | null;
+  failure: { kind: 'ANALYSIS_FAILED' | 'ANALYSER_UNAVAILABLE' | 'DAILY_LIMIT_REACHED' } | null;
   retry: RetryState | null;
   recipeId: string | null;
+}
+
+/** What the entry form needs to know before it sends (012 FR-008, FR-009). */
+export interface SubmissionSettings {
+  /** The most code points title, ingredients and method may hold together. */
+  maxEntryCharacters: number;
+  /** Who the texts are sent to; null when no provider is used. */
+  aiProvider: 'ANTHROPIC' | null;
 }
 
 export interface SubmissionSummary {
@@ -209,6 +222,17 @@ export async function deleteEntry(id: string): Promise<SubmissionOutcome<null>> 
 /** POST /api/v1/submissions/{id}/retry: Retry Analysis (FR-015–FR-017); 202 or 200. */
 export async function retrySubmission(id: string): Promise<SubmissionOutcome<Submission>> {
   return outcome(await postJson<Submission>(`${path(id)}/retry`), isSubmission);
+}
+
+/** GET /api/v1/submissions/settings: the form's character limit and the AI notice. */
+export async function getSubmissionSettings(): Promise<SubmissionOutcome<SubmissionSettings>> {
+  return outcome(
+    await getJson<SubmissionSettings>(`${BASE}/settings`),
+    (body) =>
+      typeof body === 'object' &&
+      body !== null &&
+      typeof (body as Record<string, unknown>).maxEntryCharacters === 'number',
+  );
 }
 
 export const PAGE_SIZE = 20;

@@ -13,7 +13,7 @@ class EntryRulesTest {
     private static final String EMOJI = "🍅";
 
     private static List<FieldError> check(String title, String ingredients, String method) {
-        return EntryRules.check(new EntryTexts(title, ingredients, method));
+        return EntryRules.check(new EntryTexts(title, ingredients, method), Integer.MAX_VALUE);
     }
 
     @Test
@@ -48,5 +48,24 @@ class EntryRulesTest {
     @Test
     void neverShowsTheTextsWhenPrinted() {
         assertThat(new EntryTexts("secret", "secret", "secret")).hasToString("EntryTexts[]");
+    }
+
+    @Test
+    void theThreeTextsTogetherStayWithinTheTotalCountedInCodePoints() {
+        String tomato = "\uD83C\uDF45";
+        EntryTexts atLimit = new EntryTexts(tomato.repeat(10), "a".repeat(5), "b".repeat(5));
+        assertThat(EntryRules.check(atLimit, 20)).isEmpty();
+
+        EntryTexts over = new EntryTexts("t".repeat(45), "i".repeat(5_000), "m".repeat(7_300));
+        assertThat(EntryRules.check(over, 12_000))
+                .containsExactly(
+                        new FieldError("entry", "TOO_LONG", "Use at most 12,000 characters in total (now 12,345)."));
+    }
+
+    @Test
+    void theTotalIsReportedTogetherWithTheFieldErrors() {
+        EntryTexts texts = new EntryTexts(" ", "i".repeat(30), "m");
+
+        assertThat(EntryRules.check(texts, 20)).extracting(FieldError::field).containsExactly("title", "entry");
     }
 }

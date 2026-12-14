@@ -6,8 +6,10 @@ import com.nikhilamin.cooknote.photo.ProcessedPhoto;
 import com.nikhilamin.cooknote.shared.web.FieldError;
 import com.nikhilamin.cooknote.shared.web.ValidationFailedException;
 import com.nikhilamin.cooknote.submission.SubmissionErrors.SubmissionNotFoundException;
+import com.nikhilamin.cooknote.submission.analysis.AiProperties;
 import com.nikhilamin.cooknote.submission.dto.SubmissionPage;
 import com.nikhilamin.cooknote.submission.dto.SubmissionResponse;
+import com.nikhilamin.cooknote.submission.dto.SubmissionSettingsResponse;
 import com.nikhilamin.cooknote.submission.dto.SubmitRequest;
 import com.nikhilamin.cooknote.submission.dto.UpdateEntryRequest;
 import io.swagger.v3.oas.annotations.Operation;
@@ -47,9 +49,24 @@ public class SubmissionController {
     private final SubmissionService service;
     private final PhotoService photoService;
 
-    public SubmissionController(SubmissionService service, PhotoService photoService) {
+    private final EntryProperties entry;
+    private final AiProperties ai;
+
+    public SubmissionController(
+            SubmissionService service, PhotoService photoService, EntryProperties entry, AiProperties ai) {
         this.service = service;
         this.photoService = photoService;
+        this.entry = entry;
+        this.ai = ai;
+    }
+
+    @GetMapping(path = "/settings", produces = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(
+            summary = "Get the entry settings",
+            description = "The total character limit, and the provider the texts are sent to, if any.")
+    public ResponseEntity<SubmissionSettingsResponse> settings() {
+        return noStore(
+                HttpStatus.OK, new SubmissionSettingsResponse(entry.maxCharacters(), ai.live() ? "ANTHROPIC" : null));
     }
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
@@ -77,7 +94,7 @@ public class SubmissionController {
             throw new ValidationFailedException(List.of(FieldError.required("entry")));
         }
         EntryTexts texts = texts(body);
-        EntryRules.require(texts);
+        EntryRules.require(texts, entry.maxCharacters());
         // Image work happens before the transaction (008 research R8).
         ProcessedPhoto processed = photo == null ? null : photoService.process(photo);
         return created(service.submit(principal.id(), texts, processed));
@@ -125,7 +142,7 @@ public class SubmissionController {
         }
         EntryTexts texts = new EntryTexts(body.title(), body.ingredients(), body.method());
         boolean removePhoto = Boolean.TRUE.equals(body.removePhoto());
-        List<FieldError> errors = new ArrayList<>(EntryRules.check(texts));
+        List<FieldError> errors = new ArrayList<>(EntryRules.check(texts, entry.maxCharacters()));
         Integer version = body.version();
         if (version == null) {
             errors.add(FieldError.required("version"));

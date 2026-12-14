@@ -41,19 +41,19 @@ class FlywayMigrationIT {
     }
 
     @Test
-    void schemaIsAtVersion12() {
+    void schemaIsAtVersion13() {
         assertThat(flyway.info().current()).isNotNull();
-        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("12");
+        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("13");
     }
 
     @Test
-    void historyHasTwelveSuccessfulMigrations() {
+    void historyHasThirteenSuccessfulMigrations() {
         Integer total = jdbcTemplate.queryForObject("SELECT count(*) FROM flyway_schema_history", Integer.class);
         Integer successful =
                 jdbcTemplate.queryForObject("SELECT count(*) FROM flyway_schema_history WHERE success", Integer.class);
 
-        assertThat(total).isEqualTo(12);
-        assertThat(successful).isEqualTo(12);
+        assertThat(total).isEqualTo(13);
+        assertThat(successful).isEqualTo(13);
     }
 
     @Test
@@ -67,6 +67,7 @@ class FlywayMigrationIT {
         assertThat(tables)
                 .containsExactly(
                         "analysis_attempt",
+                        "analysis_usage",
                         "audit_entry",
                         "bookmark",
                         "recipe",
@@ -587,5 +588,129 @@ class FlywayMigrationIT {
                         """, owner, id))
                 .isInstanceOf(DataIntegrityViolationException.class)
                 .hasMessageContaining("recipe_classification_ck");
+    }
+
+    // --- Feature 012: analysis usage and the new failure categories (data-model.md V13) -----------
+
+    private static final String INSERT_USAGE = """
+            INSERT INTO analysis_usage (user_id, submission_id, attempt_no, trigger, counts_toward_daily_limit,
+                                        started_at, model, prompt_version, input_tokens, output_tokens,
+                                        usage_estimated, input_price_per_mtok, output_price_per_mtok,
+                                        estimated_cost_usd)
+            VALUES (?, ?, ?, ?, ?, now(), 'fake', 'fake', ?, ?, false, 0, 0, ?)
+            """;
+
+    private java.util.UUID insertAttempt(java.util.UUID owner) {
+        java.util.UUID id = insertSubmission(owner, "Chop onions.");
+        jdbcTemplate.update("""
+                INSERT INTO analysis_attempt (submission_id, attempt_no, trigger, started_at, outcome)
+                VALUES (?, 1, 'SUBMISSION', now(), 'IN_PROGRESS')
+                """, id);
+        return id;
+    }
+
+    @Test
+    void analysisUsageHasItsColumnsAndNullability() {
+        List<String> columns = jdbcTemplate.queryForList("""
+                SELECT column_name || ' ' || data_type || coalesce('(' || numeric_precision || ','
+                           || numeric_scale || ')', '') || coalesce('(' || character_maximum_length || ')', '')
+                           || ' ' || is_nullable
+                  FROM information_schema.columns
+                 WHERE table_name = 'analysis_usage' AND data_type IN ('numeric', 'character varying')
+                 ORDER BY ordinal_position
+                """, String.class);
+        List<String> nullable = jdbcTemplate.queryForList("""
+                SELECT column_name FROM information_schema.columns
+                 WHERE table_name = 'analysis_usage' AND is_nullable = 'YES'
+                 ORDER BY ordinal_position
+                """, String.class);
+
+        assertThat(columns)
+                .containsExactly(
+                        "trigger character varying(20) NO",
+                        "model character varying(100) NO",
+                        "prompt_version character varying(50) NO",
+                        "input_price_per_mtok numeric(10,4) NO",
+                        "output_price_per_mtok numeric(10,4) NO",
+                        "estimated_cost_usd numeric(12,6) NO");
+        assertThat(nullable).containsExactly("user_id", "submission_id", "attempt_no", "finished_at");
+    }
+
+    @Test
+    void analysisUsageChecksRejectInvalidRows() {
+        java.util.UUID owner = schemaUser();
+        java.util.UUID id = insertAttempt(owner);
+
+        assertThatThrownBy(() -> jdbcTemplate.update(INSERT_USAGE, owner, id, 1, "ROBOT", false, 0, 0, 0))
+                .hasMessageContaining("analysis_usage_");
+        assertThatThrownBy(() -> jdbcTemplate.update(INSERT_USAGE, owner, id, 1, "SUBMISSION", false, 0, 0, 0))
+                .hasMessageContaining("analysis_usage_counted_ck");
+        assertThatThrownBy(() -> jdbcTemplate.update(INSERT_USAGE, owner, id, 1, "ADMIN_RETRY", true, 0, 0, 0))
+                .hasMessageContaining("analysis_usage_counted_ck");
+        for (int[] amounts : new int[][] {{-1, 0, 0}, {0, -1, 0}, {0, 0, -1}}) {
+            assertThatThrownBy(() -> jdbcTemplate.update(
+                            INSERT_USAGE, owner, id, 1, "SUBMISSION", true, amounts[0], amounts[1], amounts[2]))
+                    .hasMessageContaining("analysis_usage_amounts_ck");
+        }
+        assertThatThrownBy(() -> jdbcTemplate.update(INSERT_USAGE, owner, id, null, "SUBMISSION", true, 0, 0, 0))
+                .hasMessageContaining("analysis_usage_link_ck");
+    }
+
+    @Test
+    void usageOutlivesItsSubmissionAndItsAccountWithTheLinksCleared() {
+        java.util.UUID owner = schemaUser();
+        java.util.UUID first = insertAttempt(owner);
+        java.util.UUID second = insertAttempt(owner);
+        jdbcTemplate.update(INSERT_USAGE, owner, first, 1, "SUBMISSION", true, 5, 5, 1);
+        jdbcTemplate.update(INSERT_USAGE, owner, second, 1, "SUBMISSION", true, 5, 5, 1);
+        List<Long> rows = jdbcTemplate.queryForList(
+                "SELECT id FROM analysis_usage WHERE user_id = ? ORDER BY id", Long.class, owner);
+        String linked = "SELECT (submission_id IS NULL)::text || (attempt_no IS NULL)::text"
+                + " || (user_id IS NULL)::text FROM analysis_usage WHERE id = ?";
+
+        jdbcTemplate.update("DELETE FROM submission WHERE id = ?", first);
+        assertThat(jdbcTemplate.queryForObject(linked, String.class, rows.get(0)))
+                .isEqualTo("truetruefalse");
+
+        jdbcTemplate.update("DELETE FROM user_account WHERE id = ?", owner);
+        assertThat(rows)
+                .allSatisfy(row -> assertThat(jdbcTemplate.queryForObject(linked, String.class, row))
+                        .isEqualTo("truetruetrue"));
+    }
+
+    @Test
+    void theNewFailureCategoriesAreAccepted() {
+        java.util.UUID owner = schemaUser();
+        for (String category : List.of("REFUSED", "BUDGET_REACHED", "DAILY_LIMIT_REACHED")) {
+            java.util.UUID id = insertAttempt(owner);
+
+            assertThat(jdbcTemplate.update(
+                            "UPDATE submission SET status = 'FAILED', last_failed_at = now(),"
+                                    + " last_failure_category = ? WHERE id = ?",
+                            category,
+                            id))
+                    .isEqualTo(1);
+            assertThat(jdbcTemplate.update(
+                            "UPDATE analysis_attempt SET outcome = 'FAILED', finished_at = now(),"
+                                    + " failure_category = ? WHERE submission_id = ?",
+                            category,
+                            id))
+                    .isEqualTo(1);
+        }
+    }
+
+    @Test
+    void theUsageIndexesExist() {
+        List<String> indexes = jdbcTemplate.queryForList("""
+                SELECT indexdef FROM pg_indexes
+                WHERE tablename = 'analysis_usage' AND indexname LIKE '%\\_idx'
+                ORDER BY indexname
+                """, String.class);
+
+        assertThat(indexes)
+                .containsExactly(
+                        "CREATE INDEX analysis_usage_daily_idx ON public.analysis_usage USING btree"
+                                + " (user_id, started_at) WHERE counts_toward_daily_limit",
+                        "CREATE INDEX analysis_usage_started_idx ON public.analysis_usage USING btree (started_at)");
     }
 }

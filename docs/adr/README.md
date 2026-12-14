@@ -22,6 +22,7 @@ and update the status of the old one.
 | [0014](0014-api-error-format.md) | API error format (RFC 9457 problem details, `/api/v1`) | Accepted |
 | [0015](0015-photo-processing-webp-imageio.md) | Photo processing with webp-imageio (libwebp) | Accepted |
 | [0016](0016-frontend-design-system.md) | Frontend design system ("Seed packet") and bundled fonts | Proposed |
+| [0017](0017-live-ai-analyzer-claude-haiku.md) | Live recipe analysis with Claude Haiku 5.5 through Spring AI | Accepted |
 
 **Statuses:** Proposed → Accepted → (Superseded by ADR-NNNN | Deprecated).
 Only the project owner moves an ADR to Accepted.

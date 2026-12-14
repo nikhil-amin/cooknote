@@ -1,0 +1,39 @@
+{
+  "id": "12-quick-tea",
+  "title": "Masala chai",
+  "ingredients": "1 cup water\n1 cup milk\n2 spoon sugar\n1 spoon tea leaves\na small piece of ginger",
+  "method": "Boil the water with ginger for 2 minutes, add tea leaves and sugar, then milk, and strain.",
+  "expect": {
+    "ingredients": [
+      {
+        "name": "water",
+        "quantity": "1",
+        "unit": "cup"
+      },
+      {
+        "name": "milk",
+        "quantity": "1",
+        "unit": "cup"
+      },
+      {
+        "name": "sugar",
+        "quantity": "2",
+        "unit": "spoon"
+      },
+      {
+        "name": "ginger",
+        "quantity": null,
+        "unit": null
+      }
+    ],
+    "prepMinutes": null,
+    "cookMinutes": 2,
+    "waitingMinutes": [],
+    "stepOrder": [
+      "water",
+      "milk",
+      "strain"
+    ],
+    "forbiddenText": []
+  }
+}

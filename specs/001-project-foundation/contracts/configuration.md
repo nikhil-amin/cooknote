@@ -34,6 +34,15 @@ the Vite dev server all read.
 | `COOKNOTE_ADMIN_RETRY_LIMIT_PER_MINUTE` | no | `30` | no | backend | Administrator retries per administrator per minute; at least 1 (feature 009) |
 | `COOKNOTE_E2E_ADMIN_USERNAME` | for end-to-end tests | none | no | Playwright | An existing administrator for the admin journey (feature 009) |
 | `COOKNOTE_E2E_ADMIN_PASSWORD` | for end-to-end tests | none | **yes** | Playwright | Password of that administrator (feature 009) |
+| `COOKNOTE_ANALYZER` | no | `fake` | no | backend | `fake`, or `claude` to send recipe text to Anthropic (costs money) (feature 012, ADR-0017) |
+| `ANTHROPIC_API_KEY` | only with `claude` | none (`.env.example`: `change-me`, refused) | **yes** | backend | Anthropic API key (feature 012) |
+| `COOKNOTE_AI_MODEL` | no | `claude-haiku-5-5` | no | backend | Model name, at most 100 characters; changing it needs an ADR-0017 amendment (feature 012) |
+| `COOKNOTE_AI_MAX_OUTPUT_TOKENS` | no | `4096` | no | backend | Most output tokens per analysis, 256–16,000 (feature 012) |
+| `COOKNOTE_AI_INPUT_PRICE_PER_MTOK` | no | `0.10` | no | backend | US$ per million input tokens, for the estimate (feature 012) |
+| `COOKNOTE_AI_OUTPUT_PRICE_PER_MTOK` | no | `0.50` | no | backend | US$ per million output tokens, for the estimate (feature 012) |
+| `COOKNOTE_AI_MONTHLY_BUDGET_USD` | no | `5.00` | no | backend | Analysis pauses when the UTC month's estimate reaches it; `0` pauses all (feature 012) |
+| `COOKNOTE_AI_DAILY_ATTEMPTS_PER_USER` | no | `20` | no | backend | Analyses one user may start in 24 hours, at least 1 (feature 012) |
+| `COOKNOTE_ENTRY_MAX_CHARACTERS` | no | `12000` | no | backend | Most characters in title, ingredients and method together, 1,000–15,200 (feature 012) |
 
 ## Rules
 

@@ -13,7 +13,10 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 /**
@@ -24,7 +27,12 @@ import org.springframework.stereotype.Component;
  * any provider's.
  */
 @Component
+@ConditionalOnProperty(name = "cooknote.ai.analyzer", havingValue = "fake", matchIfMissing = true)
 public class FakeRecipeAnalyzer implements RecipeAnalyzer {
+
+    private static final Logger log = LoggerFactory.getLogger(FakeRecipeAnalyzer.class);
+    private static final AnalyzerInfo INFO = new AnalyzerInfo("fake", "fake");
+    private static final Usage NOTHING = new Usage("fake", "fake", 0, 0, false);
 
     static final int TITLE_MAX = 60;
 
@@ -122,6 +130,7 @@ public class FakeRecipeAnalyzer implements RecipeAnalyzer {
     @Autowired
     public FakeRecipeAnalyzer(SubmissionProperties properties) {
         this(WordLists.load(), properties.fakeFailureSimulation());
+        log.info("Recipe analyzer: fake");
     }
 
     FakeRecipeAnalyzer(WordLists words, boolean failureSimulation) {
@@ -130,17 +139,30 @@ public class FakeRecipeAnalyzer implements RecipeAnalyzer {
     }
 
     @Override
+    public AnalyzerInfo info() {
+        return INFO;
+    }
+
+    @Override
     public AnalyzerResult analyze(AnalysisRequest request) {
         String method = request.method();
         if (failureSimulation) {
             FakeFailureSimulation.Parsed parsed = FakeFailureSimulation.parse(method, request.attemptNumber());
             if (parsed.mode().isPresent()) {
-                return FakeFailureSimulation.outcome(parsed.mode().get());
+                return free(FakeFailureSimulation.outcome(parsed.mode().get()));
             }
             method = parsed.text();
         }
         Draft draft = parse(request.title(), request.ingredients(), method);
-        return new AnalyzerResult.RawOutput(DraftValidator.toJson(draft));
+        return new AnalyzerResult.RawOutput(DraftValidator.toJson(draft), NOTHING);
+    }
+
+    private static AnalyzerResult free(AnalyzerResult result) {
+        return switch (result) {
+            case AnalyzerResult.RawOutput raw -> new AnalyzerResult.RawOutput(raw.body(), NOTHING);
+            case AnalyzerResult.ProviderFailure failure ->
+                new AnalyzerResult.ProviderFailure(failure.category(), failure.detail(), NOTHING);
+        };
     }
 
     /**

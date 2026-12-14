@@ -27,11 +27,47 @@ export const STATUS_TEXT = {
   fix: 'Fix your recipe and save it, or try again.',
   limit: 'This recipe has reached its retry limit. You can delete it and add it again.',
   lost: 'Your unsaved changes were not kept.',
+  dailyNow: 'Daily analysis limit reached. You can retry now.',
 } as const;
 
 export const SAVED_MESSAGE = 'Changes saved.';
 export const CONFLICT_MESSAGE = 'This recipe was changed somewhere else.';
 export const DELETED_MESSAGE = 'Recipe deleted.';
+
+const CLOCK_TIME = new Intl.DateTimeFormat('en-GB', {
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+const UTC_DAY = new Intl.DateTimeFormat('en-GB', {
+  day: 'numeric',
+  month: 'long',
+  timeZone: 'UTC',
+});
+
+/** When a limit ends, by this device's clock; null when no time is given. */
+function endOfBlock(submission: Submission): number | null {
+  const seconds = submission.retry?.availableInSeconds;
+  return seconds === undefined || seconds === null ? null : Date.now() + seconds * 1_000;
+}
+
+/** Why a limit blocks the next analysis, or null (012 contracts/ui-screens.md). */
+function limitText(submission: Submission, until: number | null): string | null {
+  const blockedBy = submission.retry?.blockedBy;
+  if (blockedBy === 'BUDGET' && until !== null) {
+    // The budget comes back at the start of a UTC month.
+    return (
+      `AI review is paused until ${UTC_DAY.format(until)}. It may resume sooner if the budget is` +
+      ' raised. Your recipe is saved.'
+    );
+  }
+  if (blockedBy === 'DAILY_LIMIT' && until !== null) {
+    // Up to the next minute, so "after" is true; the slack absorbs the time the answer took.
+    const minute = Math.ceil((until - 2_000) / 60_000) * 60_000;
+    return `Daily analysis limit reached. You can retry after ${CLOCK_TIME.format(minute)}.`;
+  }
+  return null;
+}
 
 /** What the page shows: the server's entry, and what the owner has typed on top of it. */
 interface View {
@@ -42,6 +78,8 @@ interface View {
   entry: RecipeEntry;
   photo: File | null;
   removePhoto: boolean;
+  /** When the current limit ends, worked out when the entry was read. */
+  blockedUntil: number | null;
   /** Typing was dropped because the entry became read-only. */
   lost: boolean;
 }
@@ -66,6 +104,7 @@ function fresh(submission: Submission, lost = false): View {
     entry: texts,
     photo: null,
     removePhoto: false,
+    blockedUntil: endOfBlock(submission),
     lost,
   };
 }
@@ -88,7 +127,9 @@ function merge(view: View, submission: Submission): View {
   if (!submission.editable) {
     return fresh(submission, view.lost || isDirty(view));
   }
-  return isDirty(view) ? { ...view, submission } : fresh(submission);
+  return isDirty(view)
+    ? { ...view, submission, blockedUntil: endOfBlock(submission) }
+    : fresh(submission);
 }
 
 const isView = (load: Load): load is View => !('state' in load);
@@ -191,6 +232,12 @@ function InReview({ id }: { id: string }) {
       case 'SUBMISSION_LOCKED':
       case 'SUBMISSION_STATUS_CONFLICT':
       case 'RETRY_LIMIT_REACHED':
+        await reread();
+        return null;
+      case 'ANALYSIS_PAUSED':
+      case 'DAILY_ANALYSIS_LIMIT_REACHED':
+        // A limit was reached meanwhile: the entry now says which, and until when.
+        setCountdown(null);
         await reread();
         return null;
       case 'SUBMISSION_NOT_FOUND':
@@ -344,15 +391,19 @@ function InReview({ id }: { id: string }) {
 
 /** One polite live region for every status change (FR-024, NFR-A11Y-01). */
 function StatusLine({ view }: { view: View }) {
-  const { submission, lost } = view;
+  const { submission, lost, blockedUntil } = view;
   const { status } = submission;
   let text: string;
   if (status === 'PENDING_ANALYSIS') {
     text = STATUS_TEXT.waiting;
   } else if (status === 'PROCESSING') {
     text = lost ? `${STATUS_TEXT.reviewing} ${STATUS_TEXT.lost}` : STATUS_TEXT.reviewing;
+  } else if (limitText(submission, blockedUntil) !== null) {
+    text = limitText(submission, blockedUntil) ?? '';
   } else if (submission.lockReason === 'RETRY_LIMIT_REACHED') {
     text = STATUS_TEXT.limit;
+  } else if (submission.failure?.kind === 'DAILY_LIMIT_REACHED') {
+    text = STATUS_TEXT.dailyNow;
   } else {
     text = [
       STATUS_TEXT.failed,
@@ -422,11 +473,12 @@ function EntryActions({
           Retries used: {String(retry.retriesUsed)} of {String(retry.maxRetries)}
         </p>
       )}
-      {canRetry && (
+      {canRetry && retry.blockedBy !== 'BUDGET' && (
         <RetryCountdown
-          key={`${submission.statusChangedAt}-${String(countdown?.key ?? 0)}`}
+          key={`${submission.statusChangedAt}-${String(retry.blockedBy)}-${String(countdown?.key ?? 0)}`}
           seconds={seconds}
           onElapsed={onCountdownElapsed}
+          quiet={retry.blockedBy === 'DAILY_LIMIT'}
         />
       )}
     </>

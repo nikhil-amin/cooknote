@@ -1,0 +1,43 @@
+{
+  "id": "04-no-times-curry",
+  "title": "Tomato curry",
+  "ingredients": "4 tomatoes\n2 onions\n1 spoon chilli powder\noil\nsalt",
+  "method": "Fry the onions in oil until golden. Add tomatoes and chilli powder. Cook until soft, then salt.",
+  "expect": {
+    "ingredients": [
+      {
+        "name": "tomato",
+        "quantity": "4",
+        "unit": null
+      },
+      {
+        "name": "onion",
+        "quantity": "2",
+        "unit": null
+      },
+      {
+        "name": "chilli powder",
+        "quantity": "1",
+        "unit": "spoon"
+      },
+      {
+        "name": "oil",
+        "quantity": null,
+        "unit": null
+      },
+      {
+        "name": "salt",
+        "quantity": null,
+        "unit": null
+      }
+    ],
+    "prepMinutes": null,
+    "cookMinutes": null,
+    "waitingMinutes": [],
+    "stepOrder": [
+      "onion",
+      "tomato"
+    ],
+    "forbiddenText": []
+  }
+}

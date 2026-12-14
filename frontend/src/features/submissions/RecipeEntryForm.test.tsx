@@ -1,7 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { getJson } from '../../api/client';
 import {
   ENTRY_MESSAGES,
   INGREDIENTS_HINT,
@@ -10,7 +11,21 @@ import {
   type RecipeEntryFormProps,
 } from './RecipeEntryForm';
 import type { RecipeEntry, SubmissionFailure } from './submissionsApi';
-import { ENTRY } from './testData';
+import { ENTRY, okResult } from './testData';
+
+vi.mock('../../api/client', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../api/client')>();
+  return { ...actual, getJson: vi.fn() };
+});
+
+const mockedGet = vi.mocked(getJson);
+
+const settings = (aiProvider: 'ANTHROPIC' | null = null) =>
+  okResult({ maxEntryCharacters: 12_000, aiProvider });
+
+const NOTICE =
+  'Your title, ingredients and method are sent to Anthropic, an AI provider, to turn them into' +
+  ' a recipe. Your photo and account details are not sent.';
 
 const EMPTY: RecipeEntry = { title: '', ingredients: '', method: '' };
 
@@ -36,6 +51,13 @@ function Form({
 const submitButton = () => screen.getByRole('button', { name: 'Add recipe' });
 
 describe('RecipeEntryForm', () => {
+  beforeEach(() => {
+    mockedGet.mockResolvedValue(settings());
+  });
+  afterEach(() => {
+    mockedGet.mockReset();
+  });
+
   it('labels three required fields, with hints and counters, and a photo', () => {
     render(<Form />);
 
@@ -143,5 +165,67 @@ describe('RecipeEntryForm', () => {
     expect(screen.getByLabelText('Method')).toHaveAttribute('readonly');
     expect(screen.queryByRole('button', { name: 'Add recipe' })).not.toBeInTheDocument();
     expect(screen.queryByRole('group', { name: /photo/i })).not.toBeInTheDocument();
+  });
+
+  // 012 (FR-008): users are told where their text goes, only when a live AI provider is used.
+  it('tells the user their text goes to Anthropic, above the submit button', async () => {
+    mockedGet.mockResolvedValue(settings('ANTHROPIC'));
+    render(<Form />);
+
+    const notice = await screen.findByText(NOTICE);
+    expect(notice.tagName).toBe('P');
+    expect(notice.compareDocumentPosition(submitButton())).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(mockedGet).toHaveBeenCalledWith('/api/v1/submissions/settings');
+    expect(mockedGet).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows no notice when no provider is used', async () => {
+    render(<Form />);
+
+    await screen.findByText('0 of 12,000 characters');
+    expect(screen.queryByText(NOTICE)).not.toBeInTheDocument();
+  });
+
+  // 012 (FR-009): one total over the three fields, counted in code points like the server.
+  it('counts the characters of all three texts together', async () => {
+    render(<Form initial={{ title: 'ab', ingredients: 'c😀', method: 'def' }} />);
+
+    expect(await screen.findByText('7 of 12,000 characters')).not.toHaveClass('field__count--over');
+  });
+
+  it('marks the count over the limit and announces only the thresholds', async () => {
+    mockedGet.mockResolvedValue(okResult({ maxEntryCharacters: 10, aiProvider: null }));
+    render(<Form initial={{ title: 'abcd', ingredients: 'efgh', method: '' }} />);
+    const method = screen.getByLabelText('Method');
+
+    await screen.findByText('8 of 10 characters');
+    const announcement = screen.getByTestId('total-announcement');
+    expect(announcement).toHaveAttribute('aria-live', 'polite');
+    expect(announcement).toBeEmptyDOMElement();
+
+    fireEvent.change(method, { target: { value: 'i' } });
+    expect(announcement).toHaveTextContent('You are close to the 10 character limit.');
+    fireEvent.change(method, { target: { value: 'ijk' } });
+    expect(announcement).toHaveTextContent('You are over the 10 character limit.');
+    expect(screen.getByText('11 of 10 characters')).toHaveClass('field__count--over');
+    expect(submitButton()).toBeEnabled();
+  });
+
+  it('lists the server’s total error against Method and keeps the typing', async () => {
+    const message = 'Use at most 12,000 characters in total (now 12,345).';
+    const user = userEvent.setup();
+    render(
+      <Form
+        initial={ENTRY}
+        onSubmit={() =>
+          Promise.resolve({ fieldErrors: { entry: message }, transient: false, code: 'X' })
+        }
+      />,
+    );
+
+    await user.click(submitButton());
+
+    expect(await screen.findByRole('link', { name: message })).toHaveAttribute('href', '#method');
+    expect(screen.getByLabelText('Method')).toHaveValue(ENTRY.method);
   });
 });

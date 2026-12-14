@@ -1,0 +1,39 @@
+{
+  "id": "01-katori-dal",
+  "title": "Simple toor dal",
+  "ingredients": "1 katori toor dal\n3 katori water\n1/2 spoon haldi\nsalt to taste",
+  "method": "Wash the dal. Pressure cook it with water and haldi. Mash it and add salt.",
+  "expect": {
+    "ingredients": [
+      {
+        "name": "toor dal",
+        "quantity": "1",
+        "unit": "katori"
+      },
+      {
+        "name": "water",
+        "quantity": "3",
+        "unit": "katori"
+      },
+      {
+        "name": "haldi",
+        "quantity": "1/2",
+        "unit": "spoon"
+      },
+      {
+        "name": "salt",
+        "quantity": null,
+        "unit": null
+      }
+    ],
+    "prepMinutes": null,
+    "cookMinutes": null,
+    "waitingMinutes": [],
+    "stepOrder": [
+      "wash",
+      "cook",
+      "mash"
+    ],
+    "forbiddenText": []
+  }
+}

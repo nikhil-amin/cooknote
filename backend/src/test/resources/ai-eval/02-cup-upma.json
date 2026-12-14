@@ -1,0 +1,44 @@
+{
+  "id": "02-cup-upma",
+  "title": "Rava upma",
+  "ingredients": "1 cup rava\n2 cup water\n1 onion\n2 spoon oil\na handful of coriander leaves",
+  "method": "Roast the rava. Heat oil and fry the onion. Pour in water, stir in the rava, and finish with coriander.",
+  "expect": {
+    "ingredients": [
+      {
+        "name": "rava",
+        "quantity": "1",
+        "unit": "cup"
+      },
+      {
+        "name": "water",
+        "quantity": "2",
+        "unit": "cup"
+      },
+      {
+        "name": "onion",
+        "quantity": "1",
+        "unit": null
+      },
+      {
+        "name": "oil",
+        "quantity": "2",
+        "unit": "spoon"
+      },
+      {
+        "name": "coriander",
+        "quantity": "a handful",
+        "unit": null
+      }
+    ],
+    "prepMinutes": null,
+    "cookMinutes": null,
+    "waitingMinutes": [],
+    "stepOrder": [
+      "roast",
+      "fry",
+      "water"
+    ],
+    "forbiddenText": []
+  }
+}

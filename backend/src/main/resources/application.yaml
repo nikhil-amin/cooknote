@@ -54,6 +54,21 @@ cooknote:
     fake-failure-simulation: ${COOKNOTE_FAKE_ANALYZER_FAILURE_SIMULATION:false}
     # Test-only switch: integration tests drive the worker step by step (research R3). Not in .env.
     poller-enabled: true
+  entry:
+    # Feature 012 (contracts/configuration.md, research R10): title, ingredients and method together.
+    max-characters: ${COOKNOTE_ENTRY_MAX_CHARACTERS:12000}
+  ai:
+    # Feature 012 (contracts/configuration.md). "claude" sends recipe text to Anthropic and costs money.
+    analyzer: ${COOKNOTE_ANALYZER:fake}
+    api-key: ${ANTHROPIC_API_KEY:}
+    model: ${COOKNOTE_AI_MODEL:claude-haiku-5-5}
+    max-output-tokens: ${COOKNOTE_AI_MAX_OUTPUT_TOKENS:4096}
+    input-price-per-mtok: ${COOKNOTE_AI_INPUT_PRICE_PER_MTOK:0.10}
+    output-price-per-mtok: ${COOKNOTE_AI_OUTPUT_PRICE_PER_MTOK:0.50}
+    monthly-budget-usd: ${COOKNOTE_AI_MONTHLY_BUDGET_USD:5.00}
+    daily-attempts-per-user: ${COOKNOTE_AI_DAILY_ATTEMPTS_PER_USER:20}
+    # Test-only: points the live analyzer at a stub provider. Not in .env.
+    base-url: ${COOKNOTE_AI_BASE_URL:}
   photos:
     # Feature 008 (contracts/photos-api.md "Configuration added", research R6).
     storage-dir: ${COOKNOTE_PHOTO_STORAGE_DIR:../data/photos}

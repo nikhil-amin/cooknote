@@ -1,0 +1,43 @@
+{
+  "id": "06-overnight-chana",
+  "title": "Chana masala",
+  "ingredients": "1 cup chickpeas\n2 onions\n2 tomatoes\n1 spoon chana masala\nsalt",
+  "method": "Soak the chickpeas overnight. Pressure cook them for 20 minutes. Fry onions and tomatoes with the masala, add the chickpeas and simmer.",
+  "expect": {
+    "ingredients": [
+      {
+        "name": "chickpeas",
+        "quantity": "1",
+        "unit": "cup"
+      },
+      {
+        "name": "onion",
+        "quantity": "2",
+        "unit": null
+      },
+      {
+        "name": "tomato",
+        "quantity": "2",
+        "unit": null
+      },
+      {
+        "name": "salt",
+        "quantity": null,
+        "unit": null
+      }
+    ],
+    "prepMinutes": null,
+    "cookMinutes": null,
+    "waitingMinutes": [
+      480,
+      600,
+      720
+    ],
+    "stepOrder": [
+      "soak",
+      "cook",
+      "simmer"
+    ],
+    "forbiddenText": []
+  }
+}

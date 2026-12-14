@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { cleanup, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { getJson, postJson, putMultipart } from '../../api/client';
@@ -24,6 +24,9 @@ const saveButton = () => screen.findByRole('button', { name: 'Save changes' });
 
 describe('InReviewPage', () => {
   afterEach(() => {
+    // Unmount first: a form that mounts late would otherwise ask a reset mock for its settings.
+    cleanup();
+    vi.useRealTimers();
     mockedGet.mockReset();
     mockedPost.mockReset();
     mockedPut.mockReset();
@@ -203,4 +206,104 @@ describe('InReviewPage', () => {
 
     expect(await screen.findByText('This recipe could not be found.')).toBeInTheDocument();
   });
+
+  // 012 (US3, US4): the notice, and why a retry is blocked.
+  it('shows the Anthropic notice when a provider is used', async () => {
+    mockedGet.mockImplementation((url) =>
+      Promise.resolve(
+        url.endsWith('/settings')
+          ? okResult({ maxEntryCharacters: 12_000, aiProvider: 'ANTHROPIC' })
+          : okResult(submission()),
+      ),
+    );
+
+    show();
+
+    expect(await screen.findByText(/are sent to Anthropic/)).toBeInTheDocument();
+  });
+
+  it('says the daily limit is reached and when to retry, with Retry disabled', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true, now: new Date(2026, 11, 14, 13, 0, 0) });
+    mockedGet.mockResolvedValue(
+      okResult(
+        failed({ availableInSeconds: 5400, blockedBy: 'DAILY_LIMIT' }, 'DAILY_LIMIT_REACHED'),
+      ),
+    );
+
+    show();
+
+    expect(
+      await screen.findByText('Daily analysis limit reached. You can retry after 14:30.'),
+    ).toBeInTheDocument();
+    expect(button('Retry')).toBeDisabled();
+    expect(screen.queryByText(/You can retry in/)).not.toBeInTheDocument();
+    vi.useRealTimers();
+  });
+
+  it('says it can be retried now once the daily window has passed', async () => {
+    mockedGet.mockResolvedValue(
+      okResult(failed({ allowed: true, availableInSeconds: 0 }, 'DAILY_LIMIT_REACHED')),
+    );
+
+    show();
+
+    expect(
+      await screen.findByText('Daily analysis limit reached. You can retry now.'),
+    ).toBeInTheDocument();
+    expect(button('Retry')).toBeEnabled();
+  });
+
+  it.each(['ANALYSER_UNAVAILABLE', 'ANALYSIS_FAILED'] as const)(
+    'says AI review is paused while the budget is used up (%s)',
+    async (kind) => {
+      vi.useFakeTimers({ shouldAdvanceTime: true, now: new Date('2026-12-14T12:00:00Z') });
+      const toNewYear = (Date.parse('2027-01-01T00:00:00Z') - Date.now()) / 1000;
+      mockedGet.mockResolvedValue(
+        okResult(failed({ availableInSeconds: toNewYear, blockedBy: 'BUDGET' }, kind)),
+      );
+
+      show();
+
+      expect(
+        await screen.findByText(
+          'AI review is paused until 1 January. It may resume sooner if the budget is raised.' +
+            ' Your recipe is saved.',
+        ),
+      ).toBeInTheDocument();
+      expect(button('Retry')).toBeDisabled();
+      expect(screen.queryByText(/You can retry in/)).not.toBeInTheDocument();
+      vi.useRealTimers();
+    },
+  );
+
+  it.each([
+    [429, 'DAILY_ANALYSIS_LIMIT_REACHED', 'DAILY_LIMIT', /Daily analysis limit reached/],
+    [503, 'ANALYSIS_PAUSED', 'BUDGET', /AI review is paused until/],
+  ] as const)(
+    're-reads the entry after a %s refusal of Retry',
+    async (status, code, blockedBy, message) => {
+      let reads = 0;
+      mockedGet.mockImplementation((url) => {
+        if (url.endsWith('/settings')) {
+          return Promise.resolve(okResult({ maxEntryCharacters: 12_000, aiProvider: null }));
+        }
+        reads += 1;
+        return Promise.resolve(
+          okResult(
+            reads === 1
+              ? failed({ allowed: true, availableInSeconds: 0 })
+              : failed({ availableInSeconds: 3600, blockedBy }),
+          ),
+        );
+      });
+      mockedPost.mockResolvedValue(problem(status, code));
+      const user = userEvent.setup();
+      show();
+
+      await user.click(await screen.findByRole('button', { name: 'Retry' }));
+
+      expect(await screen.findByText(message)).toBeInTheDocument();
+      expect(button('Retry')).toBeDisabled();
+    },
+  );
 });

@@ -15,15 +15,50 @@ public record RetryPolicy(Duration cooldown, int maxRetries) {
         return new RetryPolicy(properties.retryCooldown(), properties.maxRetries());
     }
 
-    /** What the screen shows for a failed submission. */
-    public record State(boolean allowed, @Nullable Long availableInSeconds, int retriesUsed, int maxRetries) {}
+    /** Why Retry would be refused, in order of precedence (012 research R18). */
+    public enum BlockedBy {
+        BUDGET,
+        DAILY_LIMIT,
+        COOLDOWN,
+        RETRY_LIMIT
+    }
 
-    public State state(int retriesUsed, @Nullable Instant lastFailedAt, Instant now) {
+    /** What the screen shows for a failed submission. */
+    public record State(
+            boolean allowed,
+            @Nullable Long availableInSeconds,
+            @Nullable BlockedBy blockedBy,
+            int retriesUsed,
+            int maxRetries) {}
+
+    /**
+     * @param budgetResumesAt when analysis resumes, or null while the budget lasts
+     * @param dailyAvailableAt when the user may analyse again, or null while under the daily limit
+     */
+    public State state(
+            int retriesUsed,
+            @Nullable Instant lastFailedAt,
+            Instant now,
+            @Nullable Instant budgetResumesAt,
+            @Nullable Instant dailyAvailableAt) {
+        if (budgetResumesAt != null) {
+            return blocked(BlockedBy.BUDGET, secondsUntil(budgetResumesAt, now), retriesUsed);
+        }
+        if (dailyAvailableAt != null) {
+            return blocked(BlockedBy.DAILY_LIMIT, secondsUntil(dailyAvailableAt, now), retriesUsed);
+        }
+        // No countdown for an entry that has no retry left to wait for.
         if (limitReached(retriesUsed)) {
-            return new State(false, null, retriesUsed, maxRetries);
+            return blocked(BlockedBy.RETRY_LIMIT, null, retriesUsed);
         }
         long wait = secondsUntilAvailable(lastFailedAt, now);
-        return new State(wait == 0, wait, retriesUsed, maxRetries);
+        return wait == 0
+                ? new State(true, 0L, null, retriesUsed, maxRetries)
+                : blocked(BlockedBy.COOLDOWN, wait, retriesUsed);
+    }
+
+    private State blocked(BlockedBy reason, @Nullable Long seconds, int retriesUsed) {
+        return new State(false, seconds, reason, retriesUsed, maxRetries);
     }
 
     public boolean limitReached(int retriesUsed) {
@@ -32,10 +67,12 @@ public record RetryPolicy(Duration cooldown, int maxRetries) {
 
     /** Whole seconds until the cooldown ends, rounded up; 0 when it has ended. */
     public long secondsUntilAvailable(@Nullable Instant lastFailedAt, Instant now) {
-        if (lastFailedAt == null) {
-            return 0;
-        }
-        Duration remaining = Duration.between(now, lastFailedAt.plus(cooldown));
+        return lastFailedAt == null ? 0 : secondsUntil(lastFailedAt.plus(cooldown), now);
+    }
+
+    /** Whole seconds from now until {@code end}, rounded up; 0 when it has passed. */
+    public static long secondsUntil(Instant end, Instant now) {
+        Duration remaining = Duration.between(now, end);
         if (remaining.isNegative() || remaining.isZero()) {
             return 0;
         }

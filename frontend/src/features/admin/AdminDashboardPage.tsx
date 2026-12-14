@@ -2,13 +2,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { EmptyState } from '../../components/EmptyState';
 import { PageShell } from '../../components/PageShell';
+import { StateBadge } from '../../components/StateBadge';
 import { useNavigationNotice } from '../../components/useNavigationNotice';
 import { type AdminFigures, getDashboard } from './adminApi';
 import './admin.css';
 
 type Load = { state: 'loading' } | { state: 'error' } | { state: 'loaded'; figures: AdminFigures };
 
-/** The four current figures (009 FR-010; contracts/ui-screens.md "Admin dashboard"). */
+/** The current figures (009 FR-010; contracts/ui-screens.md "Admin dashboard"). */
 export function AdminDashboardPage() {
   const [load, setLoad] = useState<Load>({ state: 'loading' });
   const [busy, setBusy] = useState(false);
@@ -131,6 +132,21 @@ function Figures({ figures }: { figures: AdminFigures }) {
           <Link className="nav-link" to="/admin/submissions?status=FAILED">
             View failed submissions
           </Link>
+        </dd>
+      </div>
+      <div className="admin-figures__tile admin-figures__tile--wide">
+        <dt>AI usage this month</dt>
+        <dd>
+          <span className="admin-figures__value">
+            {`US$${figures.ai.monthSpendUsd} of US$${figures.ai.monthBudgetUsd}`}
+          </span>
+          <span>{`${String(figures.ai.monthLiveAttempts)} AI reviews`}</span>
+          {figures.ai.budgetReached && (
+            <>
+              <StateBadge state="BUDGET_REACHED" />
+              <span>New AI reviews are paused until next month or until the budget is raised.</span>
+            </>
+          )}
         </dd>
       </div>
     </dl>

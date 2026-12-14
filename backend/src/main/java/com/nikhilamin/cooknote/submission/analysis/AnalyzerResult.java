@@ -1,16 +1,29 @@
 package com.nikhilamin.cooknote.submission.analysis;
 
-/** What an analyzer returns (contracts/analyzer-contract.md). */
+import org.jspecify.annotations.Nullable;
+
+/**
+ * What an analyzer returns (012 contracts/analyzer-contract.md). The usage is present whenever the
+ * provider answered.
+ */
 public sealed interface AnalyzerResult {
 
     /** The provider's raw answer: untrusted text that must pass {@link DraftValidator}. */
-    record RawOutput(String body) implements AnalyzerResult {
+    record RawOutput(String body, @Nullable Usage usage) implements AnalyzerResult {
         @Override
         public String toString() {
             return "RawOutput[length=" + (body == null ? 0 : body.length()) + "]";
         }
     }
 
-    /** The provider could not answer: {@code PROVIDER_ERROR} or {@code RATE_LIMITED}. */
-    record ProviderFailure(FailureCategory category, String detail) implements AnalyzerResult {}
+    /** The provider could not answer, or answered without a usable result. */
+    record ProviderFailure(
+            FailureCategory category,
+            String detail,
+            @Nullable Usage usage) implements AnalyzerResult {
+        @Override
+        public String toString() {
+            return "ProviderFailure[category=" + category + "]";
+        }
+    }
 }

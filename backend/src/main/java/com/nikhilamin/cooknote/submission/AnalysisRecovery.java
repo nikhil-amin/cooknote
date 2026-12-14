@@ -2,7 +2,9 @@ package com.nikhilamin.cooknote.submission;
 
 import com.nikhilamin.cooknote.submission.SubmissionEventLog.Event;
 import com.nikhilamin.cooknote.submission.SubmissionRepository.Expired;
+import com.nikhilamin.cooknote.submission.analysis.AiProperties;
 import com.nikhilamin.cooknote.submission.analysis.FailureCategory;
+import com.nikhilamin.cooknote.submission.usage.AnalysisUsageRepository;
 import java.time.Clock;
 import java.util.List;
 import org.slf4j.Logger;
@@ -27,6 +29,8 @@ public class AnalysisRecovery {
 
     private final SubmissionRepository submissions;
     private final AnalysisAttemptRepository attempts;
+    private final AnalysisUsageRepository usages;
+    private final AiProperties ai;
     private final SubmissionProperties properties;
     private final SubmissionEventLog events;
     private final TransactionTemplate transaction;
@@ -35,12 +39,16 @@ public class AnalysisRecovery {
     public AnalysisRecovery(
             SubmissionRepository submissions,
             AnalysisAttemptRepository attempts,
+            AnalysisUsageRepository usages,
+            AiProperties ai,
             SubmissionProperties properties,
             SubmissionEventLog events,
             PlatformTransactionManager transactionManager,
             Clock clock) {
         this.submissions = submissions;
         this.attempts = attempts;
+        this.usages = usages;
+        this.ai = ai;
         this.properties = properties;
         this.events = events;
         this.transaction = new TransactionTemplate(transactionManager);
@@ -74,6 +82,7 @@ public class AnalysisRecovery {
             List<Expired> rows = submissions.recoverExpired(now, properties.maxRecoveries());
             for (Expired row : rows) {
                 attempts.interrupt(row.id(), row.attemptNo(), now);
+                usages.finishEstimated(row.id(), row.attemptNo(), ai.maxOutputTokens(), now);
             }
             return rows;
         });

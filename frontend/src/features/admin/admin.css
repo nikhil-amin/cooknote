@@ -125,6 +125,14 @@
   background: var(--color-surface);
 }
 
+.admin-figures__tile--wide {
+  grid-column: 1 / -1;
+}
+
+.admin-figures__tile--wide .state-badge {
+  justify-self: start;
+}
+
 .admin-figures dt {
   color: var(--color-text-muted);
   font-family: var(--font-label);
