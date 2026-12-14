@@ -6,6 +6,7 @@ import com.nikhilamin.cooknote.recipe.RecipeContentRules;
 import com.nikhilamin.cooknote.recipe.dto.RecipePhoto;
 import com.nikhilamin.cooknote.shared.web.FieldError;
 import com.nikhilamin.cooknote.shared.web.ValidationFailedException;
+import com.nikhilamin.cooknote.submission.SubmissionErrors.AnalysisNotConfiguredException;
 import com.nikhilamin.cooknote.submission.SubmissionErrors.AnalysisPausedException;
 import com.nikhilamin.cooknote.submission.SubmissionErrors.DailyAnalysisLimitReachedException;
 import com.nikhilamin.cooknote.submission.SubmissionErrors.RetryLimitReachedException;
@@ -16,6 +17,7 @@ import com.nikhilamin.cooknote.submission.SubmissionErrors.SubmissionNotFoundExc
 import com.nikhilamin.cooknote.submission.SubmissionErrors.SubmissionStatusConflictException;
 import com.nikhilamin.cooknote.submission.SubmissionErrors.SubmissionVersionConflictException;
 import com.nikhilamin.cooknote.submission.SubmissionEventLog.Event;
+import com.nikhilamin.cooknote.submission.analysis.AiProperties;
 import com.nikhilamin.cooknote.submission.dto.SubmissionPage;
 import com.nikhilamin.cooknote.submission.dto.SubmissionResponse;
 import com.nikhilamin.cooknote.submission.usage.AiLimits;
@@ -44,6 +46,7 @@ public class SubmissionService {
     private final SubmissionProperties properties;
     private final EntryProperties entry;
     private final AiLimits limits;
+    private final AiProperties ai;
     private final SubmissionEventLog events;
     private final Clock clock;
 
@@ -53,6 +56,7 @@ public class SubmissionService {
             SubmissionProperties properties,
             EntryProperties entry,
             AiLimits limits,
+            AiProperties ai,
             SubmissionEventLog events,
             Clock clock) {
         this.submissions = submissions;
@@ -60,6 +64,7 @@ public class SubmissionService {
         this.properties = properties;
         this.entry = entry;
         this.limits = limits;
+        this.ai = ai;
         this.events = events;
         this.clock = clock;
     }
@@ -226,6 +231,7 @@ public class SubmissionService {
 
     /** Refuses a retry that the analysis would only turn down again (012 FR-012, FR-013a). */
     private void requireWithinLimits(UUID ownerId, UUID id, Instant now) {
+        requireConfigured(ownerId, id);
         requireBudget(ownerId, id, now);
         AiLimits.DailyState daily = limits.dailyState(ownerId);
         Instant availableAt = daily.availableAt();
@@ -233,6 +239,14 @@ public class SubmissionService {
             events.record(Event.RETRY_REFUSED, id, ownerId, null, null);
             throw new DailyAnalysisLimitReachedException(
                     daily.limit(), availableAt, Math.max(1, RetryPolicy.secondsUntil(availableAt, now)));
+        }
+    }
+
+    /** Refuses a retry while no analyzer could run it (014 FR-005). */
+    private void requireConfigured(UUID actorId, UUID id) {
+        if (!ai.configured()) {
+            events.record(Event.RETRY_REFUSED, id, actorId, null, null);
+            throw new AnalysisNotConfiguredException();
         }
     }
 
@@ -256,6 +270,7 @@ public class SubmissionService {
     @Transactional
     public boolean adminRetry(UUID adminId, UUID id) {
         SubmissionStatus status = submissions.lockForAdmin(id).orElseThrow(SubmissionNotFoundException::new);
+        requireConfigured(adminId, id);
         requireBudget(adminId, id, clock.instant());
         switch (status) {
             case PENDING_ANALYSIS, PROCESSING -> {
@@ -299,6 +314,7 @@ public class SubmissionService {
             AiLimits.BudgetState budget = limits.budgetState();
             RetryPolicy.State state = RetryPolicy.of(properties)
                     .state(
+                            ai.configured(),
                             row.retryCount(),
                             row.lastFailedAt(),
                             clock.instant(),

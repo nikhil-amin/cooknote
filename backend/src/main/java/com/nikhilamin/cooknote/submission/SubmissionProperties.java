@@ -13,7 +13,6 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param timeout an analysis taking longer fails as {@code TIMEOUT} (FR-013)
  * @param lease how long a claim lasts before recovery treats it as interrupted (FR-019)
  * @param maxRecoveries automatic recoveries before the submission becomes {@code FAILED} (FR-019)
- * @param fakeFailureSimulation honour {@code #fake:<mode>} lines (FR-011)
  * @param pollerEnabled test-only switch for the background poller and recovery schedule
  */
 @ConfigurationProperties("cooknote.analysis")
@@ -23,7 +22,6 @@ public record SubmissionProperties(
         Duration timeout,
         Duration lease,
         int maxRecoveries,
-        boolean fakeFailureSimulation,
         boolean pollerEnabled) {
 
     static final String RETRY_COOLDOWN_SETTING = "COOKNOTE_SUBMISSION_RETRY_COOLDOWN";

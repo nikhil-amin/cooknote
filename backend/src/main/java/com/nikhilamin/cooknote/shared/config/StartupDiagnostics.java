@@ -4,6 +4,8 @@ import com.nikhilamin.cooknote.account.AdminBootstrapProperties;
 import com.nikhilamin.cooknote.photo.PhotoStorageProperties;
 import com.nikhilamin.cooknote.shared.security.SessionProperties;
 import com.nikhilamin.cooknote.submission.SubmissionProperties;
+import com.nikhilamin.cooknote.submission.analysis.AiProperties;
+import com.nikhilamin.cooknote.submission.analysis.AnalyzerDefaults;
 import java.time.Duration;
 import org.flywaydb.core.Flyway;
 import org.flywaydb.core.api.MigrationInfo;
@@ -19,9 +21,9 @@ import org.springframework.stereotype.Component;
 /**
  * Logs where the application is running against once it is ready: active profiles, database
  * host, port and name, the current schema version, the session timeouts (FR-019) and the
- * analysis settings (003 contracts/configuration.md), the photo folder (008 research R6) and whether
- * the admin bootstrap is enabled (009). Never logs
- * usernames or passwords (FR-014).
+ * analysis settings (003 contracts/configuration.md, 014 research R6), the photo folder (008
+ * research R6) and whether the admin bootstrap is enabled (009). Never logs usernames or passwords
+ * (FR-014), and names removed settings without their values.
  */
 @Component
 public class StartupDiagnostics {
@@ -33,6 +35,7 @@ public class StartupDiagnostics {
     private final ObjectProvider<Flyway> flyway;
     private final SessionProperties sessionProperties;
     private final SubmissionProperties submissionProperties;
+    private final AiProperties aiProperties;
     private final PhotoStorageProperties photoProperties;
     private final AdminBootstrapProperties bootstrapProperties;
 
@@ -42,6 +45,7 @@ public class StartupDiagnostics {
             ObjectProvider<Flyway> flyway,
             SessionProperties sessionProperties,
             SubmissionProperties submissionProperties,
+            AiProperties aiProperties,
             PhotoStorageProperties photoProperties,
             AdminBootstrapProperties bootstrapProperties) {
         this.environment = environment;
@@ -49,6 +53,7 @@ public class StartupDiagnostics {
         this.flyway = flyway;
         this.sessionProperties = sessionProperties;
         this.submissionProperties = submissionProperties;
+        this.aiProperties = aiProperties;
         this.photoProperties = photoProperties;
         this.bootstrapProperties = bootstrapProperties;
     }
@@ -68,15 +73,27 @@ public class StartupDiagnostics {
                 "Session timeouts: idle {}, absolute {}",
                 format(sessionProperties.idleTimeout()),
                 format(sessionProperties.absoluteTimeout()));
-        log.info(
-                "Analysis: fake analyzer, failure simulation {}, timeout {}s, retry cooldown {}s, max retries {}",
-                submissionProperties.fakeFailureSimulation() ? "on" : "off",
-                submissionProperties.timeout().toSeconds(),
-                submissionProperties.retryCooldown().toSeconds(),
-                submissionProperties.maxRetries());
+        logAnalysis();
         // The absolute path is not a secret, and shows where a relative setting points.
         log.info("Photo storage: {}", photoProperties.root());
         log.info("Admin bootstrap: {}", bootstrapProperties.enabled() ? "enabled" : "disabled");
+    }
+
+    private void logAnalysis() {
+        log.info(
+                "Analysis: {}, timeout {}s, retry cooldown {}s, max retries {}",
+                aiProperties.configured()
+                        ? aiProperties.provider()
+                        : "not set up; entries wait until COOKNOTE_ANALYZER is set",
+                submissionProperties.timeout().toSeconds(),
+                submissionProperties.retryCooldown().toSeconds(),
+                submissionProperties.maxRetries());
+        if (environment.getProperty(AnalyzerDefaults.REMOVED_FAKE_PROPERTY, Boolean.class, false)) {
+            log.warn("COOKNOTE_ANALYZER=fake: the fake analyzer was removed, so AI analysis is not set up.");
+        }
+        if (environment.containsProperty("COOKNOTE_FAKE_ANALYZER_FAILURE_SIMULATION")) {
+            log.warn("COOKNOTE_FAKE_ANALYZER_FAILURE_SIMULATION is ignored: the fake analyzer was removed.");
+        }
     }
 
     private String schemaVersion() {

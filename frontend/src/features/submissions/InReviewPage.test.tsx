@@ -212,7 +212,12 @@ describe('InReviewPage', () => {
     mockedGet.mockImplementation((url) =>
       Promise.resolve(
         url.endsWith('/settings')
-          ? okResult({ maxEntryCharacters: 12_000, aiProvider: 'Groq', aiLocal: false })
+          ? okResult({
+              maxEntryCharacters: 12_000,
+              aiConfigured: true,
+              aiProvider: 'Groq',
+              aiLocal: false,
+            })
           : okResult(submission()),
       ),
     );
@@ -220,6 +225,53 @@ describe('InReviewPage', () => {
     show();
 
     expect(await screen.findByText(/are sent to Groq/)).toBeInTheDocument();
+  });
+
+  // 014 (FR-005, FR-009): nothing analyses until a provider is configured.
+  const NOT_SET_UP_STATUS =
+    'AI analysis is not set up yet. You can still change or delete this recipe; it will be' +
+    ' analysed once AI is set up.';
+  const notSetUp = () => failed({ availableInSeconds: null, blockedBy: 'NOT_CONFIGURED' });
+  /** `failed` locks an entry with no wait time; being not set up does not. */
+  const unlocked = () => ({ ...notSetUp(), editable: true, lockReason: null });
+
+  it('says analysis is not set up and offers no Retry', async () => {
+    mockedGet.mockResolvedValue(okResult(unlocked()));
+
+    show();
+
+    expect(await screen.findByText(NOT_SET_UP_STATUS)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
+    expect(button('Save changes')).toBeEnabled();
+    expect(screen.queryByText(/You can retry in/)).not.toBeInTheDocument();
+  });
+
+  it('shows the message and reloads when Retry is answered not set up', async () => {
+    let reads = 0;
+    mockedGet.mockImplementation((url) => {
+      if (url.endsWith('/settings')) {
+        return Promise.resolve(
+          okResult({
+            maxEntryCharacters: 12_000,
+            aiConfigured: false,
+            aiProvider: null,
+            aiLocal: false,
+          }),
+        );
+      }
+      reads += 1;
+      return Promise.resolve(
+        okResult(reads === 1 ? failed({ allowed: true, availableInSeconds: 0 }) : unlocked()),
+      );
+    });
+    mockedPost.mockResolvedValue(problem(503, 'ANALYSIS_NOT_CONFIGURED'));
+
+    show();
+    await userEvent.click(await screen.findByRole('button', { name: 'Retry' }));
+
+    expect(await screen.findByText(NOT_SET_UP_STATUS)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
+    expect(reads).toBe(2);
   });
 
   it('says the daily limit is reached and when to retry, with Retry disabled', async () => {
@@ -286,7 +338,12 @@ describe('InReviewPage', () => {
       mockedGet.mockImplementation((url) => {
         if (url.endsWith('/settings')) {
           return Promise.resolve(
-            okResult({ maxEntryCharacters: 12_000, aiProvider: null, aiLocal: false }),
+            okResult({
+              maxEntryCharacters: 12_000,
+              aiConfigured: true,
+              aiProvider: null,
+              aiLocal: false,
+            }),
           );
         }
         reads += 1;

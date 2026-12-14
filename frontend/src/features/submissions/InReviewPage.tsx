@@ -27,6 +27,9 @@ export const STATUS_TEXT = {
   fix: 'Fix your recipe and save it, or try again.',
   limit: 'This recipe has reached its retry limit. You can delete it and add it again.',
   lost: 'Your unsaved changes were not kept.',
+  notSetUp:
+    'AI analysis is not set up yet. You can still change or delete this recipe; it will be' +
+    ' analysed once AI is set up.',
   dailyNow: 'Daily analysis limit reached. You can retry now.',
 } as const;
 
@@ -51,9 +54,13 @@ function endOfBlock(submission: Submission): number | null {
   return seconds === undefined || seconds === null ? null : Date.now() + seconds * 1_000;
 }
 
-/** Why a limit blocks the next analysis, or null (012 contracts/ui-screens.md). */
+/** Why the next analysis is blocked, or null (012 and 014 contracts/ui-screens.md). */
 function limitText(submission: Submission, until: number | null): string | null {
   const blockedBy = submission.retry?.blockedBy;
+  // At the retry limit the entry cannot be changed, so the limit's own text applies.
+  if (blockedBy === 'NOT_CONFIGURED' && submission.lockReason !== 'RETRY_LIMIT_REACHED') {
+    return STATUS_TEXT.notSetUp;
+  }
   if (blockedBy === 'BUDGET' && until !== null) {
     // The budget comes back at the start of a UTC month.
     return (
@@ -234,9 +241,10 @@ function InReview({ id }: { id: string }) {
       case 'RETRY_LIMIT_REACHED':
         await reread();
         return null;
+      case 'ANALYSIS_NOT_CONFIGURED':
       case 'ANALYSIS_PAUSED':
       case 'DAILY_ANALYSIS_LIMIT_REACHED':
-        // A limit was reached meanwhile: the entry now says which, and until when.
+        // Something now blocks analysis: the entry says what, and until when if that is known.
         setCountdown(null);
         await reread();
         return null;

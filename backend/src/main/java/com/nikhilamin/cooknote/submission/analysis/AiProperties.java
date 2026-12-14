@@ -11,8 +11,8 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * The AI settings (013 contracts/configuration.md, research R8). Startup fails with a message naming
  * the setting if a value is wrong or missing; the key itself is never part of a message.
  *
- * @param provider {@code fake} (default, and every test) or a Spring AI chat model ID, from
- *     {@code spring.ai.model.chat}
+ * @param provider a Spring AI chat model ID, or {@code none} (default) when AI analysis is not set
+ *     up, from {@code spring.ai.model.chat}
  * @param providerName the name in the entry form notice; worked out when not set
  * @param local whether the model runs on this machine or network; worked out when not set
  * @param maxOutputTokens the most tokens one answer may have, for Anthropic and for estimates
@@ -58,9 +58,9 @@ public record AiProperties(
     public AiProperties {
         if (provider == null || !AnalyzerDefaults.PROVIDER_ID.matcher(provider).matches()) {
             throw new IllegalArgumentException(
-                    "COOKNOTE_ANALYZER must be fake or a provider ID such as openai or anthropic.");
+                    "COOKNOTE_ANALYZER must be empty or a provider ID such as openai or anthropic.");
         }
-        boolean live = !FakeRecipeAnalyzer.ID.equals(provider);
+        boolean live = !AnalyzerDefaults.NOT_CONFIGURED.equals(provider);
         connection = connection == null ? NO_CONNECTION : connection;
         ChatProvider known = ChatProvider.of(provider);
         String model = connection.model();
@@ -178,12 +178,12 @@ public record AiProperties(
         return name.length() <= 50 ? name : name.substring(0, 50);
     }
 
-    /** Whether recipes are sent to a live model. */
-    public boolean live() {
-        return !FakeRecipeAnalyzer.ID.equals(provider);
+    /** Whether a model is set up to analyse recipes. Without one, entries wait (014 FR-003). */
+    public boolean configured() {
+        return !AnalyzerDefaults.NOT_CONFIGURED.equals(provider);
     }
 
-    /** The configured model; null only with the fake. */
+    /** The configured model; null when AI analysis is not set up. */
     public @Nullable String model() {
         return connection.model();
     }

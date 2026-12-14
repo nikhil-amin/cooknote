@@ -56,7 +56,7 @@ class SubmissionOwnershipIT {
                 ApiClient intruder = newUser(port, "Intruder")) {
             UUID saved = submit(owner, RECIPE);
             worker.runOnce();
-            UUID failed = submit(owner, RECIPE + "\n#fake:provider-error");
+            UUID failed = submit(owner, RECIPE + "\n#sim:provider-error");
             worker.runOnce();
             clock.advance(Duration.ofSeconds(61));
             UUID unknown = UUID.randomUUID();

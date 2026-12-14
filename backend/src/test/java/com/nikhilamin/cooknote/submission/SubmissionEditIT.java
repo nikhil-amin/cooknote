@@ -56,7 +56,7 @@ class SubmissionEditIT {
     }
 
     private UUID failed(ApiClient client, String mode) {
-        UUID id = submit(client, RECIPE + "\n#fake:" + mode);
+        UUID id = submit(client, RECIPE + "\n#sim:" + mode);
         worker.runOnce();
         assertThat(status(jdbc, id)).isEqualTo("FAILED");
         return id;

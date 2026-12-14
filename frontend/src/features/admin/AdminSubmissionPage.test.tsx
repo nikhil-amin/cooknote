@@ -238,6 +238,19 @@ describe('AdminSubmissionPage', () => {
     expect(retryButton()).toBeEnabled();
   });
 
+  it('says AI analysis is not set up when Retry is refused for that', async () => {
+    const user = userEvent.setup();
+    mockedGet.mockResolvedValue(answer(adminSubmission()));
+    mockedPost.mockResolvedValue(problem(503, 'ANALYSIS_NOT_CONFIGURED'));
+    show();
+
+    await user.click(await screen.findByRole('button', { name: 'Retry analysis' }));
+
+    // The server's own sentence, in the existing status area (014 contracts/ui-screens.md).
+    expect(screen.getByRole('status')).toHaveTextContent('Detail.');
+    expect(retryButton()).toBeEnabled();
+  });
+
   it('shows the not-found state for a submission that is gone', async () => {
     mockedGet.mockResolvedValue(problem(404, 'SUBMISSION_NOT_FOUND'));
 

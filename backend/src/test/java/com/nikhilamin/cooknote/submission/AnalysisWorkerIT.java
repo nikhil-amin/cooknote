@@ -24,8 +24,8 @@ import com.nikhilamin.cooknote.submission.AnalysisAttemptRepository.AttemptRow;
 import com.nikhilamin.cooknote.submission.SubmissionRepository.Claimed;
 import com.nikhilamin.cooknote.submission.analysis.AiProperties;
 import com.nikhilamin.cooknote.submission.analysis.AnalyzerResult;
+import com.nikhilamin.cooknote.submission.analysis.ChatModelRecipeAnalyzer;
 import com.nikhilamin.cooknote.submission.analysis.FailureCategory;
-import com.nikhilamin.cooknote.submission.analysis.FakeRecipeAnalyzer;
 import com.nikhilamin.cooknote.submission.analysis.ScriptedRecipeAnalyzer;
 import com.nikhilamin.cooknote.submission.usage.AiLimits;
 import com.nikhilamin.cooknote.submission.usage.AnalysisUsageRepository;
@@ -92,7 +92,7 @@ class AnalysisWorkerIT {
     private AnalysisAttemptRepository attempts;
 
     @MockitoSpyBean
-    private FakeRecipeAnalyzer analyzer;
+    private ChatModelRecipeAnalyzer analyzer;
 
     @Autowired
     private SubmissionRepository submissions;
@@ -147,7 +147,7 @@ class AnalysisWorkerIT {
                 usages,
                 priced,
                 limits,
-                scripted,
+                SubmissionTestSupport.provider(scripted),
                 properties,
                 events,
                 recipeService,
@@ -165,8 +165,8 @@ class AnalysisWorkerIT {
     }
 
     @Test
-    void aFakeAttemptRecordsAFreeUsageRow() {
-        try (ApiClient client = newUser(port, "Free")) {
+    void anAttemptRecordsWhatWasUsedAtTheConfiguredPrices() {
+        try (ApiClient client = newUser(port, "Recorded")) {
             UUID id = submit(client, RECIPE);
 
             worker.runOnce();
@@ -175,13 +175,14 @@ class AnalysisWorkerIT {
                 assertThat(row.get("user_id")).isEqualTo(ownerOf(jdbc, id));
                 assertThat(row.get("trigger")).isEqualTo("SUBMISSION");
                 assertThat(row.get("counts_toward_daily_limit")).isEqualTo(true);
-                assertThat(row.get("model")).isEqualTo("fake");
-                assertThat(row.get("prompt_version")).isEqualTo("fake");
+                assertThat(row.get("provider")).isEqualTo("openai");
+                assertThat(row.get("model")).isEqualTo("simulated");
+                assertThat(row.get("prompt_version")).isEqualTo("recipe-analysis-v1");
                 assertThat(row.get("finished_at")).isNotNull();
                 assertThat(row.get("usage_estimated")).isEqualTo(false);
-                assertThat(decimal(row.get("input_price_per_mtok"))).isZero();
-                assertThat(decimal(row.get("output_price_per_mtok"))).isZero();
-                assertThat(decimal(row.get("estimated_cost_usd"))).isZero();
+                assertThat(decimal(row.get("input_price_per_mtok"))).isEqualByComparingTo(ai.inputPricePerMtok());
+                assertThat(decimal(row.get("output_price_per_mtok"))).isEqualByComparingTo(ai.outputPricePerMtok());
+                assertThat(decimal(row.get("estimated_cost_usd"))).isPositive();
             });
         }
     }
@@ -231,7 +232,7 @@ class AnalysisWorkerIT {
                 ai.monthlyBudgetUsd(),
                 ai.dailyAttemptsPerUser(),
                 null,
-                null);
+                ai.connection());
         ScriptedRecipeAnalyzer scripted = new ScriptedRecipeAnalyzer();
         scripted.then(request -> scripted.failure(FailureCategory.REFUSED, 1_000, 1_000));
         scripted.then(request -> scripted.failure(FailureCategory.REFUSED, 1_000, 1_000));
@@ -433,11 +434,11 @@ class AnalysisWorkerIT {
 
     static Stream<Arguments> failureModes() {
         return Stream.of(
-                Arguments.of("empty", FailureCategory.EMPTY_RESPONSE, "ANALYSIS_FAILED"),
+                Arguments.of("empty", FailureCategory.UNEXPECTED_FORMAT, "ANALYSIS_FAILED"),
                 Arguments.of("malformed", FailureCategory.MALFORMED_OUTPUT, "ANALYSIS_FAILED"),
                 Arguments.of("wrong-format", FailureCategory.UNEXPECTED_FORMAT, "ANALYSIS_FAILED"),
                 Arguments.of("missing-fields", FailureCategory.SCHEMA_VIOLATION, "ANALYSIS_FAILED"),
-                Arguments.of("partial", FailureCategory.SCHEMA_VIOLATION, "ANALYSIS_FAILED"),
+                Arguments.of("partial", FailureCategory.MALFORMED_OUTPUT, "ANALYSIS_FAILED"),
                 Arguments.of("rule-violation", FailureCategory.RULE_VIOLATION, "ANALYSIS_FAILED"),
                 Arguments.of("provider-error", FailureCategory.PROVIDER_ERROR, "ANALYSER_UNAVAILABLE"),
                 Arguments.of("rate-limited", FailureCategory.RATE_LIMITED, "ANALYSER_UNAVAILABLE"),
@@ -448,7 +449,7 @@ class AnalysisWorkerIT {
     @MethodSource("failureModes")
     void eachFailureModeFailsWithItsCategory(String mode, FailureCategory category, String kind) {
         try (ApiClient client = newUser(port, "Failing")) {
-            String text = RECIPE + "\n#fake:" + mode;
+            String text = RECIPE + "\n#sim:" + mode;
             UUID id = submit(client, text);
 
             worker.runOnce();

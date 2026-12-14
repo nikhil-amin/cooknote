@@ -7,6 +7,7 @@ import static com.nikhilamin.cooknote.submission.SubmissionTestSupport.ownerOf;
 import static com.nikhilamin.cooknote.submission.SubmissionTestSupport.recipeCount;
 import static com.nikhilamin.cooknote.submission.SubmissionTestSupport.status;
 import static com.nikhilamin.cooknote.submission.SubmissionTestSupport.submit;
+import static com.nikhilamin.cooknote.submission.SubmissionTestSupport.unique;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.nikhilamin.cooknote.MutableTestClock;
@@ -62,7 +63,7 @@ class RetryIT {
     }
 
     private UUID failedSubmission(ApiClient client, String directive) {
-        UUID id = submit(client, RECIPE + "\n#fake:" + directive);
+        UUID id = submit(client, unique(RECIPE + "\n#sim:" + directive));
         worker.runOnce();
         assertThat(status(jdbc, id)).isEqualTo("FAILED");
         return id;

@@ -19,6 +19,7 @@ const FIGURES = {
   pendingSubmissions: 3,
   failedSubmissions: 7,
   ai: {
+    configured: true,
     monthSpendUsd: '1.24',
     monthBudgetUsd: '5.00',
     monthLiveAttempts: 37,
@@ -118,6 +119,26 @@ describe('AdminDashboardPage', () => {
 
     expect(await screen.findByText('37 AI reviews')).toBeInTheDocument();
     expect(screen.queryByText('Budget reached')).not.toBeInTheDocument();
+  });
+
+  it('says when AI analysis is not set up, beside the figures', async () => {
+    mockedGet.mockResolvedValue(okResult({ ...FIGURES, ai: { ...FIGURES.ai, configured: false } }));
+    show();
+
+    expect(
+      await screen.findByText(
+        'AI analysis is not set up. Entries wait until a provider is configured.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText('37 AI reviews')).toBeInTheDocument();
+  });
+
+  it('says nothing about setting up when it is set up', async () => {
+    mockedGet.mockResolvedValue(okResult(FIGURES));
+    show();
+
+    expect(await screen.findByText('37 AI reviews')).toBeInTheDocument();
+    expect(screen.queryByText(/is not set up/)).not.toBeInTheDocument();
   });
 
   it('says when the budget is reached, in words', async () => {

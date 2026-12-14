@@ -15,6 +15,8 @@ import com.nikhilamin.cooknote.submission.AnalysisAttemptRepository.AttemptRow;
 import com.nikhilamin.cooknote.submission.SubmissionRepository.Claimed;
 import com.nikhilamin.cooknote.submission.analysis.AiProperties;
 import com.nikhilamin.cooknote.submission.analysis.FailureCategory;
+import com.nikhilamin.cooknote.submission.analysis.StubAnthropicServer;
+import com.nikhilamin.cooknote.submission.analysis.StubOpenAiServer;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -257,5 +259,33 @@ class AnalysisRecoveryIT {
             assertThat(SubmissionTestSupport.recipeCount(jdbc, id)).isEqualTo(1);
             assertThat(method(jdbc, id)).isEqualTo(RECIPE);
         }
+    }
+
+    /** 014 FR-007: what waited while nothing was set up is analysed after a restart that sets one up. */
+    @Test
+    void anEntryLeftWaitingIsAnalysedOnceAnAnalyzerIsConfigured() {
+        UUID id;
+        try (ConfigurableApplicationContext unset =
+                        StubAnthropicServer.startApplication(List.of("--spring.ai.model.chat=none"));
+                ApiClient client = newUser(portOf(unset), "Patient")) {
+            id = submit(client, RECIPE);
+            unset.getBean(AnalysisWorker.class).runOnce();
+            assertThat(status(jdbc, id)).isEqualTo("PENDING_ANALYSIS");
+        }
+
+        try (StubOpenAiServer stub = new StubOpenAiServer();
+                ConfigurableApplicationContext set = StubAnthropicServer.startApplication(List.of(
+                        "--spring.ai.model.chat=openai",
+                        "--COOKNOTE_AI_MODEL=llama-test",
+                        "--COOKNOTE_AI_BASE_URL=" + stub.baseUrl(),
+                        "--COOKNOTE_AI_API_KEY=" + StubOpenAiServer.KEY))) {
+            set.getBean(AnalysisWorker.class).runOnce();
+
+            assertThat(status(jdbc, id)).isEqualTo("SAVED");
+        }
+    }
+
+    private static int portOf(ConfigurableApplicationContext app) {
+        return Integer.parseInt(app.getEnvironment().getRequiredProperty("local.server.port"));
     }
 }

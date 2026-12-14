@@ -159,6 +159,8 @@ export interface AdminFigures {
   failedSubmissions: number;
   /** This month's AI use (012 FR-017); amounts are US dollars with two decimals. */
   ai: {
+    /** Whether AI analysis is set up (014 FR-010). */
+    configured: boolean;
     monthSpendUsd: string;
     monthBudgetUsd: string;
     monthLiveAttempts: number;

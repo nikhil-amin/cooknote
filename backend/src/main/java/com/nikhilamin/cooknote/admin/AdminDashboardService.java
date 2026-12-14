@@ -23,6 +23,6 @@ public class AdminDashboardService {
 
     @Transactional(readOnly = true)
     public AdminDashboard dashboard() {
-        return queries.dashboard(limits.monthStart(), ai.monthlyBudgetUsd());
+        return queries.dashboard(limits.monthStart(), ai.monthlyBudgetUsd(), ai.configured());
     }
 }

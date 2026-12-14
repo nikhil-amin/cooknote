@@ -39,7 +39,8 @@ public class AdminQueryRepository {
     }
 
     /** The dashboard figures, read by one statement so they belong to one moment (research R9). */
-    public AdminDashboard dashboard(Instant monthStart, BigDecimal monthBudget) {
+    public AdminDashboard dashboard(Instant monthStart, BigDecimal monthBudget, boolean aiConfigured) {
+        // "fake" only occurs in rows from before feature 014, which were never sent to a model.
         return jdbc.sql("""
                         SELECT (SELECT count(*) FROM user_account WHERE role = 'USER') AS users,
                                (SELECT count(*) FROM recipe) AS recipes,
@@ -60,6 +61,7 @@ public class AdminQueryRepository {
                         rs.getLong("pending"),
                         rs.getLong("failed"),
                         new AdminDashboard.Ai(
+                                aiConfigured,
                                 dollars(rs.getBigDecimal("spend")),
                                 dollars(monthBudget),
                                 rs.getLong("live"),

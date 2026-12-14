@@ -33,9 +33,10 @@ class EvaluationContextTest {
     }
 
     @Test
-    void refusesTheFake() {
-        assertThatThrownBy(() -> EvaluationContext.start("test"))
+    void refusesNotConfigured() {
+        assertThatThrownBy(() -> EvaluationContext.start("test", "--spring.ai.model.chat=none"))
                 .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("nothing to evaluate")
                 .hasMessageContaining("COOKNOTE_ANALYZER");
     }
 }

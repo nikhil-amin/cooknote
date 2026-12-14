@@ -127,7 +127,8 @@ class AdminDashboardIT {
 
             var ai = admin.get(DASHBOARD).json().path("ai");
 
-            assertThat(ai.size()).isEqualTo(4);
+            assertThat(ai.size()).isEqualTo(5);
+            assertThat(ai.path("configured").asBoolean()).isTrue();
             assertThat(ai.path("monthSpendUsd").asString()).isEqualTo("1.24");
             assertThat(ai.path("monthBudgetUsd").asString()).isEqualTo("5.00");
             assertThat(ai.path("monthLiveAttempts").asLong()).isEqualTo(2);

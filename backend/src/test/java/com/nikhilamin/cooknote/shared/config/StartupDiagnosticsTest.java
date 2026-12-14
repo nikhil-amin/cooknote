@@ -9,6 +9,9 @@ import com.nikhilamin.cooknote.account.AdminBootstrapProperties;
 import com.nikhilamin.cooknote.photo.PhotoStorageProperties;
 import com.nikhilamin.cooknote.shared.security.SessionProperties;
 import com.nikhilamin.cooknote.submission.SubmissionProperties;
+import com.nikhilamin.cooknote.submission.analysis.AiProperties;
+import com.nikhilamin.cooknote.submission.analysis.AnalyzerDefaults;
+import java.math.BigDecimal;
 import java.nio.file.Path;
 import java.time.Duration;
 import org.flywaydb.core.Flyway;
@@ -43,7 +46,8 @@ class StartupDiagnosticsTest {
                         beans.getBeanProvider(JdbcConnectionDetails.class),
                         beans.getBeanProvider(Flyway.class),
                         new SessionProperties(Duration.ofHours(24), Duration.ofDays(14)),
-                        analysis(true),
+                        analysis(),
+                        ai("none"),
                         new PhotoStorageProperties("photo-store-test", true),
                         new AdminBootstrapProperties(false, null, null))
                 .logDiagnostics();
@@ -56,8 +60,9 @@ class StartupDiagnosticsTest {
                 .contains("Schema version: 1")
                 .contains("Admin bootstrap: disabled")
                 .contains("Session timeouts: idle 24h, absolute 14d")
-                .contains(
-                        "Analysis: fake analyzer, failure simulation on, timeout 30s, retry cooldown 60s, max retries 5")
+                .contains("Analysis: not set up; entries wait until COOKNOTE_ANALYZER is set, timeout 30s,"
+                        + " retry cooldown 60s, max retries 5")
+                .doesNotContain("fake")
                 .contains("Photo storage: "
                         + Path.of("photo-store-test").toAbsolutePath().normalize())
                 .doesNotContain(USERNAME)
@@ -65,26 +70,49 @@ class StartupDiagnosticsTest {
     }
 
     @Test
-    void analysisLineShowsWhenFailureSimulationIsOff(CapturedOutput output) {
-        StaticListableBeanFactory beans = new StaticListableBeanFactory();
-        new StartupDiagnostics(
-                        new MockEnvironment(),
-                        beans.getBeanProvider(JdbcConnectionDetails.class),
-                        beans.getBeanProvider(Flyway.class),
-                        new SessionProperties(Duration.ofHours(24), Duration.ofDays(14)),
-                        analysis(false),
-                        new PhotoStorageProperties("photo-store-test", true),
-                        new AdminBootstrapProperties(false, null, null))
-                .logDiagnostics();
+    void analysisLineNamesTheConfiguredProvider(CapturedOutput output) {
+        diagnostics(new MockEnvironment(), ai("openai")).logDiagnostics();
 
         assertThat(output.getOut())
-                .contains(
-                        "Analysis: fake analyzer, failure simulation off, timeout 30s, retry cooldown 60s, max retries 5");
+                .contains("Analysis: openai, timeout 30s, retry cooldown 60s, max retries 5")
+                .doesNotContain("not set up", "removed");
     }
 
-    private static SubmissionProperties analysis(boolean failureSimulation) {
+    @Test
+    void warnsAboutEachRemovedSettingWithoutItsValue(CapturedOutput output) {
+        var environment = new MockEnvironment()
+                .withProperty(AnalyzerDefaults.REMOVED_FAKE_PROPERTY, "true")
+                .withProperty("COOKNOTE_FAKE_ANALYZER_FAILURE_SIMULATION", "value-9d2f");
+
+        diagnostics(environment, ai("none")).logDiagnostics();
+
+        assertThat(output.getOut())
+                .contains("COOKNOTE_ANALYZER=fake: the fake analyzer was removed")
+                .contains("COOKNOTE_FAKE_ANALYZER_FAILURE_SIMULATION is ignored")
+                .doesNotContain("value-9d2f");
+    }
+
+    private static StartupDiagnostics diagnostics(MockEnvironment environment, AiProperties ai) {
+        StaticListableBeanFactory beans = new StaticListableBeanFactory();
+        return new StartupDiagnostics(
+                environment,
+                beans.getBeanProvider(JdbcConnectionDetails.class),
+                beans.getBeanProvider(Flyway.class),
+                new SessionProperties(Duration.ofHours(24), Duration.ofDays(14)),
+                analysis(),
+                ai,
+                new PhotoStorageProperties("photo-store-test", true),
+                new AdminBootstrapProperties(false, null, null));
+    }
+
+    private static SubmissionProperties analysis() {
         return new SubmissionProperties(
-                Duration.ofSeconds(60), 5, Duration.ofSeconds(30), Duration.ofMinutes(2), 3, failureSimulation, true);
+                Duration.ofSeconds(60), 5, Duration.ofSeconds(30), Duration.ofMinutes(2), 3, true);
+    }
+
+    private static AiProperties ai(String provider) {
+        var connection = new AiProperties.Connection("a-model", "http://localhost:9/v1", null);
+        return new AiProperties(provider, null, null, 4096, null, null, BigDecimal.ONE, 20, null, connection);
     }
 
     @Test

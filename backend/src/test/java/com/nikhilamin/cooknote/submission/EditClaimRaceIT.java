@@ -80,10 +80,10 @@ class EditClaimRaceIT {
             String ingredient = jdbc.queryForObject(
                     "SELECT name FROM recipe_ingredient WHERE recipe_id = ? AND position = 0", String.class, recipe);
             if (edit.status() == 200) {
-                assertThat(List.of(name, ingredient)).containsExactly("New title", "tomatoes");
+                assertThat(List.of(name, ingredient)).containsExactly("New title", "2 tomatoes");
             } else {
                 assertThat(edit.code()).isIn("SUBMISSION_LOCKED", "SUBMISSION_ALREADY_SAVED");
-                assertThat(List.of(name, ingredient)).containsExactly("Old title", "onion");
+                assertThat(List.of(name, ingredient)).containsExactly("Old title", "1 onion");
             }
         }
     }

@@ -167,7 +167,12 @@ describe('deleteEntry', () => {
 // 012: the form's settings, and the two new refusals of Retry.
 describe('getSubmissionSettings', () => {
   it('reads the settings', async () => {
-    const value = { maxEntryCharacters: 12_000, aiProvider: 'Anthropic', aiLocal: false };
+    const value = {
+      maxEntryCharacters: 12_000,
+      aiConfigured: true,
+      aiProvider: 'Anthropic',
+      aiLocal: false,
+    };
     mockedGet.mockResolvedValue(okResult(value));
 
     expect(await getSubmissionSettings()).toEqual({ ok: true, value });
@@ -185,6 +190,7 @@ describe('the refusals of a limit', () => {
   it.each([
     [429, 'DAILY_ANALYSIS_LIMIT_REACHED'],
     [503, 'ANALYSIS_PAUSED'],
+    [503, 'ANALYSIS_NOT_CONFIGURED'],
   ] as const)('keeps the code of a %s %s', (status, code) => {
     expect(toSubmissionFailure(problem(status, code)).code).toBe(code);
   });

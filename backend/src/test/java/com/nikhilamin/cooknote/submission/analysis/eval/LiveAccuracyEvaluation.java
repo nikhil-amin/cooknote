@@ -31,7 +31,7 @@ class LiveAccuracyEvaluation {
 
     @Test
     void evaluate() throws IOException {
-        // Not the "test" profile, which would select the fake.
+        // Not the "test" profile, which would not read the owner's .env.
         try (ConfigurableApplicationContext context = EvaluationContext.start("ai-eval")) {
             evaluate(context.getBean(RecipeAnalyzer.class), context.getBean(AiProperties.class));
         } catch (IllegalStateException ex) {

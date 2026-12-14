@@ -12,8 +12,9 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.core.type.AnnotatedTypeMetadata;
 
 /**
- * Builds the live analyzer, only when {@code COOKNOTE_ANALYZER} is not {@code fake} (013 research
- * R1, R3, R8). With the fake no provider client exists and nothing can leave the machine.
+ * Builds the analyzer, only when {@code COOKNOTE_ANALYZER} names a provider (013 research R1, R3,
+ * R8, 014 research R1). Otherwise no provider client and no analyzer exist, and nothing can leave
+ * the machine.
  */
 @Configuration(proxyBeanMethods = false)
 @Conditional(ChatModelAnalyzerConfiguration.LiveProvider.class)
@@ -24,8 +25,8 @@ public class ChatModelAnalyzerConfiguration {
     static class LiveProvider implements Condition {
         @Override
         public boolean matches(ConditionContext context, AnnotatedTypeMetadata metadata) {
-            return !FakeRecipeAnalyzer.ID.equals(
-                    context.getEnvironment().getProperty(AnalyzerDefaults.PROVIDER_PROPERTY, FakeRecipeAnalyzer.ID));
+            return !AnalyzerDefaults.NOT_CONFIGURED.equals(context.getEnvironment()
+                    .getProperty(AnalyzerDefaults.PROVIDER_PROPERTY, AnalyzerDefaults.NOT_CONFIGURED));
         }
     }
 

@@ -17,6 +17,8 @@ public record RetryPolicy(Duration cooldown, int maxRetries) {
 
     /** Why Retry would be refused, in order of precedence (012 research R18). */
     public enum BlockedBy {
+        /** AI analysis is not set up (014 FR-005); nobody knows when it will be. */
+        NOT_CONFIGURED,
         BUDGET,
         DAILY_LIMIT,
         COOLDOWN,
@@ -32,15 +34,20 @@ public record RetryPolicy(Duration cooldown, int maxRetries) {
             int maxRetries) {}
 
     /**
+     * @param configured whether an analyzer is set up
      * @param budgetResumesAt when analysis resumes, or null while the budget lasts
      * @param dailyAvailableAt when the user may analyse again, or null while under the daily limit
      */
     public State state(
+            boolean configured,
             int retriesUsed,
             @Nullable Instant lastFailedAt,
             Instant now,
             @Nullable Instant budgetResumesAt,
             @Nullable Instant dailyAvailableAt) {
+        if (!configured) {
+            return blocked(BlockedBy.NOT_CONFIGURED, null, retriesUsed);
+        }
         if (budgetResumesAt != null) {
             return blocked(BlockedBy.BUDGET, secondsUntil(budgetResumesAt, now), retriesUsed);
         }

@@ -19,7 +19,8 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * A stand-in for an OpenAI-compatible service such as Groq, on the loopback interface (013 research
- * R10), so the real SDK and Spring AI code paths run without a key or a paid call.
+ * R10), so the real SDK and Spring AI code paths run without a key or a paid call. It gives the
+ * scripted answers first, and then those of {@link SimulatedRecipeAnswers} (014 research R7).
  */
 public class StubOpenAiServer implements AutoCloseable {
 
@@ -81,6 +82,7 @@ public class StubOpenAiServer implements AutoCloseable {
     private final ExecutorService threads = Executors.newVirtualThreadPerTaskExecutor();
     private final Queue<Reply> replies = new ConcurrentLinkedQueue<>();
     private final List<Received> requests = new CopyOnWriteArrayList<>();
+    private final SimulatedRecipeAnswers simulated = new SimulatedRecipeAnswers();
 
     public StubOpenAiServer() {
         try {
@@ -114,17 +116,17 @@ public class StubOpenAiServer implements AutoCloseable {
     public void reset() {
         replies.clear();
         requests.clear();
+        simulated.reset();
     }
 
     private void handle(HttpExchange exchange) throws IOException {
         try (exchange) {
-            requests.add(new Received(
-                    exchange.getRequestURI().getPath(),
-                    exchange.getRequestHeaders().getFirst("authorization") != null,
-                    new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8)));
+            String path = exchange.getRequestURI().getPath();
+            String request = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+            requests.add(new Received(path, exchange.getRequestHeaders().getFirst("authorization") != null, request));
             Reply reply = replies.poll();
             if (reply == null) {
-                reply = error(500);
+                reply = path.equals("/v1/chat/completions") ? simulated.answer(request) : error(404);
             }
             Thread.sleep(reply.delay());
             byte[] body = reply.body().getBytes(StandardCharsets.UTF_8);

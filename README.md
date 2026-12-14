@@ -25,7 +25,7 @@ Instead of manually formatting recipes, simply describe how you cook in natural 
 | Backend | Java 25 (LTS), Spring Boot, Maven Wrapper |
 | Database | PostgreSQL with Flyway migrations |
 | Local environment | Docker Desktop + Docker Compose |
-| AI | Provider-independent analyzer; deterministic fake during the MVP |
+| AI | Provider-independent analyzer; you choose the provider, and none is set up by default |
 
 Rationale for each choice is recorded in [docs/adr/](docs/adr/README.md).
 
@@ -46,14 +46,13 @@ specs/        Spec Kit feature specifications, one folder per feature
 
 Project foundation, accounts, AI recipe creation, recipe management, publishing with Explore,
 saved recipes, public profiles, recipe photos and the admin area are in place: you can register, log in and out, change your username and password,
-delete your account, add a recipe by describing it in your own words, review the AI draft and save
-it as a private recipe, then find, view, edit and delete your saved recipes, make one public and
+delete your account, add a recipe in your own words and have AI save it as a private recipe,
+then find, view, edit and delete your saved recipes, make one public and
 share its link. Anyone, signed in or not, can browse and search public recipes in Explore, and
 signed-in users can save other people's public recipes and visit each cook's profile. A recipe can
-have one finished-dish photo, added while reviewing the draft or later from the recipe; it is
-shown on every card and recipe view and is exactly as private as its recipe. Analysis uses a local
-fake analyzer; no real AI service is called. An administrator can see the figures and retry failed
-analyses.
+have one finished-dish photo, added with the recipe or later from it; it is shown on every card
+and recipe view and is exactly as private as its recipe. No AI service is called until you set one
+up (see *AI analysis*). An administrator can see the figures and retry failed analyses.
 Development proceeds feature by feature using [GitHub Spec Kit](https://github.com/github/spec-kit).
 
 ## 🚀 Local Setup
@@ -100,13 +99,23 @@ Copy-Item .env.example .env     # then edit .env and set COOKNOTE_DB_PASSWORD
   | `COOKNOTE_ANALYSIS_TIMEOUT` | `30s` | An analysis taking longer fails as timed out |
   | `COOKNOTE_ANALYSIS_LEASE` | `2m` | How long an analysis may run before it is treated as interrupted and started again (longer than the timeout) |
   | `COOKNOTE_ANALYSIS_MAX_RECOVERIES` | `3` | Automatic restarts per submission before it fails |
-  | `COOKNOTE_FAKE_ANALYZER_FAILURE_SIMULATION` | `false` (`true` in `.env.example`) | Honour `#fake:` lines in recipe text to simulate analyzer failures; local development only |
   | `COOKNOTE_PHOTO_STORAGE_DIR` | `../data/photos` | Folder for recipe photo files; a relative path is relative to `backend/`, so the default is `data/photos` in the repository root (git-ignored) |
 
 - **Safari:** Chrome, Edge and Firefox accept the secure session cookie on
   `http://localhost`; Safari does not, so you could not stay logged in. When developing with
   Safari, set `COOKNOTE_SESSION_COOKIE_SECURE=false` in `.env`. Never do this outside local
   development.
+
+### AI analysis
+
+CookNote starts without an AI provider: `COOKNOTE_ANALYZER` is empty. The app works, and new
+recipes wait under **In review** until a provider is set up. Add Recipe, the waiting entry and the
+admin dashboard say so.
+
+To analyse recipes, set `COOKNOTE_ANALYZER` to `openai` (any OpenAI-compatible service, such as
+Groq or a local Ollama) or `anthropic`, with the model, address and key that
+[.env.example](.env.example) shows for each, and restart the backend. Waiting recipes are then
+analysed. A hosted provider receives your recipe text and may cost money.
 
 ### Quick start (Windows)
 
@@ -167,12 +176,11 @@ phone) leads to **My Recipes**, **Explore**, **Saved**, **Add Recipe** and **Pro
 your public profile with **Log out** and **Account settings**, where you can change your username or
 password or delete the account.
 
-**Adding a recipe:** choose **Add Recipe**, describe the recipe in your own words (up to 10,000
-characters) and choose **Analyse Recipe**. The screen shows the progress; when the draft is ready,
-choose **Review draft**, correct anything (ingredients and steps can be added, removed and
-reordered) and choose **Save Recipe**. If the analysis fails, your text is kept and you can retry
-after a short wait. **Pending AI submissions** (linked from My Recipes) lists everything not yet
-saved.
+**Adding a recipe:** choose **Add Recipe**, write a title, the ingredients and the method in your
+own words (up to 12,000 characters together), add a photo if you like and choose **Add recipe**.
+The recipe waits under **In review** on **My Recipes**; a successful analysis saves it as a private
+recipe. If the analysis fails, your text is kept and you can change it, delete it or retry after a
+short wait.
 
 **Managing recipes:** **My Recipes** lists your saved recipes, most recently updated first. Search
 by part of a name, show only **Veg** or **Non-veg**, and sort by recently updated, newest, oldest
@@ -224,12 +232,6 @@ account is not a user account: it has no recipes, saved recipes or profile, and 
 recipes' content, drafts or photos of others. `COOKNOTE_ADMIN_RETRY_LIMIT_PER_MINUTE` (default `30`)
 limits retries per administrator. Administrator actions are recorded in the `audit_entry` table.
 
-**Simulating analyzer failures** (with `COOKNOTE_FAKE_ANALYZER_FAILURE_SIMULATION=true`): add a
-line `#fake:<mode>` to the recipe text, where `<mode>` is one of `empty`, `malformed`,
-`wrong-format`, `missing-fields`, `partial`, `rule-violation`, `provider-error`,
-`rate-limited` or `timeout`. Every attempt then fails that way; append `-once` (for example
-`#fake:provider-error-once`) to fail only the first attempt, so a retry succeeds.
-
 The system status page is at `http://localhost:5173/status` and should show
 **Backend: running** and **Database: connected**. The dev server forwards `/api` requests to
 the backend, so the page and the API share one origin, which the session cookie and CSRF
@@ -252,10 +254,19 @@ protection rely on. Stop it with `Ctrl+C`.
 
 - Backend integration tests (`*IT`) run against a disposable PostgreSQL container started by
   Testcontainers. Docker Desktop must be running; your local database and `.env` are never used.
-- The end-to-end test does not start anything itself: start the database, backend and frontend
-  first (steps 3–5). Set `COOKNOTE_E2E_BASE_URL` to test a different address.
-- The failure-and-retry and accessibility end-to-end tests need the backend to run with
-  `COOKNOTE_FAKE_ANALYZER_FAILURE_SIMULATION=true`; the retry test waits out the real 60 s cooldown.
+- The end-to-end tests need the app running with the **simulated provider**, a test-only stand-in
+  for an AI service. Stop the app, then start it with
+  `powershell -ExecutionPolicy Bypass -File scripts\start-local.ps1 -Simulated`; `.env` is not
+  changed. Against any other setup the run stops before it submits a recipe. Set
+  `COOKNOTE_E2E_BASE_URL` to test a different address. The retry test waits out the real 60 s
+  cooldown.
+- While the app runs with `-Simulated`, **your own waiting recipes are analysed by the simulator
+  too**, which only copies their lines. Delete or finish them first if that matters.
+- Without the script, run `npm run e2e:provider` in `frontend/` and give the backend the settings
+  listed in [the feature 014 configuration](specs/014-remove-fake-analyzer/contracts/configuration.md).
+- To make the simulated provider fail, add a line `#sim:<mode>` to the recipe text, where `<mode>`
+  is one of `empty`, `malformed`, `wrong-format`, `missing-fields`, `partial`, `rule-violation`,
+  `provider-error`, `rate-limited` or `timeout`; append `-once` to fail only the first attempt.
 - The admin journeys need an existing administrator (see *First administrator*) and its
   `COOKNOTE_E2E_ADMIN_USERNAME` and `COOKNOTE_E2E_ADMIN_PASSWORD` in `.env` or the environment.
 - All commands are non-interactive and exit non-zero on failure.

@@ -26,7 +26,6 @@ the Vite dev server all read.
 | `COOKNOTE_ANALYSIS_TIMEOUT` | no | `30s` | no | backend | An analysis taking longer fails as timed out (feature 003) |
 | `COOKNOTE_ANALYSIS_LEASE` | no | `2m` | no | backend | How long a claimed analysis may run before recovery treats it as interrupted; must be longer than the timeout (feature 003) |
 | `COOKNOTE_ANALYSIS_MAX_RECOVERIES` | no | `3` | no | backend | Automatic recoveries per submission before it becomes FAILED (feature 003) |
-| `COOKNOTE_FAKE_ANALYZER_FAILURE_SIMULATION` | no | `false` (`.env.example`: `true`) | no | backend | Honour `#fake:<mode>` lines to simulate analyzer failures; local development and tests only (feature 003) |
 | `COOKNOTE_PHOTO_STORAGE_DIR` | no | `../data/photos` | no | backend | Folder for recipe photo files; relative to the backend's working directory, created at startup if missing (feature 008) |
 | `COOKNOTE_ADMIN_BOOTSTRAP_ENABLED` | no | `false` | no | backend | Create the first administrator at startup if none exists (feature 009, ADR-0012) |
 | `COOKNOTE_ADMIN_BOOTSTRAP_USERNAME` | only when enabled | none | no | backend | Username of the first administrator (feature 009) |
@@ -34,7 +33,7 @@ the Vite dev server all read.
 | `COOKNOTE_ADMIN_RETRY_LIMIT_PER_MINUTE` | no | `30` | no | backend | Administrator retries per administrator per minute; at least 1 (feature 009) |
 | `COOKNOTE_E2E_ADMIN_USERNAME` | for end-to-end tests | none | no | Playwright | An existing administrator for the admin journey (feature 009) |
 | `COOKNOTE_E2E_ADMIN_PASSWORD` | for end-to-end tests | none | **yes** | Playwright | Password of that administrator (feature 009) |
-| `COOKNOTE_ANALYZER` | no | `fake` | no | backend | `fake`, `openai` (any OpenAI-compatible service), `anthropic` (or `claude`), or the ID of an added provider; a hosted one receives recipe text (features 012, 013, ADR-0018) |
+| `COOKNOTE_ANALYZER` | no | empty: AI analysis is not set up, and entries wait | no | backend | `openai` (any OpenAI-compatible service), `anthropic` (or `claude`), or the ID of an added provider; `none` is the same as empty, as is the old `fake`, which logs a warning. A hosted provider receives recipe text (features 012, 013, 014, ADR-0019) |
 | `COOKNOTE_AI_MODEL` | with a live provider, except Anthropic | `claude-haiku-5-5` for Anthropic | no | backend | Model name, at most 100 characters (feature 013) |
 | `COOKNOTE_AI_BASE_URL` | for an OpenAI-compatible service other than OpenAI | the provider's own | no | backend | Service address, including `/v1` (feature 013) |
 | `COOKNOTE_AI_API_KEY` | for a hosted provider | none (`.env.example`: `change-me`, treated as missing) | **yes** | backend | Provider API key (feature 013) |

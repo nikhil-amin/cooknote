@@ -32,15 +32,14 @@ to the owner; do not quietly work around it.
   `/account/password`, `/account/delete`, `/status`.
 - AI recipe creation (feature `003-ai-recipe-creation`, changed by `010` below): packages
   `com.nikhilamin.cooknote.submission` (submission job, worker, poller, recovery, retry; analyzer
-  contract, `DraftValidator` and `FakeRecipeAnalyzer` in `submission.analysis`) and
+  contract and `DraftValidator` in `submission.analysis`) and
   `com.nikhilamin.cooknote.recipe` (JPA `Recipe`). Endpoints
   `/api/v1/submissions` (POST, GET list), `/{id}` (GET, PUT, DELETE) and `/{id}/retry` (POST)
   — see `specs/003-ai-recipe-creation/contracts/submissions-api.md`. Migrations `V4`
   (`submission`, `analysis_attempt`) and `V5` (`recipe`, `recipe_ingredient`, `recipe_step`).
   Analysis runs in the background (poller + `analysisExecutor`, ADR-0007); the frontend polls.
   Frontend routes `/recipes/new` and `/in-review/:id`
-  (`frontend/src/features/submissions`). `COOKNOTE_FAKE_ANALYZER_FAILURE_SIMULATION=true` makes
-  `#fake:<mode>[-once]` lines in recipe text simulate analyzer failures.
+  (`frontend/src/features/submissions`).
 - Recipe management (feature `004-recipe-management`), in the `recipe` package. Endpoints
   `GET /api/v1/recipes` (`q`, `classification`, `sort`, `page`, `size`) and `GET`/`PUT`/`DELETE`
   `/api/v1/recipes/{id}` — see `specs/004-recipe-management/contracts/recipes-api.md`. Edits send
@@ -144,7 +143,7 @@ to the owner; do not quietly work around it.
   together. The admin dashboard has an `ai` object. A provider failure is one recorded attempt with
   no retry; a reply with no content is `UNEXPECTED_FORMAT` with an estimated cost (ADR-0017 note).
 - Provider-agnostic AI (feature `013-provider-agnostic-ai`, ADR-0018). `COOKNOTE_ANALYZER` is
-  `fake` (default, all tests), `openai` (any OpenAI-compatible service, such as Groq or Ollama),
+  empty (default; see `014`), `openai` (any OpenAI-compatible service, such as Groq or Ollama),
   `anthropic` (`claude` still works) or the ID of a provider whose Spring AI starter was added to
   `backend/pom.xml`; switching among the included ones needs `.env` only
   (`COOKNOTE_AI_MODEL`, `_BASE_URL`, `_API_KEY`; see
@@ -153,6 +152,15 @@ to the owner; do not quietly work around it.
   `ChatModel`: no provider types in `src/main`. Migration `V14` (`analysis_usage.provider`).
   `GET /api/v1/submissions/settings` returns `aiProvider` and `aiLocal` for the form's notice. Tests
   use `StubOpenAiServer` and `StubAnthropicServer`, never a live API.
+- No fake analyzer (feature `014-remove-fake-analyzer`, ADR-0019, constitution 3.0.0). With
+  `COOKNOTE_ANALYZER` empty or `none` (the old `fake` too, with a startup warning) AI analysis is
+  **not set up**: no attempt is claimed, entries stay `PENDING_ANALYSIS` and are analysed once a
+  provider is configured, and retries are 503 `ANALYSIS_NOT_CONFIGURED`. The submission settings and
+  the admin dashboard `ai` object say whether it is set up, and the UI shows a notice. Tests use a
+  simulated provider: `SimulatedRecipeAnswers` behind `StubOpenAiServer` in the `test` profile
+  (`cooknote.test.simulated-provider`), and `frontend/e2e/simulated-provider` (`npm run
+  e2e:provider`) for end-to-end runs, which stop unless the app uses it. `#sim:<mode>[-once]` lines
+  in recipe text make either one fail.
 - API errors use RFC 9457 problem details under `/api/v1` (ADR-0014).
 - Settings come from the root `.env` (git-ignored); every setting is listed in `.env.example`
   and in `specs/001-project-foundation/contracts/configuration.md`.
@@ -178,7 +186,8 @@ Run from the directory shown. All commands are non-interactive.
 | Frontend component tests | `npm test` | `frontend/` |
 | Frontend lint / format check / format | `npm run lint` / `npm run format:check` / `npm run format` | `frontend/` |
 | Install Playwright browser (once) | `npx playwright install chromium` | `frontend/` |
-| End-to-end smoke test (app must be running) | `npm run test:e2e` | `frontend/` |
+| Start whole app for end-to-end tests (simulated AI provider) | `powershell -ExecutionPolicy Bypass -File scripts\start-local.ps1 -Simulated` | root |
+| End-to-end tests (app must be running with `-Simulated`) | `npm run test:e2e` | `frontend/` |
 
 Backend integration tests need Docker Desktop running; they use a Testcontainers database
 and the `test` profile, never the local database or `.env`.
@@ -211,8 +220,8 @@ and the `test` profile, never the local database or `.env`.
   requirement covers it, ask before building it.
 - Never build anything on the MVP exclusions list (requirements §8), including unused
   tables, columns, flags or endpoints.
-- Never call the live AI API from automated tests or as an AI assistant; use the
-  `FakeRecipeAnalyzer` (ADR-0005) or a simulated provider. Only the owner runs the live accuracy
+- Never call the live AI API from automated tests or as an AI assistant; use a simulated
+  provider (ADR-0019). Only the owner runs the live accuracy
   evaluation or switches a live provider on (ADR-0017, ADR-0018).
 - Never commit credentials or `.env` files. Commit only example config with placeholders.
 - Tests are mandatory (Constitution III). Run them before reporting results. Never say
@@ -233,5 +242,6 @@ and the `test` profile, never the local database or `.env`.
 - Feature 013: the owner has not yet tried a live provider by hand (Groq) or run the accuracy
   evaluation (`specs/013-provider-agnostic-ai/quickstart.md` §2 and §3).
 - ADR-0016 (frontend design system) is Proposed until the owner accepts it.
+- ADR-0019 (remove the fake analyzer) is Proposed until the owner accepts it.
 - CI is deferred (ADR-0010).
 - All nine critical journeys in requirements §7 run as automated end-to-end tests.

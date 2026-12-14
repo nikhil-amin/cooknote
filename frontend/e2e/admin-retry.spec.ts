@@ -8,11 +8,12 @@ import {
   submitRecipeViaUi,
   uniqueUsername,
   waitForStatusText,
+  uniqueOnce,
 } from './helpers';
 
 // Journey §7.8 (009 SC-002, SC-003): an administrator finds a failed analysis from the dashboard
 // and retries it; the owner then has the recipe, saved and private. Needs
-// COOKNOTE_FAKE_ANALYZER_FAILURE_SIMULATION=true and an existing administrator.
+// the app running against the simulated provider and an existing administrator.
 test('an administrator retries a failed analysis and the owner gets the recipe', async ({
   page,
   browser,
@@ -22,7 +23,10 @@ test('an administrator retries a failed analysis and the owner gets the recipe',
   await registerViaUi(page, uniqueUsername('Owner'));
   const title = `${marker} paneer`;
   const text = recipeText(title);
-  await submitRecipeViaUi(page, { ...text, method: `${text.method}\n#fake:provider-error-once` });
+  await submitRecipeViaUi(page, {
+    ...text,
+    method: `${text.method}\n${uniqueOnce('provider-error')}`,
+  });
   await openEntryViaUi(page, title);
   await waitForStatusText(page, 'The AI review failed.');
   await expect(page.getByText('Retries used: 0 of 5')).toBeVisible();

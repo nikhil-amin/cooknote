@@ -9,9 +9,13 @@ if (existsSync(envFile)) {
   process.loadEnvFile(envFile);
 }
 
-// Runs against an already-running app (database, backend, frontend); it starts no servers.
+// Runs against an already-running app (database, backend, frontend); it starts no servers. The app
+// must use the simulated provider, which the global setup checks: scripts\start-local.ps1 -Simulated.
 export default defineConfig({
   testDir: 'e2e',
+  // *.test.ts files under e2e belong to Vitest.
+  testMatch: '**/*.spec.ts',
+  globalSetup: './e2e/global-setup.ts',
   forbidOnly: true,
   reporter: [['list'], ['html', { open: 'never' }]],
   use: {

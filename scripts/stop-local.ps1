@@ -3,8 +3,9 @@
     Stops what scripts\start-local.ps1 started: backend, frontend and database (NFR-DEV-01).
 
 .DESCRIPTION
-    Ends the backend and frontend windows (with their child processes) and stops the
-    PostgreSQL container. Database data and photo files are kept.
+    Ends every window that start-local.ps1 recorded (backend, frontend and, with -Simulated, the
+    simulated AI provider), with their child processes, and stops the PostgreSQL container.
+    Database data and photo files are kept.
 
 .PARAMETER KeepDatabase
     Leave the PostgreSQL container running.

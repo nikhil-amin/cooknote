@@ -46,7 +46,7 @@ class AiPropertiesTest {
     void bindsAHostedProviderAndNeverPrintsTheKey() {
         AiProperties properties = bind(groq());
 
-        assertThat(properties.live()).isTrue();
+        assertThat(properties.configured()).isTrue();
         assertThat(properties.local()).isFalse();
         assertThat(properties.providerName()).isEqualTo("Groq");
         assertThat(properties.model()).isEqualTo("a-model");
@@ -58,14 +58,14 @@ class AiPropertiesTest {
     }
 
     @Test
-    void theFakeNeedsNothing() {
-        Map<String, String> values = settings("fake", "");
+    void notConfiguredNeedsNothing() {
+        Map<String, String> values = settings("none", "");
         values.put("cooknote.ai.connection.model", "");
         values.put("cooknote.ai.connection.api-key", "");
 
         AiProperties properties = bind(values);
 
-        assertThat(properties.live()).isFalse();
+        assertThat(properties.configured()).isFalse();
         assertThat(properties.local()).isFalse();
     }
 

@@ -20,7 +20,8 @@ import org.springframework.transaction.support.TransactionTemplate;
  * Recovers analyses whose lease expired (FR-019, research R8): every 30 seconds and once when the
  * application is ready. Within {@code maxRecoveries} the submission goes back to
  * {@code PENDING_ANALYSIS}; beyond it, {@code FAILED} with {@code INTERRUPTED}. Rows whose lease
- * has not expired are never touched, so a restart never steals another instance's work.
+ * has not expired are never touched, so a restart never steals another instance's work. While no
+ * analyzer is configured an entry always goes back to waiting and never fails (014 research R3).
  */
 @Component
 public class AnalysisRecovery {
@@ -79,7 +80,8 @@ public class AnalysisRecovery {
     public int runOnce() {
         List<Expired> recovered = transaction.execute(status -> {
             var now = clock.instant();
-            List<Expired> rows = submissions.recoverExpired(now, properties.maxRecoveries());
+            int maxRecoveries = ai.configured() ? properties.maxRecoveries() : Integer.MAX_VALUE;
+            List<Expired> rows = submissions.recoverExpired(now, maxRecoveries);
             for (Expired row : rows) {
                 attempts.interrupt(row.id(), row.attemptNo(), now);
                 usages.finishEstimated(row.id(), row.attemptNo(), ai.maxOutputTokens(), now);
