@@ -1,0 +1,28 @@
+{
+  "id": "05-stated-times-rice",
+  "title": "Steamed rice",
+  "ingredients": "1 cup basmati rice\n2 cups water",
+  "method": "Rinse the rice, which takes about 5 minutes. Boil it in the water for 15 minutes.",
+  "expect": {
+    "ingredients": [
+      {
+        "name": "rice",
+        "quantity": "1",
+        "unit": "cup"
+      },
+      {
+        "name": "water",
+        "quantity": "2",
+        "unit": "cups"
+      }
+    ],
+    "prepMinutes": 5,
+    "cookMinutes": 15,
+    "waitingMinutes": [],
+    "stepOrder": [
+      "rinse",
+      "boil"
+    ],
+    "forbiddenText": []
+  }
+}

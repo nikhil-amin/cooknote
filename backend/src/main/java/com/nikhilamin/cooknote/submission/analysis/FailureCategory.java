@@ -14,17 +14,25 @@ public enum FailureCategory {
     RATE_LIMITED,
     TIMEOUT,
     INTERRUPTED,
-    UNEXPECTED_ERROR;
+    UNEXPECTED_ERROR,
+    /** The provider declined to answer (012 research R4). */
+    REFUSED,
+    /** Not sent: the month's AI budget is used up (012 research R8). */
+    BUDGET_REACHED,
+    /** Not sent: the owner has used the day's analyses (012 research R8). */
+    DAILY_LIMIT_REACHED;
 
-    /** The two user-facing failure kinds (contracts/submissions-api.md SubmissionResponse.failure). */
+    /** The user-facing failure kinds (contracts/submissions-api.md SubmissionResponse.failure). */
     public enum UserKind {
         ANALYSIS_FAILED,
-        ANALYSER_UNAVAILABLE
+        ANALYSER_UNAVAILABLE,
+        DAILY_LIMIT_REACHED
     }
 
     public UserKind userKind() {
         return switch (this) {
-            case TIMEOUT, RATE_LIMITED, PROVIDER_ERROR, INTERRUPTED -> UserKind.ANALYSER_UNAVAILABLE;
+            case TIMEOUT, RATE_LIMITED, PROVIDER_ERROR, INTERRUPTED, BUDGET_REACHED -> UserKind.ANALYSER_UNAVAILABLE;
+            case DAILY_LIMIT_REACHED -> UserKind.DAILY_LIMIT_REACHED;
             default -> UserKind.ANALYSIS_FAILED;
         };
     }

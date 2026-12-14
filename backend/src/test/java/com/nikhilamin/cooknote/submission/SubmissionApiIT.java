@@ -137,10 +137,13 @@ class SubmissionApiIT {
                             "/api/v1/submissions", entry(EMOJI.repeat(201), "a".repeat(5_001), EMOJI.repeat(10_001))),
                     "title:TOO_LONG",
                     "ingredients:TOO_LONG",
-                    "method:TOO_LONG");
+                    "method:TOO_LONG",
+                    "entry:TOO_LONG");
             assertNoSubmissions(client);
 
-            UUID id = submit(client, EMOJI.repeat(200), EMOJI.repeat(5_000), EMOJI.repeat(10_000));
+            // Each field at its own limit, within the total of 12,000 (012 FR-009).
+            submit(client, EMOJI.repeat(200), EMOJI.repeat(5_000), EMOJI.repeat(6_800));
+            UUID id = submit(client, EMOJI.repeat(200), EMOJI.repeat(1_800), EMOJI.repeat(10_000));
             assertThat(method(jdbc, id)).isEqualTo(EMOJI.repeat(10_000));
         }
     }
@@ -333,5 +336,19 @@ class SubmissionApiIT {
         assertThat(client.get("/api/v1/submissions").json().path("items").isEmpty())
                 .as("no submission created")
                 .isTrue();
+    }
+
+    @Test
+    void moreThanTwelveThousandCharactersInTotalIsRefused() {
+        try (ApiClient client = SubmissionTestSupport.newUser(port, "Wordy")) {
+            var response = client.post(
+                    "/api/v1/submissions",
+                    java.util.Map.of("title", "Long", "ingredients", "i".repeat(5_000), "method", "m".repeat(7_000)));
+
+            assertThat(response.status()).isEqualTo(400);
+            assertThat(response.code()).isEqualTo("VALIDATION_FAILED");
+            assertThat(response.json().path("errors").get(0).path("field").asString())
+                    .isEqualTo("entry");
+        }
     }
 }

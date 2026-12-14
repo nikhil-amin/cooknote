@@ -191,4 +191,42 @@ class SubmissionEditIT {
             worker.runOnce();
         }
     }
+
+    @Test
+    void anEditAboveTheTotalIsRefused() {
+        try (ApiClient client = newUser(port, "Padder")) {
+            UUID id = submit(client, RECIPE);
+            ObjectNode body = (ObjectNode) JSON.readTree(body("Long", 0));
+            body.put("ingredients", "i".repeat(5_000));
+            body.put("method", "m".repeat(7_000));
+
+            Response response = edit(client, id, body.toString());
+
+            assertThat(response.status()).as(response.body()).isEqualTo(400);
+            assertThat(response.json().path("errors").get(0).path("field").asString())
+                    .isEqualTo("entry");
+            worker.runOnce();
+        }
+    }
+
+    @Test
+    void anOlderEntryAboveTheTotalCanStillBeRetried() {
+        try (ApiClient client = newUser(port, "Legacy")) {
+            UUID id = submit(client, RECIPE);
+            // Stored before the total limit existed: put there directly.
+            jdbc.update(
+                    "UPDATE submission SET ingredients_text = ?, method_text = ? WHERE id = ?",
+                    "i".repeat(5_000),
+                    "m".repeat(9_000),
+                    id);
+            jdbc.update(
+                    "UPDATE submission SET status = 'FAILED', last_failed_at = now() - interval '1 hour',"
+                            + " last_failure_category = 'TIMEOUT' WHERE id = ?",
+                    id);
+
+            assertThat(client.post("/api/v1/submissions/" + id + "/retry", null).status())
+                    .isEqualTo(202);
+            worker.runOnce();
+        }
+    }
 }

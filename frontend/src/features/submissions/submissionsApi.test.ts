@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { deleteJson, postJson, postMultipart, putMultipart } from '../../api/client';
+import { deleteJson, getJson, postJson, postMultipart, putMultipart } from '../../api/client';
 import {
   deleteEntry,
   fieldKey,
+  getSubmissionSettings,
   isOpen,
   submit,
   toSubmissionFailure,
@@ -14,6 +15,7 @@ vi.mock('../../api/client', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../api/client')>();
   return {
     ...actual,
+    getJson: vi.fn(),
     postJson: vi.fn(),
     postMultipart: vi.fn(),
     putMultipart: vi.fn(),
@@ -21,6 +23,7 @@ vi.mock('../../api/client', async (importOriginal) => {
   };
 });
 
+const mockedGet = vi.mocked(getJson);
 const mockedPost = vi.mocked(postJson);
 const mockedMultipart = vi.mocked(postMultipart);
 const mockedPut = vi.mocked(putMultipart);
@@ -158,5 +161,31 @@ describe('deleteEntry', () => {
     const outcome = await deleteEntry('s-1');
 
     expect(outcome.ok ? undefined : outcome.failure.code).toBe('SUBMISSION_LOCKED');
+  });
+});
+
+// 012: the form's settings, and the two new refusals of Retry.
+describe('getSubmissionSettings', () => {
+  it('reads the settings', async () => {
+    const value = { maxEntryCharacters: 12_000, aiProvider: 'ANTHROPIC' };
+    mockedGet.mockResolvedValue(okResult(value));
+
+    expect(await getSubmissionSettings()).toEqual({ ok: true, value });
+    expect(mockedGet).toHaveBeenCalledWith('/api/v1/submissions/settings');
+  });
+
+  it('refuses an answer without them', async () => {
+    mockedGet.mockResolvedValue(okResult(submission()));
+
+    expect((await getSubmissionSettings()).ok).toBe(false);
+  });
+});
+
+describe('the refusals of a limit', () => {
+  it.each([
+    [429, 'DAILY_ANALYSIS_LIMIT_REACHED'],
+    [503, 'ANALYSIS_PAUSED'],
+  ] as const)('keeps the code of a %s %s', (status, code) => {
+    expect(toSubmissionFailure(problem(status, code)).code).toBe(code);
   });
 });

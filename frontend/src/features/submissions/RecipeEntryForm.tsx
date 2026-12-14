@@ -1,4 +1,4 @@
-import { type ReactNode, type SyntheticEvent, useRef, useState } from 'react';
+import { type ReactNode, type SyntheticEvent, useEffect, useRef, useState } from 'react';
 import { FormErrorSummary } from '../../components/forms/FormErrorSummary';
 import { codePointLength, TextAreaField } from '../../components/forms/TextAreaField';
 import { describedByIds, FieldErrorText } from '../../components/forms/TextField';
@@ -8,12 +8,23 @@ import { Icon } from '../../components/icons/Icon';
 import { PhotoThumbnail } from '../../components/photo/PhotoThumbnail';
 import type { RecipePhoto } from '../../components/photo/types';
 import { summaryItems } from '../auth/formHelpers';
-import type { RecipeEntry, SubmissionFailure } from './submissionsApi';
+import {
+  getSubmissionSettings,
+  type RecipeEntry,
+  type SubmissionFailure,
+  type SubmissionSettings,
+} from './submissionsApi';
 import './submissions.css';
 
 export const TITLE_MAX = 200;
 export const INGREDIENTS_MAX = 5_000;
 export const METHOD_MAX = 10_000;
+
+export const AI_NOTICE =
+  'Your title, ingredients and method are sent to Anthropic, an AI provider, to turn them into' +
+  ' a recipe. Your photo and account details are not sent.';
+
+const NUMBER = new Intl.NumberFormat('en');
 
 export const INGREDIENTS_HINT =
   'One ingredient per line, in your own words, for example ‘2 onions’ or ‘a little oil’.';
@@ -88,6 +99,19 @@ export function RecipeEntryForm({
   const [failure, setFailure] = useState<SubmissionFailure | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [settings, setSettings] = useState<SubmissionSettings | null>(null);
+  // Without the settings the form still works; the server checks every limit.
+  useEffect(() => {
+    let cancelled = false;
+    void getSubmissionSettings().then((outcome) => {
+      if (!cancelled && outcome.ok) {
+        setSettings(outcome.value);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   // A second click before React re-renders the disabled button must not send again (FR-005).
   const sending = useRef(false);
 
@@ -127,6 +151,10 @@ export function RecipeEntryForm({
   const summary = summaryItems(errors, [...FIELDS]);
   if (photoError !== undefined && !readOnly) {
     summary.push({ fieldId: 'photo', message: photoError });
+  }
+  // The server's total error names no field; it is shown against the last and longest one.
+  if (errors.entry !== undefined) {
+    summary.push({ fieldId: 'method', message: errors.entry });
   }
   const titleDescribedBy = describedByIds('title', undefined, errors.title);
 
@@ -182,6 +210,9 @@ export function RecipeEntryForm({
         required
         readOnly={readOnly}
       />
+      {settings !== null && !readOnly && (
+        <TotalCount entry={entry} max={settings.maxEntryCharacters} />
+      )}
 
       {currentPhoto !== null && photo === null && !removePhoto && (
         <div className="entry-photo">
@@ -233,6 +264,8 @@ export function RecipeEntryForm({
         />
       )}
 
+      {!readOnly && settings?.aiProvider === 'ANTHROPIC' && <p className="notice">{AI_NOTICE}</p>}
+
       <div className="form__actions form__actions--end">
         {!readOnly && (
           <button type="submit" className="button button--primary" disabled={busy}>
@@ -243,5 +276,30 @@ export function RecipeEntryForm({
         {children}
       </div>
     </form>
+  );
+}
+
+/**
+ * The characters of the three texts together (012 FR-009). Screen readers hear it only when it
+ * comes near the limit and when it passes it, not on every key.
+ */
+function TotalCount({ entry, max }: { entry: RecipeEntry; max: number }) {
+  const length = FIELDS.reduce((total, field) => total + codePointLength(entry[field]), 0);
+  const limit = NUMBER.format(max);
+  let announcement = '';
+  if (length > max) {
+    announcement = `You are over the ${limit} character limit.`;
+  } else if (length >= max * 0.9) {
+    announcement = `You are close to the ${limit} character limit.`;
+  }
+  return (
+    <>
+      <p className={length > max ? 'field__count field__count--over' : 'field__count'}>
+        {`${NUMBER.format(length)} of ${limit} characters`}
+      </p>
+      <p className="visually-hidden" aria-live="polite" data-testid="total-announcement">
+        {announcement}
+      </p>
+    </>
   );
 }

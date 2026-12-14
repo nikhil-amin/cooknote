@@ -15,13 +15,21 @@ import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 
 import com.nikhilamin.cooknote.MutableTestClock;
+import com.nikhilamin.cooknote.MutableTestClock.MutableClock;
 import com.nikhilamin.cooknote.PostgresTestcontainer;
 import com.nikhilamin.cooknote.account.ApiClient;
+import com.nikhilamin.cooknote.photo.PhotoService;
+import com.nikhilamin.cooknote.recipe.RecipeService;
 import com.nikhilamin.cooknote.submission.AnalysisAttemptRepository.AttemptRow;
 import com.nikhilamin.cooknote.submission.SubmissionRepository.Claimed;
+import com.nikhilamin.cooknote.submission.analysis.AiProperties;
 import com.nikhilamin.cooknote.submission.analysis.AnalyzerResult;
 import com.nikhilamin.cooknote.submission.analysis.FailureCategory;
 import com.nikhilamin.cooknote.submission.analysis.FakeRecipeAnalyzer;
+import com.nikhilamin.cooknote.submission.analysis.ScriptedRecipeAnalyzer;
+import com.nikhilamin.cooknote.submission.usage.AiLimits;
+import com.nikhilamin.cooknote.submission.usage.AnalysisUsageRepository;
+import java.math.BigDecimal;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -35,11 +43,13 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -50,6 +60,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.springframework.transaction.PlatformTransactionManager;
 import tools.jackson.databind.JsonNode;
 
 /**
@@ -77,9 +88,213 @@ class AnalysisWorkerIT {
     @MockitoSpyBean
     private FakeRecipeAnalyzer analyzer;
 
+    @Autowired
+    private SubmissionRepository submissions;
+
+    @Autowired
+    private AnalysisUsageRepository usages;
+
+    @Autowired
+    private AiProperties ai;
+
+    @Autowired
+    private AiLimits limits;
+
+    @Autowired
+    private SubmissionProperties properties;
+
+    @Autowired
+    private SubmissionEventLog events;
+
+    @Autowired
+    private RecipeService recipeService;
+
+    @Autowired
+    private PhotoService photoService;
+
+    @Autowired
+    private PlatformTransactionManager transactionManager;
+
+    @Autowired
+    private MutableClock clock;
+
     @BeforeEach
     void drainOtherTestsWork() {
+        clock.reset();
         worker.runOnce();
+    }
+
+    @AfterEach
+    void resetClock() {
+        clock.reset();
+    }
+
+    /** A second worker that asks the given analyzer and shares everything else. */
+    private AnalysisWorker workerWith(ScriptedRecipeAnalyzer scripted) {
+        return workerWith(scripted, ai);
+    }
+
+    private AnalysisWorker workerWith(ScriptedRecipeAnalyzer scripted, AiProperties priced) {
+        return new AnalysisWorker(
+                submissions,
+                attempts,
+                usages,
+                priced,
+                limits,
+                scripted,
+                properties,
+                events,
+                recipeService,
+                photoService,
+                transactionManager,
+                clock);
+    }
+
+    private List<Map<String, Object>> usageRows(UUID id) {
+        return jdbc.queryForList("SELECT * FROM analysis_usage WHERE submission_id = ? ORDER BY attempt_no", id);
+    }
+
+    private static BigDecimal decimal(Object value) {
+        return (BigDecimal) value;
+    }
+
+    @Test
+    void aFakeAttemptRecordsAFreeUsageRow() {
+        try (ApiClient client = newUser(port, "Free")) {
+            UUID id = submit(client, RECIPE);
+
+            worker.runOnce();
+
+            assertThat(usageRows(id)).singleElement().satisfies(row -> {
+                assertThat(row.get("user_id")).isEqualTo(ownerOf(jdbc, id));
+                assertThat(row.get("trigger")).isEqualTo("SUBMISSION");
+                assertThat(row.get("counts_toward_daily_limit")).isEqualTo(true);
+                assertThat(row.get("model")).isEqualTo("fake");
+                assertThat(row.get("prompt_version")).isEqualTo("fake");
+                assertThat(row.get("finished_at")).isNotNull();
+                assertThat(row.get("usage_estimated")).isEqualTo(false);
+                assertThat(decimal(row.get("input_price_per_mtok"))).isZero();
+                assertThat(decimal(row.get("output_price_per_mtok"))).isZero();
+                assertThat(decimal(row.get("estimated_cost_usd"))).isZero();
+            });
+        }
+    }
+
+    @Test
+    void usageTakesTheAnalyzersTokensAndTheCurrentPrices() {
+        ScriptedRecipeAnalyzer scripted = new ScriptedRecipeAnalyzer();
+        scripted.then(request -> scripted.failure(FailureCategory.REFUSED, 1_000, 2_000));
+        scripted.then(request -> scripted.failure(FailureCategory.RATE_LIMITED, 0, 0));
+        AnalysisWorker second = workerWith(scripted);
+        try (ApiClient client = newUser(port, "Priced")) {
+            UUID id = submit(client, RECIPE);
+
+            second.runOnce();
+            clock.advance(Duration.ofSeconds(61));
+            assertThat(client.post("/api/v1/submissions/" + id + "/retry", null).status())
+                    .isEqualTo(202);
+            second.runOnce();
+
+            assertThat(scripted.calls()).isEqualTo(2);
+            List<Map<String, Object>> rows = usageRows(id);
+            assertThat(rows).hasSize(2);
+            Map<String, Object> first = rows.getFirst();
+            assertThat(first.get("model")).isEqualTo("test-model");
+            assertThat(first.get("prompt_version")).isEqualTo("test-prompt");
+            assertThat(first.get("input_tokens")).isEqualTo(1_000);
+            assertThat(first.get("output_tokens")).isEqualTo(2_000);
+            assertThat(decimal(first.get("input_price_per_mtok"))).isEqualByComparingTo(ai.inputPricePerMtok());
+            assertThat(decimal(first.get("output_price_per_mtok"))).isEqualByComparingTo(ai.outputPricePerMtok());
+            assertThat(decimal(first.get("estimated_cost_usd"))).isEqualByComparingTo("0.001100");
+            assertThat(rows.get(1).get("trigger")).isEqualTo("OWNER_RETRY");
+            assertThat(rows.get(1).get("counts_toward_daily_limit")).isEqualTo(true);
+        } finally {
+            second.destroy();
+        }
+    }
+
+    @Test
+    void aPriceChangeLeavesEarlierRowsAsTheyWere() {
+        AiProperties dearer = new AiProperties(
+                ai.analyzer(),
+                null,
+                ai.model(),
+                ai.maxOutputTokens(),
+                new BigDecimal("1.00"),
+                new BigDecimal("2.00"),
+                ai.monthlyBudgetUsd(),
+                ai.dailyAttemptsPerUser(),
+                null);
+        ScriptedRecipeAnalyzer scripted = new ScriptedRecipeAnalyzer();
+        scripted.then(request -> scripted.failure(FailureCategory.REFUSED, 1_000, 1_000));
+        scripted.then(request -> scripted.failure(FailureCategory.REFUSED, 1_000, 1_000));
+        AnalysisWorker before = workerWith(scripted);
+        AnalysisWorker after = workerWith(scripted, dearer);
+        try (ApiClient client = newUser(port, "Repriced")) {
+            UUID first = submit(client, RECIPE);
+            before.runOnce();
+            UUID second = submit(client, RECIPE);
+            after.runOnce();
+
+            assertThat(decimal(usageRows(first).getFirst().get("estimated_cost_usd")))
+                    .isEqualByComparingTo("0.000600");
+            assertThat(decimal(usageRows(second).getFirst().get("estimated_cost_usd")))
+                    .isEqualByComparingTo("0.003000");
+            assertThat(decimal(usageRows(first).getFirst().get("input_price_per_mtok")))
+                    .isEqualByComparingTo("0.10");
+        } finally {
+            before.destroy();
+            after.destroy();
+        }
+    }
+
+    @ParameterizedTest
+    @EnumSource(
+            value = FailureCategory.class,
+            names = {"REFUSED", "MALFORMED_OUTPUT", "UNEXPECTED_FORMAT"})
+    void theAnalyzersOwnCategoriesAreKept(FailureCategory category) {
+        ScriptedRecipeAnalyzer scripted = new ScriptedRecipeAnalyzer();
+        scripted.then(request -> scripted.failure(category, 10, 10));
+        AnalysisWorker second = workerWith(scripted);
+        try (ApiClient client = newUser(port, "Kept")) {
+            UUID id = submit(client, RECIPE);
+
+            second.runOnce();
+
+            assertThat(attempts.findAll(id).getFirst().failureCategory()).isEqualTo(category);
+        } finally {
+            second.destroy();
+        }
+    }
+
+    @Test
+    void aTimeoutRecordsAnEstimate() {
+        ScriptedRecipeAnalyzer scripted = new ScriptedRecipeAnalyzer();
+        scripted.then(request -> {
+            try {
+                Thread.sleep(60_000);
+            } catch (InterruptedException ex) {
+                Thread.currentThread().interrupt();
+            }
+            return scripted.failure(FailureCategory.PROVIDER_ERROR, 0, 0);
+        });
+        AnalysisWorker second = workerWith(scripted);
+        try (ApiClient client = newUser(port, "Estimated")) {
+            UUID id = submit(client, "Curry 🍅", "2 onions", RECIPE);
+            String all = "Curry 🍅" + "2 onions" + RECIPE;
+            int expected = Math.ceilDiv(all.codePointCount(0, all.length()), 3);
+
+            second.runOnce();
+
+            assertThat(usageRows(id)).singleElement().satisfies(row -> {
+                assertThat(row.get("usage_estimated")).isEqualTo(true);
+                assertThat(row.get("input_tokens")).isEqualTo(expected);
+                assertThat(row.get("output_tokens")).isEqualTo(ai.maxOutputTokens());
+                assertThat(decimal(row.get("estimated_cost_usd"))).isPositive();
+            });
+        } finally {
+            second.destroy();
+        }
     }
 
     @Test
@@ -120,7 +335,8 @@ class AnalysisWorkerIT {
     void aResultThatCannotBeSavedAsARecipeFails() {
         doReturn(new AnalyzerResult.RawOutput(
                         "{\"name\":\"n\",\"classification\":\"VEG\",\"ingredients\":[],\"steps\":[\"s\"],"
-                                + "\"prepMinutes\":null,\"cookMinutes\":null,\"servings\":null}"))
+                                + "\"prepMinutes\":null,\"cookMinutes\":null,\"servings\":null}",
+                        null))
                 .when(analyzer)
                 .analyze(any());
         try (ApiClient client = newUser(port, "Empty")) {
@@ -260,7 +476,7 @@ class AnalysisWorkerIT {
                     } catch (InterruptedException ex) {
                         interrupted.countDown();
                     }
-                    return new AnalyzerResult.RawOutput("");
+                    return new AnalyzerResult.RawOutput("", null);
                 })
                 .when(analyzer)
                 .analyze(any());

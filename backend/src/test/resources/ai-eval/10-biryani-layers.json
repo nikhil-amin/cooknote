@@ -1,0 +1,41 @@
+{
+  "id": "10-biryani-layers",
+  "title": "Vegetable biryani",
+  "ingredients": "2 cups basmati rice\n1 cup mixed vegetables\n1/2 cup curd\n2 spoon biryani masala\nghee",
+  "method": "Soak the rice for 20 minutes. Boil it until half done. Cook the vegetables with curd and masala. Layer rice over the vegetables, add ghee and cook covered on low for 25 minutes.",
+  "expect": {
+    "ingredients": [
+      {
+        "name": "rice",
+        "quantity": "2",
+        "unit": "cups"
+      },
+      {
+        "name": "vegetables",
+        "quantity": "1",
+        "unit": "cup"
+      },
+      {
+        "name": "curd",
+        "quantity": "1/2",
+        "unit": "cup"
+      },
+      {
+        "name": "ghee",
+        "quantity": null,
+        "unit": null
+      }
+    ],
+    "prepMinutes": null,
+    "cookMinutes": 25,
+    "waitingMinutes": [
+      20
+    ],
+    "stepOrder": [
+      "soak",
+      "boil",
+      "layer"
+    ],
+    "forbiddenText": []
+  }
+}

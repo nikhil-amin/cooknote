@@ -11,6 +11,8 @@ import com.nikhilamin.cooknote.submission.AttemptTrigger;
 import com.nikhilamin.cooknote.submission.SubmissionRepository;
 import com.nikhilamin.cooknote.submission.SubmissionStatus;
 import com.nikhilamin.cooknote.submission.analysis.FailureCategory;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
@@ -37,17 +39,36 @@ public class AdminQueryRepository {
     }
 
     /** The dashboard figures, read by one statement so they belong to one moment (research R9). */
-    public AdminDashboard dashboard() {
+    public AdminDashboard dashboard(Instant monthStart, BigDecimal monthBudget) {
         return jdbc.sql("""
                         SELECT (SELECT count(*) FROM user_account WHERE role = 'USER') AS users,
                                (SELECT count(*) FROM recipe) AS recipes,
                                (SELECT count(*) FROM submission
                                  WHERE status IN ('PENDING_ANALYSIS', 'PROCESSING')) AS pending,
-                               (SELECT count(*) FROM submission WHERE status = 'FAILED') AS failed
+                               (SELECT count(*) FROM submission WHERE status = 'FAILED') AS failed,
+                               month.spend, month.live
+                          FROM (SELECT coalesce(sum(estimated_cost_usd), 0) AS spend,
+                                       count(*) FILTER (WHERE model <> 'fake') AS live
+                                  FROM analysis_usage
+                                 WHERE started_at >= :monthStart AND started_at < :monthEnd) AS month
                         """)
+                .param("monthStart", monthStart.atOffset(ZoneOffset.UTC))
+                .param("monthEnd", monthStart.atOffset(ZoneOffset.UTC).plusMonths(1))
                 .query((rs, n) -> new AdminDashboard(
-                        rs.getLong("users"), rs.getLong("recipes"), rs.getLong("pending"), rs.getLong("failed")))
+                        rs.getLong("users"),
+                        rs.getLong("recipes"),
+                        rs.getLong("pending"),
+                        rs.getLong("failed"),
+                        new AdminDashboard.Ai(
+                                dollars(rs.getBigDecimal("spend")),
+                                dollars(monthBudget),
+                                rs.getLong("live"),
+                                rs.getBigDecimal("spend").compareTo(monthBudget) >= 0)))
                 .single();
+    }
+
+    private static String dollars(BigDecimal amount) {
+        return amount.setScale(2, RoundingMode.HALF_UP).toPlainString();
     }
 
     /**

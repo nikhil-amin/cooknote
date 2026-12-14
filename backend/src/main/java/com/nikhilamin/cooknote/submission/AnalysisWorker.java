@@ -7,15 +7,24 @@ import com.nikhilamin.cooknote.recipe.RecipeService;
 import com.nikhilamin.cooknote.shared.web.FieldError;
 import com.nikhilamin.cooknote.submission.SubmissionEventLog.Event;
 import com.nikhilamin.cooknote.submission.SubmissionRepository.Claimed;
+import com.nikhilamin.cooknote.submission.analysis.AiProperties;
 import com.nikhilamin.cooknote.submission.analysis.AnalysisRequest;
 import com.nikhilamin.cooknote.submission.analysis.AnalyzerResult;
 import com.nikhilamin.cooknote.submission.analysis.Draft;
 import com.nikhilamin.cooknote.submission.analysis.DraftValidator;
 import com.nikhilamin.cooknote.submission.analysis.FailureCategory;
 import com.nikhilamin.cooknote.submission.analysis.RecipeAnalyzer;
+import com.nikhilamin.cooknote.submission.analysis.Usage;
+import com.nikhilamin.cooknote.submission.usage.AiLimits;
+import com.nikhilamin.cooknote.submission.usage.AnalysisUsageRepository;
+import com.nikhilamin.cooknote.submission.usage.CostCalculator;
+import java.math.BigDecimal;
 import java.time.Clock;
+import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -35,7 +44,8 @@ import org.springframework.transaction.support.TransactionTemplate;
  * Runs analyses (ADR-0007, research R4, R5): claim in a short transaction, analyse outside any
  * transaction on a virtual thread with the configured timeout, validate, then complete in a short
  * transaction fenced by the attempt number. Every outcome ends the {@code PROCESSING} state except
- * a crash, which {@link AnalysisRecovery} handles.
+ * a crash, which {@link AnalysisRecovery} handles. Each claim also records a usage row, finished
+ * with what the answer used (012 research R7).
  */
 @Component
 public class AnalysisWorker implements DisposableBean {
@@ -45,8 +55,19 @@ public class AnalysisWorker implements DisposableBean {
 
     private static final Logger log = LoggerFactory.getLogger(AnalysisWorker.class);
 
+    /** What an analyzer may report; anything else counts as a provider error. */
+    private static final Set<FailureCategory> ANALYZER_CATEGORIES = Set.of(
+            FailureCategory.PROVIDER_ERROR,
+            FailureCategory.RATE_LIMITED,
+            FailureCategory.REFUSED,
+            FailureCategory.MALFORMED_OUTPUT,
+            FailureCategory.UNEXPECTED_FORMAT);
+
     private final SubmissionRepository submissions;
     private final AnalysisAttemptRepository attempts;
+    private final AnalysisUsageRepository usages;
+    private final AiProperties ai;
+    private final AiLimits limits;
     private final RecipeAnalyzer analyzer;
     private final SubmissionProperties properties;
     private final SubmissionEventLog events;
@@ -59,6 +80,10 @@ public class AnalysisWorker implements DisposableBean {
     public AnalysisWorker(
             SubmissionRepository submissions,
             AnalysisAttemptRepository attempts,
+            AnalysisUsageRepository usages,
+            // Before the analyzer, so a wrong COOKNOTE_ANALYZER is reported by name at startup.
+            AiProperties ai,
+            AiLimits limits,
             RecipeAnalyzer analyzer,
             SubmissionProperties properties,
             SubmissionEventLog events,
@@ -68,6 +93,9 @@ public class AnalysisWorker implements DisposableBean {
             Clock clock) {
         this.submissions = submissions;
         this.attempts = attempts;
+        this.usages = usages;
+        this.ai = ai;
+        this.limits = limits;
         this.analyzer = analyzer;
         this.properties = properties;
         this.events = events;
@@ -95,37 +123,97 @@ public class AnalysisWorker implements DisposableBean {
     }
 
     /**
-     * Claims up to {@code limit} pending submissions and records their attempts as in progress, in
-     * one transaction.
+     * Claims up to {@code limit} pending submissions and records their attempts, in one
+     * transaction. An attempt the budget or the owner's daily limit stops is finished here, without
+     * any call, and comes back marked as blocked (012 research R8).
      */
     public List<Claimed> claim(int limit) {
         List<Claimed> claimed = transaction.execute(status -> {
             var now = clock.instant();
             List<Claimed> rows = submissions.claim(limit, now, properties.lease());
+            if (rows.isEmpty()) {
+                return rows;
+            }
+            var info = analyzer.info();
+            BigDecimal inputPrice = info.free() ? BigDecimal.ZERO : ai.inputPricePerMtok();
+            BigDecimal outputPrice = info.free() ? BigDecimal.ZERO : ai.outputPricePerMtok();
+            boolean paused = limits.budgetState().reached();
+            List<Claimed> decided = new ArrayList<>(rows.size());
             for (Claimed row : rows) {
                 attempts.insertInProgress(row.id(), row.attemptNo(), row.trigger(), row.triggeredBy(), now);
+                FailureCategory blocked = blockedBy(row, paused);
+                if (blocked == null) {
+                    // Inserted now, so the next row of the same owner already counts it.
+                    usages.insertAtClaim(
+                            row.ownerId(),
+                            row.id(),
+                            row.attemptNo(),
+                            row.trigger(),
+                            info,
+                            inputPrice,
+                            outputPrice,
+                            now);
+                    decided.add(row);
+                } else {
+                    completeBlocked(row, blocked, now);
+                    decided.add(row.blockedBy(blocked));
+                }
             }
-            return rows;
+            return decided;
         });
         List<Claimed> result = claimed == null ? List.of() : claimed;
         for (Claimed row : result) {
-            events.record(Event.ANALYSIS_STARTED, row.id(), row.ownerId(), row.attemptNo(), null);
+            Event event = row.blocked() == null
+                    ? Event.ANALYSIS_STARTED
+                    : row.blocked() == FailureCategory.BUDGET_REACHED
+                            ? Event.ANALYSIS_BLOCKED_BUDGET
+                            : Event.ANALYSIS_BLOCKED_DAILY_LIMIT;
+            events.record(event, row.id(), row.ownerId(), row.attemptNo(), row.blocked());
         }
         return result;
     }
 
+    /** The limit that stops this attempt, if any. Only attempts the owner started count daily. */
+    private @Nullable FailureCategory blockedBy(Claimed row, boolean paused) {
+        if (paused) {
+            return FailureCategory.BUDGET_REACHED;
+        }
+        boolean ownerStarted =
+                row.trigger() == AttemptTrigger.SUBMISSION || row.trigger() == AttemptTrigger.OWNER_RETRY;
+        return ownerStarted && limits.dailyState(row.ownerId()).reached() ? FailureCategory.DAILY_LIMIT_REACHED : null;
+    }
+
+    private void completeBlocked(Claimed row, FailureCategory category, Instant now) {
+        submissions.completeBlocked(
+                row.id(),
+                row.attemptNo(),
+                category,
+                row.trigger() == AttemptTrigger.OWNER_RETRY,
+                now.minus(properties.retryCooldown()),
+                now);
+        String detail = category == FailureCategory.BUDGET_REACHED ? "monthly budget reached" : "daily limit reached";
+        attempts.finish(row.id(), row.attemptNo(), AttemptOutcome.FAILED, category, detail, now);
+    }
+
     /** Analyses one claimed submission and stores the outcome. Never throws. */
     public void processClaimed(Claimed claimed) {
+        if (claimed.blocked() != null) {
+            return;
+        }
+        @Nullable Usage used = null;
         try {
             AnalyzerResult result = callAnalyzer(claimed);
             switch (result) {
-                case AnalyzerResult.ProviderFailure(FailureCategory category, String detail) ->
-                    completeFailed(claimed, category, detail);
-                case AnalyzerResult.RawOutput(String body) -> {
+                case AnalyzerResult.ProviderFailure(FailureCategory category, String detail, Usage usage) -> {
+                    used = usage;
+                    completeFailed(claimed, category, detail, usage);
+                }
+                case AnalyzerResult.RawOutput(String body, Usage usage) -> {
+                    used = usage;
                     switch (DraftValidator.validate(body)) {
-                        case DraftValidator.Result.Valid(var draft) -> completeSaved(claimed, draft);
+                        case DraftValidator.Result.Valid(var draft) -> completeSaved(claimed, draft, usage);
                         case DraftValidator.Result.Invalid(FailureCategory category, String detail) ->
-                            completeFailed(claimed, category, detail);
+                            completeFailed(claimed, category, detail, usage);
                     }
                 }
             }
@@ -136,7 +224,8 @@ public class AnalysisWorker implements DisposableBean {
                 completeFailed(
                         claimed,
                         FailureCategory.UNEXPECTED_ERROR,
-                        "unexpected error: " + ex.getClass().getSimpleName());
+                        "unexpected error: " + ex.getClass().getSimpleName(),
+                        used);
             } catch (RuntimeException again) {
                 log.error("Could not record the failure [submissionId={}]; recovery will", claimed.id(), again);
             }
@@ -151,29 +240,46 @@ public class AnalysisWorker implements DisposableBean {
         try {
             AnalyzerResult result = call.get(properties.timeout().toMillis(), TimeUnit.MILLISECONDS);
             if (result == null) {
-                return new AnalyzerResult.RawOutput(null);
+                return new AnalyzerResult.RawOutput(null, null);
             }
             if (result instanceof AnalyzerResult.ProviderFailure failure
-                    && failure.category() != FailureCategory.PROVIDER_ERROR
-                    && failure.category() != FailureCategory.RATE_LIMITED) {
+                    && !ANALYZER_CATEGORIES.contains(failure.category())) {
                 return new AnalyzerResult.ProviderFailure(
-                        FailureCategory.PROVIDER_ERROR, "unexpected provider category");
+                        FailureCategory.PROVIDER_ERROR, "unexpected provider category", failure.usage());
             }
             return result;
         } catch (TimeoutException ex) {
             call.cancel(true);
             return new AnalyzerResult.ProviderFailure(
                     FailureCategory.TIMEOUT,
-                    "no answer within " + properties.timeout().toSeconds() + "s");
+                    "no answer within " + properties.timeout().toSeconds() + "s",
+                    estimate(claimed));
         } catch (ExecutionException ex) {
             return new AnalyzerResult.ProviderFailure(
                     FailureCategory.PROVIDER_ERROR,
-                    "analyzer threw " + ex.getCause().getClass().getSimpleName());
+                    "analyzer threw " + ex.getCause().getClass().getSimpleName(),
+                    null);
         } catch (InterruptedException ex) {
             call.cancel(true);
             Thread.currentThread().interrupt();
-            return new AnalyzerResult.ProviderFailure(FailureCategory.TIMEOUT, "worker interrupted");
+            return new AnalyzerResult.ProviderFailure(FailureCategory.TIMEOUT, "worker interrupted", estimate(claimed));
         }
+    }
+
+    /** What a call that never answered may have cost (research R6). */
+    private Usage estimate(Claimed claimed) {
+        var info = analyzer.info();
+        int characters = characters(claimed.title()) + characters(claimed.ingredients()) + characters(claimed.method());
+        return new Usage(
+                info.model(),
+                info.promptVersion(),
+                CostCalculator.estimatedInputTokens(characters),
+                ai.maxOutputTokens(),
+                true);
+    }
+
+    private static int characters(@Nullable String text) {
+        return text == null ? 0 : text.codePointCount(0, text.length());
     }
 
     /**
@@ -181,7 +287,7 @@ public class AnalysisWorker implements DisposableBean {
      * transaction, fenced by the attempt number, moves the entry to SAVED, creates the recipe under
      * the reserved ID and moves its photo. A result that does not make a saveable recipe fails.
      */
-    private void completeSaved(Claimed claimed, Draft draft) {
+    private void completeSaved(Claimed claimed, Draft draft, @Nullable Usage usage) {
         RecipeContent content = RecipeContentRules.normalise(named(draft.toRecipeContent(), claimed.title()));
         List<FieldError> problems = RecipeContentRules.validate(content, RecipeContentRules.Mode.SAVE);
         if (!problems.isEmpty()) {
@@ -190,11 +296,14 @@ public class AnalysisWorker implements DisposableBean {
                     FailureCategory.RULE_VIOLATION,
                     problems.stream()
                             .map(error -> error.field() + ": " + error.code())
-                            .collect(Collectors.joining("; ")));
+                            .collect(Collectors.joining("; ")),
+                    usage);
             return;
         }
         boolean current = Boolean.TRUE.equals(transaction.execute(status -> {
             var now = clock.instant().truncatedTo(ChronoUnit.MICROS);
+            // Recorded even for a discarded result: the call was made.
+            usages.finish(claimed.id(), claimed.attemptNo(), usage, now);
             if (submissions.completeSaved(claimed.id(), claimed.attemptNo(), now) == 0) {
                 return false;
             }
@@ -228,9 +337,11 @@ public class AnalysisWorker implements DisposableBean {
                         content.servings());
     }
 
-    private void completeFailed(Claimed claimed, FailureCategory category, @Nullable String detail) {
+    private void completeFailed(
+            Claimed claimed, FailureCategory category, @Nullable String detail, @Nullable Usage usage) {
         boolean current = Boolean.TRUE.equals(transaction.execute(status -> {
             var now = clock.instant();
+            usages.finish(claimed.id(), claimed.attemptNo(), usage, now);
             if (submissions.completeFailed(claimed.id(), claimed.attemptNo(), category, now) == 0) {
                 return false;
             }

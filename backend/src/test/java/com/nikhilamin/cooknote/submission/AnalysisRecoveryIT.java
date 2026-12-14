@@ -13,6 +13,7 @@ import com.nikhilamin.cooknote.PostgresTestcontainer;
 import com.nikhilamin.cooknote.account.ApiClient;
 import com.nikhilamin.cooknote.submission.AnalysisAttemptRepository.AttemptRow;
 import com.nikhilamin.cooknote.submission.SubmissionRepository.Claimed;
+import com.nikhilamin.cooknote.submission.analysis.AiProperties;
 import com.nikhilamin.cooknote.submission.analysis.FailureCategory;
 import java.time.Duration;
 import java.util.List;
@@ -79,6 +80,38 @@ class AnalysisRecoveryIT {
     @AfterEach
     void resetClock() {
         clock.reset();
+    }
+
+    @Autowired
+    private AiProperties ai;
+
+    @Test
+    void recoveringACrashedAttemptRecordsAnEstimateAndTheNextOneDoesNotCount() {
+        try (ApiClient client = newUser(port, "Billed")) {
+            UUID id = submit(client, RECIPE);
+            UUID owner = SubmissionTestSupport.ownerOf(jdbc, id);
+            worker.claim(10);
+            clock.advance(PAST_LEASE);
+
+            recovery.runOnce();
+
+            Map<String, Object> first =
+                    jdbc.queryForMap("SELECT * FROM analysis_usage WHERE submission_id = ? AND attempt_no = 1", id);
+            assertThat(first.get("user_id")).isEqualTo(owner);
+            assertThat(first.get("finished_at")).isNotNull();
+            assertThat(first.get("usage_estimated")).isEqualTo(true);
+            assertThat(first.get("output_tokens")).isEqualTo(ai.maxOutputTokens());
+            assertThat((Integer) first.get("input_tokens")).isPositive();
+
+            worker.runOnce();
+
+            assertThat(jdbc.queryForObject(
+                            "SELECT counts_toward_daily_limit FROM analysis_usage"
+                                    + " WHERE submission_id = ? AND attempt_no = 2",
+                            Boolean.class,
+                            id))
+                    .isFalse();
+        }
     }
 
     /** Claims the only pending submission directly, as a crashed worker would have. */

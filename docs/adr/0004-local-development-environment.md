@@ -21,6 +21,10 @@ locking semantics are database-specific).
   local file.
 - Photos are stored on the local filesystem behind a storage abstraction.
 - No cloud services, managed databases or hosted dependencies.
+  *Note (2026-12-13):* one exception, accepted by the project owner in
+  [ADR-0017](0017-live-ai-analyzer-claude-haiku.md): the Anthropic API, used only when the live
+  recipe analyzer is switched on (`COOKNOTE_ANALYZER=claude`). With the default fake analyzer the
+  application still runs fully locally. The decision in this ADR is otherwise unchanged.
 
 ## Consequences
 

@@ -1,0 +1,36 @@
+{
+  "id": "08-resting-dough",
+  "title": "Chapati",
+  "ingredients": "2 cups atta\nwater as needed\na pinch of salt",
+  "method": "Knead the atta with water and salt. Rest the dough for 30 minutes. Roll and cook on a hot tawa.",
+  "expect": {
+    "ingredients": [
+      {
+        "name": "atta",
+        "quantity": "2",
+        "unit": "cups"
+      },
+      {
+        "name": "water",
+        "quantity": null,
+        "unit": null
+      },
+      {
+        "name": "salt",
+        "quantity": "a pinch",
+        "unit": null
+      }
+    ],
+    "prepMinutes": null,
+    "cookMinutes": null,
+    "waitingMinutes": [
+      30
+    ],
+    "stepOrder": [
+      "knead",
+      "rest",
+      "roll"
+    ],
+    "forbiddenText": []
+  }
+}

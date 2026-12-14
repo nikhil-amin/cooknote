@@ -74,21 +74,26 @@ public final class FakeFailureSimulation {
     /** The analyzer result of a simulated mode. {@code TIMEOUT} blocks until interrupted. */
     public static AnalyzerResult outcome(Mode mode) {
         return switch (mode) {
-            case EMPTY -> new AnalyzerResult.RawOutput("");
-            case MALFORMED -> new AnalyzerResult.RawOutput("{\"name\": \"Simulated recipe\", \"classification\": \"VE");
-            case WRONG_FORMAT -> new AnalyzerResult.RawOutput("[\"simulated\", \"array\"]");
+            case EMPTY -> new AnalyzerResult.RawOutput("", null);
+            case MALFORMED ->
+                new AnalyzerResult.RawOutput("{\"name\": \"Simulated recipe\", \"classification\": \"VE", null);
+            case WRONG_FORMAT -> new AnalyzerResult.RawOutput("[\"simulated\", \"array\"]", null);
             case MISSING_FIELDS ->
-                new AnalyzerResult.RawOutput("{\"classification\": \"VEG\", \"ingredients\": [], \"prepMinutes\": null,"
-                        + " \"cookMinutes\": null, \"servings\": null}");
-            case PARTIAL -> new AnalyzerResult.RawOutput("{\"name\": \"Simulated recipe\"}");
+                new AnalyzerResult.RawOutput(
+                        "{\"classification\": \"VEG\", \"ingredients\": [], \"prepMinutes\": null,"
+                                + " \"cookMinutes\": null, \"servings\": null}",
+                        null);
+            case PARTIAL -> new AnalyzerResult.RawOutput("{\"name\": \"Simulated recipe\"}", null);
             case RULE_VIOLATION ->
-                new AnalyzerResult.RawOutput("{\"name\": \"Simulated recipe\", \"classification\": \"VEGAN\","
-                        + " \"ingredients\": [], \"steps\": [\"Simulated step.\"], \"prepMinutes\": null,"
-                        + " \"cookMinutes\": null, \"servings\": null}");
+                new AnalyzerResult.RawOutput(
+                        "{\"name\": \"Simulated recipe\", \"classification\": \"VEGAN\","
+                                + " \"ingredients\": [], \"steps\": [\"Simulated step.\"], \"prepMinutes\": null,"
+                                + " \"cookMinutes\": null, \"servings\": null}",
+                        null);
             case PROVIDER_ERROR ->
-                new AnalyzerResult.ProviderFailure(FailureCategory.PROVIDER_ERROR, "simulated provider error");
+                new AnalyzerResult.ProviderFailure(FailureCategory.PROVIDER_ERROR, "simulated provider error", null);
             case RATE_LIMITED ->
-                new AnalyzerResult.ProviderFailure(FailureCategory.RATE_LIMITED, "simulated rate limit");
+                new AnalyzerResult.ProviderFailure(FailureCategory.RATE_LIMITED, "simulated rate limit", null);
             case TIMEOUT -> blockUntilInterrupted();
         };
     }
@@ -100,7 +105,7 @@ public final class FakeFailureSimulation {
             }
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
-            return new AnalyzerResult.ProviderFailure(FailureCategory.TIMEOUT, "simulated timeout interrupted");
+            return new AnalyzerResult.ProviderFailure(FailureCategory.TIMEOUT, "simulated timeout interrupted", null);
         }
     }
 }

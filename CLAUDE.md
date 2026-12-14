@@ -135,6 +135,17 @@ to the owner; do not quietly work around it.
   "Not given". `DESIGN.md`, `PRODUCT.md` and `.impeccable/` hold the Impeccable design record;
   `e2e/visual-layout.spec.ts` checks the phone layout and the accessibility scans run at
   320, 390 and 1280 px.
+- Live AI analysis (feature `012-live-ai-analyzer`, ADR-0017).
+  `COOKNOTE_ANALYZER` is `fake` (default, all tests) or `claude`; `ClaudeRecipeAnalyzer` uses Spring
+  AI 2.1.0 (`spring-ai-anthropic`, no starter) with the prompt and output schema in
+  `resources/submission/prompts`. Migration `V13` (`analysis_usage`: tokens, prices and estimated
+  cost per attempt, no text, kept when recipes and accounts are deleted). Limits, decided when an
+  attempt is claimed (`submission.usage.AiLimits`): a monthly budget (`ANALYSIS_PAUSED` on retry)
+  and a daily number per user (`DAILY_ANALYSIS_LIMIT_REACHED`); title, ingredients and method are
+  at most 12,000 characters together. `GET /api/v1/submissions/settings` drives the form's count
+  and Anthropic notice; the admin dashboard has an `ai` object. Tests use
+  `StubAnthropicServer`, never the live API. A provider failure is one recorded attempt with no
+  retry; a reply with no content is `UNEXPECTED_FORMAT` with an estimated cost (ADR-0017 note).
 - API errors use RFC 9457 problem details under `/api/v1` (ADR-0014).
 - Settings come from the root `.env` (git-ignored); every setting is listed in `.env.example`
   and in `specs/001-project-foundation/contracts/configuration.md`.
@@ -155,6 +166,7 @@ Run from the directory shown. All commands are non-interactive.
 | Backend format check / apply | `.\mvnw spotless:check` / `.\mvnw spotless:apply` | `backend/` |
 | Install frontend dependencies | `npm ci` | `frontend/` |
 | Run frontend dev server (port 5173, proxies `/api`) | `npm run dev` | `frontend/` |
+| Accuracy evaluation against the live model (**owner only**, costs money; needs `ANTHROPIC_API_KEY` in the environment) | `.\mvnw -Pai-eval test` | `backend/` |
 | Frontend build | `npm run build` | `frontend/` |
 | Frontend component tests | `npm test` | `frontend/` |
 | Frontend lint / format check / format | `npm run lint` / `npm run format:check` / `npm run format` | `frontend/` |
@@ -192,7 +204,9 @@ and the `test` profile, never the local database or `.env`.
   requirement covers it, ask before building it.
 - Never build anything on the MVP exclusions list (requirements §8), including unused
   tables, columns, flags or endpoints.
-- Never call a paid or live AI API. Use the `FakeRecipeAnalyzer` (ADR-0005).
+- Never call the live AI API from automated tests or as an AI assistant; use the
+  `FakeRecipeAnalyzer` (ADR-0005) or a simulated provider. Only the owner runs the live accuracy
+  evaluation or switches the live analyzer on (ADR-0017).
 - Never commit credentials or `.env` files. Commit only example config with placeholders.
 - Tests are mandatory (Constitution III). Run them before reporting results. Never say
   tests passed unless they were executed; report failures verbatim.
@@ -205,11 +219,12 @@ and the `test` profile, never the local database or `.env`.
 
 ## Open items
 
-- Product decisions are listed in requirements §10. OD-03 to OD-10 are resolved (2026-12-10 to
-  2026-12-13); two remain open:
-  - OD-01: real AI provider, model and cost limits; needed before any live AI integration
-    (ADR-0005). Until then only the `FakeRecipeAnalyzer` is used.
+- Product decisions are listed in requirements §10. OD-01 and OD-03 to OD-10 are resolved
+  (2026-12-10 to 2026-12-13; OD-01 by ADR-0017: Anthropic Claude Haiku 5.5 with cost limits, built
+  in feature `012-live-ai-analyzer`); one remains open:
   - OD-02: license; not selected, required before any public release (ADR-0010).
+- Feature 012: the owner has not yet run the live accuracy evaluation or switched `claude` on
+  (`specs/012-live-ai-analyzer/quickstart.md` §2 and §3).
 - ADR-0016 (frontend design system) is Proposed until the owner accepts it.
 - CI is deferred (ADR-0010).
 - All nine critical journeys in requirements §7 run as automated end-to-end tests.

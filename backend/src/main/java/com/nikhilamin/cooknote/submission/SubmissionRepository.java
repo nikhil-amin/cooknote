@@ -83,7 +83,37 @@ public class SubmissionRepository {
             UUID plannedRecipeId,
             int attemptNo,
             AttemptTrigger trigger,
-            @Nullable UUID triggeredBy) {
+            @Nullable UUID triggeredBy,
+            @Nullable FailureCategory blocked) {
+
+        public Claimed(
+                UUID id,
+                UUID ownerId,
+                @Nullable String title,
+                @Nullable String ingredients,
+                String method,
+                UUID plannedRecipeId,
+                int attemptNo,
+                AttemptTrigger trigger,
+                @Nullable UUID triggeredBy) {
+            this(id, ownerId, title, ingredients, method, plannedRecipeId, attemptNo, trigger, triggeredBy, null);
+        }
+
+        /** This claim, refused by a limit before any call (012 research R8). */
+        public Claimed blockedBy(FailureCategory category) {
+            return new Claimed(
+                    id,
+                    ownerId,
+                    title,
+                    ingredients,
+                    method,
+                    plannedRecipeId,
+                    attemptNo,
+                    trigger,
+                    triggeredBy,
+                    category);
+        }
+
         @Override
         public String toString() {
             return "Claimed[id=" + id + ", attemptNo=" + attemptNo + "]";
@@ -165,6 +195,35 @@ public class SubmissionRepository {
                         """.formatted(LAST_FAILED_AT))
                 .param("now", at(now))
                 .param("category", category.name())
+                .param("id", id)
+                .param("attemptNo", attemptNo)
+                .update();
+    }
+
+    /**
+     * {@code PROCESSING → FAILED} for an attempt a limit stopped before any call (012 research R8).
+     * A stopped owner retry is given back. The owner's cooldown is not started: an earlier failure
+     * keeps its time, and an entry that never failed gets one that is already over.
+     */
+    public int completeBlocked(
+            UUID id,
+            int attemptNo,
+            FailureCategory category,
+            boolean ownerRetry,
+            Instant cooldownAlreadyOver,
+            Instant now) {
+        return jdbc.sql("""
+                        UPDATE submission
+                           SET status = 'FAILED', last_failed_at = COALESCE(last_failed_at, :over),
+                               last_failure_category = :category, lease_expires_at = NULL,
+                               status_changed_at = :now,
+                               retry_count = GREATEST(retry_count - :giveBack, 0)
+                         WHERE id = :id AND status = 'PROCESSING' AND attempt_count = :attemptNo
+                        """)
+                .param("over", at(cooldownAlreadyOver))
+                .param("category", category.name())
+                .param("now", at(now))
+                .param("giveBack", ownerRetry ? 1 : 0)
                 .param("id", id)
                 .param("attemptNo", attemptNo)
                 .update();

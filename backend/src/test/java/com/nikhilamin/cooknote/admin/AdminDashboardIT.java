@@ -2,11 +2,18 @@ package com.nikhilamin.cooknote.admin;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.nikhilamin.cooknote.MutableTestClock;
+import com.nikhilamin.cooknote.MutableTestClock.MutableClock;
 import com.nikhilamin.cooknote.PostgresTestcontainer;
 import com.nikhilamin.cooknote.account.ApiClient;
 import com.nikhilamin.cooknote.account.ApiClient.Response;
 import com.nikhilamin.cooknote.submission.AnalysisWorker;
 import com.nikhilamin.cooknote.submission.SubmissionTestSupport;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -19,7 +26,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 
 /** The four figures, measured as differences because other tests share the database (FR-010). */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@Import(PostgresTestcontainer.class)
+@Import({PostgresTestcontainer.class, MutableTestClock.class})
 class AdminDashboardIT {
 
     private static final String DASHBOARD = "/api/v1/admin/dashboard";
@@ -43,7 +50,7 @@ class AdminDashboardIT {
         assertThat(response.status()).isEqualTo(200);
         assertThat(response.header("Cache-Control")).contains("no-store");
         var json = response.json();
-        assertThat(json.size()).isEqualTo(4);
+        assertThat(json.size()).isEqualTo(5);
         return new Figures(
                 json.path("totalUsers").asLong(),
                 json.path("totalRecipes").asLong(),
@@ -89,6 +96,54 @@ class AdminDashboardIT {
 
             // Looking at figures is not an audited action.
             assertThat(AdminTestSupport.auditEntries(jdbc, adminId)).hasSize(1);
+        }
+    }
+
+    @Autowired
+    private MutableClock clock;
+
+    private void usage(Instant startedAt, String model, String cost) {
+        jdbc.update(
+                "INSERT INTO analysis_usage (trigger, counts_toward_daily_limit, started_at, model,"
+                        + " prompt_version, input_tokens, output_tokens, usage_estimated, input_price_per_mtok,"
+                        + " output_price_per_mtok, estimated_cost_usd)"
+                        + " VALUES ('SUBMISSION', true, ?, ?, 'p', 0, 0, false, 0, 0, ?)",
+                startedAt.atOffset(ZoneOffset.UTC),
+                model,
+                new BigDecimal(cost));
+    }
+
+    @Test
+    void theAiFiguresAreForThisUtcMonthOnly() {
+        // A month of its own, years ahead, so no other test's rows are in it.
+        Instant now = Instant.parse("2041-03-15T12:00:00Z");
+        clock.advance(Duration.between(Instant.now(), now));
+        try (ApiClient admin = AdminTestSupport.newAdmin(port, jdbc, passwordEncoder, "Spending")) {
+            usage(Instant.parse("2041-02-28T23:59:59Z"), "claude-haiku-5-5", "9.000000");
+            usage(Instant.parse("2041-03-01T00:00:00Z"), "claude-haiku-5-5", "1.234000");
+            usage(now, "claude-haiku-5-5", "0.010000");
+            usage(now, "fake", "0.000000");
+
+            var ai = admin.get(DASHBOARD).json().path("ai");
+
+            assertThat(ai.size()).isEqualTo(4);
+            assertThat(ai.path("monthSpendUsd").asString()).isEqualTo("1.24");
+            assertThat(ai.path("monthBudgetUsd").asString()).isEqualTo("5.00");
+            assertThat(ai.path("monthLiveAttempts").asLong()).isEqualTo(2);
+            assertThat(ai.path("budgetReached").asBoolean()).isFalse();
+
+            usage(
+                    now,
+                    "claude-haiku-5-5",
+                    new BigDecimal("3.756").setScale(6, RoundingMode.HALF_UP).toString());
+            assertThat(admin.get(DASHBOARD)
+                            .json()
+                            .path("ai")
+                            .path("budgetReached")
+                            .asBoolean())
+                    .isTrue();
+        } finally {
+            clock.reset();
         }
     }
 }

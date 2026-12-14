@@ -1,0 +1,36 @@
+{
+  "id": "07-marinated-paneer",
+  "title": "Paneer tikka",
+  "ingredients": "200g paneer\n1/2 cup curd\n1 spoon tikka masala\n1 capsicum",
+  "method": "Cut the paneer and capsicum, 10 minutes of work. Marinate in curd and masala for 60 minutes. Grill for 15 minutes.",
+  "expect": {
+    "ingredients": [
+      {
+        "name": "paneer",
+        "quantity": "200",
+        "unit": "g"
+      },
+      {
+        "name": "curd",
+        "quantity": "1/2",
+        "unit": "cup"
+      },
+      {
+        "name": "capsicum",
+        "quantity": "1",
+        "unit": null
+      }
+    ],
+    "prepMinutes": 10,
+    "cookMinutes": 15,
+    "waitingMinutes": [
+      60
+    ],
+    "stepOrder": [
+      "cut",
+      "marinate",
+      "grill"
+    ],
+    "forbiddenText": []
+  }
+}

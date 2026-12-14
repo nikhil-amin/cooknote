@@ -1,6 +1,10 @@
 package com.nikhilamin.cooknote.submission;
 
 import com.nikhilamin.cooknote.shared.web.ApiProblemException;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import org.springframework.http.HttpHeaders;
@@ -67,6 +71,70 @@ public final class SubmissionErrors {
             headers.set(HttpHeaders.RETRY_AFTER, Long.toString(retryAfterSeconds));
             return headers;
         }
+    }
+
+    /** 503: the month's AI budget is used up (012 FR-013a), with Retry-After. */
+    public static final class AnalysisPausedException extends ApiProblemException {
+        private static final DateTimeFormatter DAY =
+                DateTimeFormatter.ofPattern("d MMMM", Locale.ENGLISH).withZone(ZoneOffset.UTC);
+
+        private final Instant resumesAt;
+        private final long retryAfterSeconds;
+
+        public AnalysisPausedException(Instant resumesAt, long retryAfterSeconds) {
+            super(
+                    HttpStatus.SERVICE_UNAVAILABLE,
+                    "ANALYSIS_PAUSED",
+                    "AI analysis is paused until " + DAY.format(resumesAt)
+                            + ". It may resume sooner if the budget is raised.");
+            this.resumesAt = resumesAt;
+            this.retryAfterSeconds = retryAfterSeconds;
+        }
+
+        @Override
+        public Map<String, Object> properties() {
+            return Map.of("resumesAt", resumesAt.toString());
+        }
+
+        @Override
+        public HttpHeaders headers() {
+            return retryAfter(retryAfterSeconds);
+        }
+    }
+
+    /** 429: the owner has used today's analyses (012 FR-012), with Retry-After. */
+    public static final class DailyAnalysisLimitReachedException extends ApiProblemException {
+        private static final DateTimeFormatter TIME =
+                DateTimeFormatter.ofPattern("HH:mm", Locale.ENGLISH).withZone(ZoneOffset.UTC);
+
+        private final Instant availableAt;
+        private final long retryAfterSeconds;
+
+        public DailyAnalysisLimitReachedException(int limit, Instant availableAt, long retryAfterSeconds) {
+            super(
+                    HttpStatus.TOO_MANY_REQUESTS,
+                    "DAILY_ANALYSIS_LIMIT_REACHED",
+                    "You have reached today's limit of " + limit + " analyses. You can retry after "
+                            + TIME.format(availableAt) + " UTC.");
+            this.availableAt = availableAt;
+            this.retryAfterSeconds = retryAfterSeconds;
+        }
+
+        @Override
+        public Map<String, Object> properties() {
+            return Map.of("availableAt", availableAt.toString(), "retryAfterSeconds", retryAfterSeconds);
+        }
+
+        @Override
+        public HttpHeaders headers() {
+            return retryAfter(retryAfterSeconds);
+        }
+    }
+
+    private static HttpHeaders retryAfter(long seconds) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.set(HttpHeaders.RETRY_AFTER, Long.toString(seconds));
+        return headers;
     }
 
     /** 409: every owner retry has been used (FR-017). */

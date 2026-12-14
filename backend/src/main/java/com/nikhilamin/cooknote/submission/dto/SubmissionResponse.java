@@ -1,6 +1,7 @@
 package com.nikhilamin.cooknote.submission.dto;
 
 import com.nikhilamin.cooknote.recipe.dto.RecipePhoto;
+import com.nikhilamin.cooknote.submission.RetryPolicy;
 import com.nikhilamin.cooknote.submission.SubmissionStatus;
 import com.nikhilamin.cooknote.submission.analysis.FailureCategory;
 import java.time.Instant;
@@ -36,7 +37,13 @@ public record SubmissionResponse(
 
     public record Failure(FailureCategory.UserKind kind) {}
 
-    public record Retry(boolean allowed, @Nullable Long availableInSeconds, int retriesUsed, int maxRetries) {}
+    /** @param blockedBy why Retry would be refused now; null when allowed */
+    public record Retry(
+            boolean allowed,
+            @Nullable Long availableInSeconds,
+            RetryPolicy.@Nullable BlockedBy blockedBy,
+            int retriesUsed,
+            int maxRetries) {}
 
     @Override
     public String toString() {

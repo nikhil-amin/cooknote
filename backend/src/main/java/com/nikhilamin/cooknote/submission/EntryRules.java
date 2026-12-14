@@ -5,6 +5,7 @@ import com.nikhilamin.cooknote.shared.web.FieldError;
 import com.nikhilamin.cooknote.shared.web.ValidationFailedException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -22,20 +23,31 @@ public final class EntryRules {
 
     private EntryRules() {}
 
-    public static List<FieldError> check(EntryTexts texts) {
+    public static List<FieldError> check(EntryTexts texts, int maxTotal) {
         List<FieldError> errors = new ArrayList<>();
         check(errors, "title", texts.title(), TITLE_MAX, "Add a title.");
         check(errors, "ingredients", texts.ingredients(), INGREDIENTS_MAX, "Add the ingredients.");
         check(errors, "method", texts.method(), METHOD_MAX, "Add the method.");
+        int total = length(texts.title()) + length(texts.ingredients()) + length(texts.method());
+        if (total > maxTotal) {
+            errors.add(new FieldError(
+                    "entry",
+                    RecipeContentRules.TOO_LONG,
+                    String.format(Locale.ENGLISH, "Use at most %,d characters in total (now %,d).", maxTotal, total)));
+        }
         return errors;
     }
 
     /** @throws ValidationFailedException naming every field with a problem */
-    public static void require(EntryTexts texts) {
-        List<FieldError> errors = check(texts);
+    public static void require(EntryTexts texts, int maxTotal) {
+        List<FieldError> errors = check(texts, maxTotal);
         if (!errors.isEmpty()) {
             throw new ValidationFailedException(errors);
         }
+    }
+
+    private static int length(@Nullable String value) {
+        return value == null ? 0 : RecipeContentRules.length(value);
     }
 
     private static void check(

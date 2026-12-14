@@ -1,0 +1,26 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["name", "classification", "ingredients", "steps", "prepMinutes", "cookMinutes", "servings"],
+  "properties": {
+    "name": { "type": "string" },
+    "classification": { "type": "string", "enum": ["VEG", "NON_VEG"] },
+    "ingredients": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "quantity", "unit"],
+        "properties": {
+          "name": { "type": "string" },
+          "quantity": { "type": ["string", "null"] },
+          "unit": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "steps": { "type": "array", "items": { "type": "string" } },
+    "prepMinutes": { "type": ["integer", "null"] },
+    "cookMinutes": { "type": ["integer", "null"] },
+    "servings": { "type": ["string", "null"] }
+  }
+}

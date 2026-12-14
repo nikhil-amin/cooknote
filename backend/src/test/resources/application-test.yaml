@@ -7,6 +7,12 @@ cooknote:
     # Tests drive analysis through AnalysisWorker.runOnce() (003 research R3).
     poller-enabled: false
     fake-failure-simulation: true
+  ai:
+    # Never the live analyzer in tests, whatever the developer's environment says (012 FR-019).
+    analyzer: fake
+    api-key: ""
+    # Some tests start many analyses as one user; DailyLimitIT sets its own low limit.
+    daily-attempts-per-user: 1000
   photos:
     # One temporary photo folder per test context; tests only look at their own owners' folders.
     storage-dir: ${java.io.tmpdir}/cooknote-test-photos-${random.uuid}

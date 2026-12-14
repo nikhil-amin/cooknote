@@ -157,6 +157,13 @@ export interface AdminFigures {
   totalRecipes: number;
   pendingSubmissions: number;
   failedSubmissions: number;
+  /** This month's AI use (012 FR-017); amounts are US dollars with two decimals. */
+  ai: {
+    monthSpendUsd: string;
+    monthBudgetUsd: string;
+    monthLiveAttempts: number;
+    budgetReached: boolean;
+  };
 }
 
 /** GET /api/v1/admin/dashboard (FR-010). */
@@ -165,7 +172,8 @@ export async function getDashboard(): Promise<AdminOutcome<AdminFigures>> {
   if (
     result.kind === 'response' &&
     result.ok &&
-    typeof (result.body as AdminFigures | null)?.totalUsers === 'number'
+    typeof (result.body as AdminFigures | null)?.totalUsers === 'number' &&
+    typeof (result.body as AdminFigures).ai === 'object'
   ) {
     return { ok: true, value: result.body as AdminFigures };
   }

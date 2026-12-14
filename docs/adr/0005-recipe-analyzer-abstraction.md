@@ -29,6 +29,10 @@ budget has been approved, and paid API calls are not permitted.
   business-rule validation before becoming a draft.
 - No paid AI calls are made. A real provider adapter is added only after a separate,
   approved ADR selects provider, model and cost limits.
+  *Note (2026-12-13):* [ADR-0017](0017-live-ai-analyzer-claude-haiku.md) (accepted) selects
+  Anthropic Claude Haiku 5.5 and its cost limits and adds a live adapter behind this contract.
+  The fake remains the default and the only analyzer used by automated tests. The decision in
+  this ADR is otherwise unchanged.
 
 ## Consequences
 

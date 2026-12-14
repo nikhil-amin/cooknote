@@ -1,14 +1,14 @@
 <!--
 Sync Impact Report
-- Version change: 1.0.1 → 2.0.0 (MAJOR: Principle V redefined)
-- Modified principles: V. Trustworthy AI Processing — the owner's text may be edited by its owner
-  before analysis starts or after it fails; a validated analysis creates the recipe automatically,
-  always private; AI and admin actions never publish (feature 010, approved by the project owner
-  on 2026-12-13).
+- Version change: 2.0.0 → 2.0.1 (PATCH: technology table wording only)
+- Modified principles: none. Technology and Architecture Constraints, row "AI": adds the opt-in
+  live `ClaudeRecipeAnalyzer` (Claude Haiku 5.5) selected by ADR-0017, which meets Principle V's
+  condition for live AI calls (feature 012, approved by the project owner on 2026-12-13).
 - Added sections: none. Removed sections: none.
 - Templates requiring updates: .specify/templates/*.md ✅ no references to the changed wording.
-- Follow-up: requirements.md (FR-AI-02, FR-AI-16, FR-AI-17, BR-07, BR-08) and ADR-0007 amended in
-  the same change (specs/010-guided-recipe-creation).
+- Follow-up: none; requirements.md (OD-01, FR-AI-19 to FR-AI-25, FR-ADM-03, NFR-DEV-01), ADR-0004,
+  ADR-0005 and CLAUDE.md were amended in the same feature (specs/012-live-ai-analyzer).
+- Previous: 1.0.1 → 2.0.0 (MAJOR, Principle V redefined, feature 010, 2026-12-13).
 -->
 
 # CookNote Constitution
@@ -153,7 +153,7 @@ the owner decides.
 | Local runtime | Docker Desktop, Docker Compose | ADR-0004 |
 | Testing | JUnit 5, Mockito, Spring Boot Test, Testcontainers; frontend and E2E tooling chosen in the foundation plan | Principle III |
 | Authentication | Server-side sessions (Spring Security; Spring Session JDBC evaluated) | ADR-0006 |
-| AI | `RecipeAnalyzer` contract with deterministic `FakeRecipeAnalyzer` | ADR-0005 |
+| AI | `RecipeAnalyzer` contract; deterministic `FakeRecipeAnalyzer` (default, tests) and live `ClaudeRecipeAnalyzer` (Claude Haiku 5.5, opt-in) | ADR-0005, ADR-0017 |
 | Async processing | PostgreSQL-backed job state; no message broker | ADR-0007 |
 | API | REST under `/api/v1`, OpenAPI documentation, consistent error responses | Requirements NFR-DEV-04 |
 
@@ -207,4 +207,4 @@ assumed or added without that decision.
 - Runtime working guidance for AI assistants lives in `CLAUDE.md` and MUST NOT contradict
   this constitution.
 
-**Version**: 2.0.0 | **Ratified**: 2026-12-07 | **Last Amended**: 2026-12-13
+**Version**: 2.0.1 | **Ratified**: 2026-12-07 | **Last Amended**: 2026-12-13
