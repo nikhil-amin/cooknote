@@ -1,4 +1,4 @@
-/** A recipe's photo (008 contracts/photos-api.md `RecipePhoto`); null when it has none. */
+/** A recipe's photo; null when it has none. */
 export interface RecipePhoto {
   /** About 400 px wide: for cards. */
   thumbnailUrl: string;

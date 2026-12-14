@@ -35,7 +35,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import tools.jackson.databind.JsonNode;
 
-/** Saving, removing and the saved state (006 contracts/bookmarks-api.md, SC-005). */
+/** Saving, removing and the saved state. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Import({PostgresTestcontainer.class, MutableTestClock.class})
 @ExtendWith(OutputCaptureExtension.class)
@@ -251,7 +251,6 @@ class BookmarkApiIT {
         }
     }
 
-    /** Spec US2 scenario 4. */
     @Test
     void savingAgainAfterRemovingPutsTheRecipeBackOnTop() {
         try (User owner = newUser(port, jdbc, "Cook");

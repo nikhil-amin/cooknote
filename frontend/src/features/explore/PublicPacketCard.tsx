@@ -9,7 +9,7 @@ import type { PublicRecipeSummary } from './exploreApi';
 import '../recipes/recipes.css';
 
 /**
- * Another cook's public recipe as a seed packet (011 FR-008, design-system §3 Packet card), shared
+ * Another cook's public recipe as a seed packet, shared
  * by Explore, Saved and profiles: the picture window with the food mark, the title and a strip with
  * the total time and, unless on the creator's own profile, who made it. `state` tells the recipe
  * screen where it was opened from; `footer` holds a card action such as Remove from Saved.

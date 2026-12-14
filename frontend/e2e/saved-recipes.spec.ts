@@ -11,7 +11,7 @@ import {
   uniqueUsername,
 } from './helpers';
 
-// Critical journeys 3–6 (006 SC-001, SC-006): save, follow the original, and lose what goes away.
+// Critical journeys 3–6: save, follow the original, and lose what goes away.
 test('save a public recipe, see its changes, and lose it when made private or deleted', async ({
   page,
   browser,
@@ -48,7 +48,7 @@ test('save a public recipe, see its changes, and lose it when made private or de
   await expect(visitor.getByRole('button', { name: `Save ${first}` })).toBeVisible();
   await visitor.context().close();
 
-  // SC-001: from another user's recipe to seeing it in Saved in under 5 s.
+  // From another user's recipe to seeing it in Saved in under 5 s.
   await saver.goto(firstUrl);
   await expect(saver.getByRole('button', { name: `Save ${first}` })).toBeVisible();
   const start = Date.now();

@@ -9,13 +9,13 @@ import {
 } from '../../api/client';
 import { type Role, toRole } from '../../auth/authContext';
 
-/** The signed-in account as the API shows it (contracts/accounts-api.md AccountResponse). */
+/** The signed-in account as the API shows it. */
 export interface Account {
   username: string;
   role: Role;
 }
 
-/** Why a form submit failed, mapped to what the screen shows (ui-screens.md error table). */
+/** Why a form submit failed, mapped to what the screen shows. */
 export interface FormFailure {
   /** Message per form field id. */
   fieldErrors: Partial<Record<string, string>>;
@@ -162,14 +162,14 @@ function noContentOutcome(result: ApiResult<unknown>, options?: FailureOptions):
   return { ok: false, failure: toFailure(result, options) };
 }
 
-/** GET /api/v1/account/username-availability (contracts/accounts-api.md). */
+/** GET /api/v1/account/username-availability. */
 export interface UsernameAvailability {
   username: string;
   available: boolean;
   reason?: 'UNAVAILABLE' | 'USERNAME_INVALID';
 }
 
-/** Advisory check; the change itself re-checks (FR-008). */
+/** Advisory check; the change itself re-checks. */
 export async function checkUsername(candidate: string): Promise<Outcome<UsernameAvailability>> {
   const result = await getJson<UsernameAvailability>(
     `/api/v1/account/username-availability?username=${encodeURIComponent(candidate)}`,
@@ -189,12 +189,12 @@ function isAvailability(value: unknown): value is UsernameAvailability {
   );
 }
 
-/** PUT /api/v1/account/username: renames the account; the session continues (FR-024). */
+/** PUT /api/v1/account/username: renames the account; the session continues. */
 export async function changeUsername(username: string): Promise<Outcome<Account>> {
   return accountOutcome(await putJson<Account>('/api/v1/account/username', { username }));
 }
 
-/** POST /api/v1/account/deletion: removes the account and every session (FR-016, FR-023). */
+/** POST /api/v1/account/deletion: removes the account and every session. */
 export async function deleteAccount(password: string): Promise<Outcome<null>> {
   return noContentOutcome(await postJson<null>('/api/v1/account/deletion', { password }), {
     currentPasswordField: 'password',

@@ -9,10 +9,10 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * The only writer of the audit log (FR-018–FR-020, 009 research R11).
+ * The only writer of the audit log.
  *
  * <p>The only things that can be passed in are enums, IDs and an error code, so no submission text,
- * failure detail, username or password can reach an entry (FR-019).
+ * failure detail, username or password can reach an entry.
  *
  * <p>A success is written in the caller's transaction, so the action and its entry commit or roll
  * back together. A refusal is written in its own transaction, because refusing rolls the caller's

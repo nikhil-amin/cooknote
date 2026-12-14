@@ -35,7 +35,7 @@ describe('DeleteAccountPage', () => {
     mockedPost.mockReset();
   });
 
-  it('shows the warning before the password field (FR-016)', () => {
+  it('shows the warning before the password field', () => {
     renderRoute(<DeleteAccountPage />, { path: '/account/delete' });
 
     const warning = screen.getByText(WARNING);

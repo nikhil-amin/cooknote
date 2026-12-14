@@ -36,7 +36,7 @@ describe('PublicRecipeView', () => {
     vi.resetAllMocks();
   });
 
-  it('shows the photo below the heading and creator line when there is one (008)', () => {
+  it('shows the photo below the heading and creator line when there is one', () => {
     show(null, makeAuth(), publicRecipe({ photo: photo() }));
 
     const image = screen.getByRole('img', { name: 'Photo of Paneer Butter Masala' });
@@ -45,7 +45,7 @@ describe('PublicRecipeView', () => {
     expect(creator.compareDocumentPosition(image) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it('shows no photo and no placeholder without one (008)', () => {
+  it('shows no photo and no placeholder without one', () => {
     show();
 
     expect(screen.queryByRole('img')).not.toBeInTheDocument();

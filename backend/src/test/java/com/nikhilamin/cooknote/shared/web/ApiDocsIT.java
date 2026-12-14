@@ -110,7 +110,7 @@ class ApiDocsIT {
         }
     }
 
-    /** 008: the multipart bodies and the photo member are documented. */
+    /** The multipart bodies and the photo member are documented. */
     @Test
     void openApiDocumentDescribesRecipePhotos() throws Exception {
         JsonNode doc = JsonMapper.builder().build().readTree(fetchDocs().body());
@@ -160,7 +160,7 @@ class ApiDocsIT {
                 .containsExactlyInAnyOrder("thumbnailUrl", "displayUrl", "width", "height");
     }
 
-    /** 009: the role is part of the account, so clients can send an administrator to their area. */
+    /** The role is part of the account, so clients can send an administrator to their area. */
     @Test
     void openApiDocumentDescribesTheAccountRole() throws Exception {
         JsonNode schemas = JsonMapper.builder()

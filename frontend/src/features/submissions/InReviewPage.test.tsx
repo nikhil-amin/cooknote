@@ -207,7 +207,7 @@ describe('InReviewPage', () => {
     expect(await screen.findByText('This recipe could not be found.')).toBeInTheDocument();
   });
 
-  // 012 (US3, US4): the notice, and why a retry is blocked.
+  // The notice, and why a retry is blocked.
   it('shows the notice naming the provider', async () => {
     mockedGet.mockImplementation((url) =>
       Promise.resolve(
@@ -227,7 +227,7 @@ describe('InReviewPage', () => {
     expect(await screen.findByText(/are sent to Groq/)).toBeInTheDocument();
   });
 
-  // 014 (FR-005, FR-009): nothing analyses until a provider is configured.
+  // Nothing analyses until a provider is configured.
   const NOT_SET_UP_STATUS =
     'AI analysis is not set up yet. You can still change or delete this recipe; it will be' +
     ' analysed once AI is set up.';

@@ -27,7 +27,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
- * An edit racing the claim of the same entry (SC-003, 010 research R2): either the edit wins and
+ * An edit racing the claim of the same entry: either the edit wins and
  * the new text is analysed, or the claim wins and the edit is refused. Never a mix.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)

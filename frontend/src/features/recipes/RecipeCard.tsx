@@ -15,7 +15,7 @@ export function cardTotal(totalMinutes: number | null): string | null {
 }
 
 /**
- * One recipe in My Recipes as a seed packet (design-system §3 Packet card): the picture window
+ * One recipe in My Recipes as a seed packet: the picture window
  * with the food mark, the title, the ruled strip and the Public/Private switch. `listSearch` lets
  * the details screen come back to this query.
  */

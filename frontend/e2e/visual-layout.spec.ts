@@ -9,7 +9,7 @@ import {
   uniqueUsername,
 } from './helpers';
 
-// Feature 011: the redesign's layout promises that tests can measure (spec SC-001, SC-002).
+// the redesign's layout promises that tests can measure.
 const PHONE = { width: 375, height: 667 };
 const fixtures = path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtures');
 

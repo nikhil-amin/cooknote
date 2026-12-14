@@ -15,7 +15,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-/** 012 data-model.md "Derived values", research R8 and R18. */
 class AiLimitsTest {
 
     private final AnalysisUsageRepository usages = mock(AnalysisUsageRepository.class);

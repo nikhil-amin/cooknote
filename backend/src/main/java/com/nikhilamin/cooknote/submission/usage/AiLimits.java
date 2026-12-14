@@ -12,8 +12,7 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
 /**
- * Where the monthly budget and a user's daily limit stand now (012 data-model.md "Derived values",
- * research R8, R18). The month is the UTC calendar month.
+ * Where the monthly budget and a user's daily limit stand now. The month is the UTC calendar month.
  */
 @Component
 public class AiLimits {

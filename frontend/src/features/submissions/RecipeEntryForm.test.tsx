@@ -95,7 +95,7 @@ describe('RecipeEntryForm', () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
-  // 011 (FR-009): each error sits with its field, linked to it, and focus goes to the summary.
+  // Each error sits with its field, linked to it, and focus goes to the summary.
   it('links each error to its field, below it, and moves focus to the summary', async () => {
     const user = userEvent.setup();
     const { container } = render(<Form />);
@@ -171,7 +171,7 @@ describe('RecipeEntryForm', () => {
     expect(screen.queryByRole('group', { name: /photo/i })).not.toBeInTheDocument();
   });
 
-  // 012 (FR-008): users are told where their text goes, only when a live AI provider is used.
+  // Users are told where their text goes, only when a live AI provider is used.
   it('tells the user their text goes to Anthropic, above the submit button', async () => {
     mockedGet.mockResolvedValue(settings('Anthropic'));
     render(<Form />);
@@ -183,7 +183,7 @@ describe('RecipeEntryForm', () => {
     expect(mockedGet).toHaveBeenCalledTimes(1);
   });
 
-  // 013 (FR-009): the notice names whichever provider is configured, or says the text stays.
+  // The notice names whichever provider is configured, or says the text stays.
   it('names the configured provider, as plain text', async () => {
     mockedGet.mockResolvedValue(settings('<b>Groq</b>'));
     render(<Form />);
@@ -224,7 +224,7 @@ describe('RecipeEntryForm', () => {
     expect(screen.queryByText(/your title, ingredients and method are/i)).not.toBeInTheDocument();
   });
 
-  // 014 (FR-009): without an analyzer the recipe is kept and waits.
+  // Without an analyzer the recipe is kept and waits.
   const notSetUp = () =>
     okResult({
       maxEntryCharacters: 12_000,
@@ -256,7 +256,7 @@ describe('RecipeEntryForm', () => {
     expect(screen.queryByText(NOT_SET_UP)).not.toBeInTheDocument();
   });
 
-  // 012 (FR-009): one total over the three fields, counted in code points like the server.
+  // One total over the three fields, counted in code points like the server.
   it('counts the characters of all three texts together', async () => {
     render(<Form initial={{ title: 'ab', ingredients: 'c😀', method: 'def' }} />);
 

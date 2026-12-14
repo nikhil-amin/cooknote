@@ -29,11 +29,11 @@ import org.springframework.security.web.csrf.CsrfAuthenticationStrategy;
 import org.springframework.security.web.csrf.CsrfTokenRepository;
 
 /**
- * Security for the JSON API (ADR-0006, research R1, R5, R10–R12): server-side sessions, SPA
+ * Security for the JSON API: server-side sessions, SPA
  * cookie-to-header CSRF, problem-JSON 401/403, and Argon2id password hashing. Login, logout and
  * registration are JSON endpoints, so form login, HTTP basic and the default logout are off.
  *
- * <p>Roles (009 research R2): {@code /api/v1/admin/**} is for administrators; reading the own
+ * <p>Roles: {@code /api/v1/admin/**} is for administrators; reading the own
  * account and changing its password are for both roles; everything else that needs a session is for
  * users, so a new endpoint is closed to administrators unless it is opened here.
  */
@@ -83,11 +83,11 @@ public class SecurityConfig {
                                 .requestMatchers(HttpMethod.DELETE, "/api/v1/session")
                                 .permitAll()
                                 // Explore and shared recipe links work without an account. Every
-                                // query behind these returns public recipes only (005 research R5).
+                                // query behind these returns public recipes only.
                                 .requestMatchers(HttpMethod.GET, "/api/v1/public/**")
                                 .permitAll()
                                 // Recipe photos: the service serves a photo only to those who may see its
-                                // recipe now, and answers 404 to everyone else (008 research R10).
+                                // recipe now, and answers 404 to everyone else.
                                 .requestMatchers(HttpMethod.GET, "/api/v1/photos/**")
                                 .permitAll()
                                 .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html", "/error")
@@ -106,7 +106,7 @@ public class SecurityConfig {
 
     /**
      * The XSRF-TOKEN cookie is readable by the SPA, which echoes it in X-XSRF-TOKEN. Photo images
-     * never set it (008 research R10).
+     * never set it.
      */
     @Bean
     CsrfTokenRepository csrfTokenRepository() {
@@ -118,14 +118,14 @@ public class SecurityConfig {
         return new HttpSessionSecurityContextRepository();
     }
 
-    /** Applied at sign-in and password change: a new session ID and a new CSRF token (FR-018). */
+    /** Applied at sign-in and password change: a new session ID and a new CSRF token. */
     @Bean
     SessionAuthenticationStrategy sessionAuthenticationStrategy(CsrfTokenRepository csrfTokenRepository) {
         return new CompositeSessionAuthenticationStrategy(List.of(
                 new ChangeSessionIdAuthenticationStrategy(), new CsrfAuthenticationStrategy(csrfTokenRepository)));
     }
 
-    /** Stored hashes carry an {argon2} prefix so the algorithm can be upgraded later (research R5). */
+    /** Stored hashes carry an {argon2} prefix so the algorithm can be upgraded later. */
     @Bean
     PasswordEncoder passwordEncoder() {
         Argon2PasswordEncoder argon2 =
@@ -135,7 +135,7 @@ public class SecurityConfig {
 
     /**
      * Verifies username and password. For an unknown username the provider still hashes a dummy
-     * password, so timing does not reveal whether an account exists (FR-015).
+     * password, so timing does not reveal whether an account exists.
      */
     @Bean
     AuthenticationManager authenticationManager(

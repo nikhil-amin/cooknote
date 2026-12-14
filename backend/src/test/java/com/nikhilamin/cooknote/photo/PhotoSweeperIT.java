@@ -28,7 +28,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
- * The hourly sweep (research R12, data-model.md invariant 5), run with an explicit time: only
+ * The hourly sweep, run with an explicit time: only
  * layout files without a matching photo, and empty layout folders, older than the grace period go.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
@@ -84,7 +84,7 @@ class PhotoSweeperIT {
             age(keptDisplay, old);
             age(keptThumbnail, old);
 
-            // The photo of an unfinished entry, its files old: kept (010 research R5).
+            // The photo of an unfinished entry, its files old: kept.
             UUID entry = SubmissionTestSupport.submit(owner.client(), "Chop.");
             String planned = jdbc.queryForObject(
                     "SELECT planned_recipe_id::text FROM submission WHERE id = ?", String.class, entry);

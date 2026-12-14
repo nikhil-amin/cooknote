@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-/** The paging cursor of Explore and Saved (005 research R7, 006 research R7). */
+/** The paging cursor of Explore and Saved. */
 class KeysetCursorTest {
 
     private static final UUID ID = UUID.fromString("0b9e2a3b-0d4e-4f5a-8b6c-7d8e9f0a1b2c");

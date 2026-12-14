@@ -13,7 +13,7 @@ import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.stereotype.Component;
 
 /**
- * Starts background analyses every second (ADR-0007, research R3). It claims only as many
+ * Starts background analyses every second. It claims only as many
  * submissions as the analysis executor can start now, so unclaimed rows stay
  * {@code PENDING_ANALYSIS}. Does nothing when {@code cooknote.analysis.poller-enabled} is false.
  */
@@ -64,7 +64,7 @@ public class AnalysisPoller {
                     }
                 });
             } catch (TaskRejectedException ex) {
-                // Left PROCESSING; recovery picks it up when the lease expires (FR-019).
+                // Left PROCESSING; recovery picks it up when the lease expires.
                 freeThreads.release();
                 log.warn("Analysis executor refused a claimed submission [submissionId={}]", row.id());
             }

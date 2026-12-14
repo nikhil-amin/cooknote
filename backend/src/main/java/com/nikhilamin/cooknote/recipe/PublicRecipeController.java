@@ -15,9 +15,9 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Public recipes (005 contracts/public-recipes-api.md). No sign-in is needed, and the caller is
+ * Public recipes. No sign-in is needed, and the caller is
  * never looked at: everyone gets the same answer. Nothing may be cached, so a recipe made private
- * is gone at once (FR-006).
+ * is gone at once.
  */
 @RestController
 @RequestMapping("/api/v1/public/recipes")
@@ -34,7 +34,7 @@ public class PublicRecipeController {
     @Operation(
             summary = "Explore public recipes",
             description = "No sign-in needed. Search by name and filter by classification. Newest published"
-                    + " first; pass nextCursor back as cursor for the next page (005 FR-012–FR-018).")
+                    + " first; pass nextCursor back as cursor for the next page.")
     public ResponseEntity<ExplorePage> explore(
             @RequestParam(name = "q", required = false) @Nullable String q,
             @RequestParam(name = "classification", required = false) @Nullable String classification,
@@ -46,7 +46,7 @@ public class PublicRecipeController {
     @GetMapping(path = "/{id}", produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(
             summary = "View a public recipe",
-            description = "No sign-in needed. Private, unknown and deleted recipes are all 404 (005 FR-008–FR-010).")
+            description = "No sign-in needed. Private, unknown and deleted recipes are all 404.")
     public ResponseEntity<PublicRecipeResponse> get(@PathVariable("id") String id) {
         return noStore(service.get(RecipeIds.parse(id)));
     }

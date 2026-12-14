@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useState, useSyncExternalStore } from 'react';
 
-/** Phone widths, where scrolling to the end loads more (005 research R12). */
+/** Phone widths, where scrolling to the end loads more. */
 const NARROW = '(max-width: 640px)';
 
 function subscribe(onChange: () => void) {

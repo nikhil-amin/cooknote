@@ -58,7 +58,7 @@ class ApiErrorsTest {
                                 """, JsonCompareMode.STRICT));
     }
 
-    /** 008 research R13: an upload over the multipart limit is the photo size error. */
+    /** An upload over the multipart limit is the photo size error. */
     @Test
     void anUploadOverTheLimitIsPhotoTooLarge() throws Exception {
         mockMvc.perform(get("/api/v1/test-only/too-large"))

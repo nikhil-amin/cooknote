@@ -35,7 +35,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Automatic recovery of interrupted analyses (FR-019, SC-003; spec US4 scenarios 1–3). Rows are
+ * Automatic recovery of interrupted analyses. Rows are
  * put into PROCESSING by claiming them directly, without running the analyzer, so no thread
  * blocks; the clock is then moved past the 2-minute lease.
  */
@@ -261,7 +261,7 @@ class AnalysisRecoveryIT {
         }
     }
 
-    /** 014 FR-007: what waited while nothing was set up is analysed after a restart that sets one up. */
+    /** What waited while nothing was set up is analysed after a restart that sets one up. */
     @Test
     void anEntryLeftWaitingIsAnalysedOnceAnAnalyzerIsConfigured() {
         UUID id;

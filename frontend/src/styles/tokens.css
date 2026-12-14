@@ -1,10 +1,10 @@
 /*
- * CookNote design tokens, "Seed packet" (feature 011; specs/011-ui-redesign/data-model.md).
+ * CookNote design tokens, "Seed packet".
  * Every colour, size, radius, shadow and duration used by the app is defined here and only here.
- * Contrast ratios are in research R4. The four Warm Cookbook colours (§6.5) are the base.
+ * The four Warm Cookbook colours are the base.
  */
 :root {
-  /* Colour: the four §6.5 colours, then what states and contrast need. */
+  /* Colour: the four base colours, then what states and contrast need. */
   --color-ivory: #f8f6ef;
   --color-forest: #244c3b;
   --color-sage: #dde7d9;
@@ -47,7 +47,7 @@
   --color-pending-fill: var(--color-sage-wash);
   --color-bar: var(--color-ivory-veil);
 
-  /* Type: two bundled faces (fonts.css), four sizes (research R5). */
+  /* Type: two bundled faces (fonts.css), four sizes. */
   --font-text:
     'Bricolage Grotesque Variable', 'Bricolage Fallback', system-ui, -apple-system, 'Segoe UI',
     Roboto, sans-serif;

@@ -74,7 +74,7 @@ export function putJson<T>(path: string, body?: unknown): Promise<ApiResult<T>> 
 
 /**
  * POST of a multipart form (for example a recipe with a photo) with the CSRF header. The browser
- * sets the multipart Content-Type with its boundary, so none is set here (008 research R17). Never
+ * sets the multipart Content-Type with its boundary, so none is set here. Never
  * throws.
  */
 export function postMultipart<T>(path: string, form: FormData): Promise<ApiResult<T>> {
@@ -91,7 +91,7 @@ export function deleteJson<T>(path: string): Promise<ApiResult<T>> {
   return sendStateChanging<T>('DELETE', path, undefined);
 }
 
-export function isProblemDetail(value: unknown): value is ProblemDetail {
+function isProblemDetail(value: unknown): value is ProblemDetail {
   if (typeof value !== 'object' || value === null) {
     return false;
   }
@@ -111,7 +111,7 @@ export function problemOf<T>(result: ApiResult<T>): ProblemDetail | null {
 }
 
 /** Reads the CSRF token the backend put in the script-readable XSRF-TOKEN cookie. */
-export function readCsrfToken(): string | null {
+function readCsrfToken(): string | null {
   for (const part of document.cookie.split(';')) {
     const [name, ...rest] = part.trim().split('=');
     if (name === CSRF_COOKIE) {
@@ -143,7 +143,7 @@ async function sendStateChanging<T>(
   });
 
   // A stale or missing token: fetch a fresh one for the next attempt, but never resend this
-  // request automatically, so nothing is ever submitted twice (research R18).
+  // request automatically, so nothing is ever submitted twice.
   if (problemOf(result)?.code === 'CSRF_TOKEN_INVALID') {
     await send(SESSION_PATH, { method: 'GET' });
   }

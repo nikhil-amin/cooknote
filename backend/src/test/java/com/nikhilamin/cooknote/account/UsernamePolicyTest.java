@@ -10,7 +10,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
-/** FR-005, FR-009, research R7. */
 class UsernamePolicyTest {
 
     private final UsernamePolicy policy = new UsernamePolicy();

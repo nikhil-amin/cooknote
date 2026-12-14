@@ -20,7 +20,7 @@ export function listSearchOf(state: unknown): string | undefined {
 }
 
 /**
- * The owner's recipe details (004 FR-007, FR-008; 005 FR-005, FR-007). `notFound` is shown when
+ * The owner's recipe details. `notFound` is shown when
  * the signed-in user has no recipe with this ID.
  */
 export function RecipeDetailsPage({ notFound }: { notFound: ReactNode }) {

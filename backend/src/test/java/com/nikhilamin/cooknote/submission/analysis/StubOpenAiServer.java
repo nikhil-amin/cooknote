@@ -18,9 +18,8 @@ import java.util.concurrent.Executors;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * A stand-in for an OpenAI-compatible service such as Groq, on the loopback interface (013 research
- * R10), so the real SDK and Spring AI code paths run without a key or a paid call. It gives the
- * scripted answers first, and then those of {@link SimulatedRecipeAnswers} (014 research R7).
+ * A stand-in for an OpenAI-compatible service such as Groq, on the loopback interface, so the real SDK and Spring AI code paths run without a key or a paid call. It gives the
+ * scripted answers first, and then those of {@link SimulatedRecipeAnswers}.
  */
 public class StubOpenAiServer implements AutoCloseable {
 

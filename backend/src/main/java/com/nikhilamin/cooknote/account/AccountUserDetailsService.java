@@ -11,7 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Loads an account for login by username, ignoring case (FR-007). The returned details carry the
+ * Loads an account for login by username, ignoring case. The returned details carry the
  * stored hash only so the {@code DaoAuthenticationProvider} can verify the password; the session
  * receives just the {@link AccountPrincipal} (see {@code SessionSignIn}).
  */

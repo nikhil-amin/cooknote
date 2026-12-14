@@ -17,7 +17,7 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 
-/** SC-002: My Recipes answers in under a second with 1,000 recipes for one user. */
+/** My Recipes answers in under a second with 1,000 recipes for one user. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Import(PostgresTestcontainer.class)
 class RecipeListPerformanceIT {

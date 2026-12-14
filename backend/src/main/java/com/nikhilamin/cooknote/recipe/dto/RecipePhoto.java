@@ -3,7 +3,7 @@ package com.nikhilamin.cooknote.recipe.dto;
 import java.util.UUID;
 
 /**
- * A recipe's photo as clients see it (008 contracts/photos-api.md, research R15): the addresses of
+ * A recipe's photo as clients see it: the addresses of
  * its two versions and the display version's pixel size, so space can be reserved while it loads.
  * The addresses are built here only, so their format lives in one place.
  */

@@ -30,7 +30,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.PlatformTransactionManager;
 
 /**
- * The opt-in first administrator (ADR-0012; FR-002, FR-003, SC-007). The bootstrap is off at
+ * The opt-in first administrator. The bootstrap is off at
  * startup in tests, so each case runs it by hand with its own settings.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)

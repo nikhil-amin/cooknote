@@ -33,7 +33,7 @@ import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.jdbc.core.JdbcTemplate;
 
-/** SC-006: a recipe and everything behind it is deleted atomically. */
+/** A recipe and everything behind it is deleted atomically. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Import({PostgresTestcontainer.class, RecipeDeletionIT.FailingListenerConfig.class})
 class RecipeDeletionIT {
@@ -108,7 +108,7 @@ class RecipeDeletionIT {
         }
     }
 
-    /** 006 FR-012: bookmarks go with the recipe, and stay when the deletion is rolled back. */
+    /** Bookmarks go with the recipe, and stay when the deletion is rolled back. */
     @Test
     void bookmarksAreDeletedWithTheRecipeOrKeptWithIt() {
         try (User owner = newUser(port, jdbc, "Bookmarked");

@@ -38,7 +38,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 /**
- * The signed-in user's unfinished recipes (010 contracts/submissions-api.md). Every endpoint acts
+ * The signed-in user's unfinished recipes. Every endpoint acts
  * on the caller's own entries only; others' and unknown IDs are 404.
  */
 @RestController
@@ -101,7 +101,7 @@ public class SubmissionController {
         }
         EntryTexts texts = texts(body);
         EntryRules.require(texts, entry.maxCharacters());
-        // Image work happens before the transaction (008 research R8).
+        // Image work happens before the transaction.
         ProcessedPhoto processed = photo == null ? null : photoService.process(photo);
         return created(service.submit(principal.id(), texts, processed));
     }

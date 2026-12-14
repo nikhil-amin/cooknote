@@ -4,7 +4,7 @@ import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The recipe values of a draft or of a review (data-model.md, Non-persistent models): the draft
+ * The recipe values of a draft or of a review: the draft
  * fields without notes. Lists may contain {@code null} elements when they come from a request;
  * {@link RecipeContentRules} reports those.
  */
@@ -24,7 +24,7 @@ public record RecipeContent(
 
     @Override
     public String toString() {
-        // Recipe contents must never reach a log (FR-028).
+        // Recipe contents must never reach a log.
         return "RecipeContent[ingredients=" + (ingredients == null ? 0 : ingredients.size()) + ", steps="
                 + (steps == null ? 0 : steps.size()) + "]";
     }

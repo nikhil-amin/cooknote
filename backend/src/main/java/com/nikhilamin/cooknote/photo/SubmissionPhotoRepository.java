@@ -11,7 +11,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
 /**
- * {@code submission_photo} SQL: the photo of an unfinished entry (010 data-model.md, research R5).
+ * {@code submission_photo} SQL: the photo of an unfinished entry.
  * Every value is a bound parameter.
  */
 @Repository

@@ -23,7 +23,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-/** The address check comes before any query (research R3), and the next cursor (research R7). */
+/** The address check comes before any query, and the next cursor. */
 class ProfileServiceTest {
 
     private final ProfileQueryRepository queries = mock(ProfileQueryRepository.class);

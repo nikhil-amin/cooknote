@@ -13,7 +13,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 
 /**
  * Helpers for administrator tests. Administrators are inserted directly, because the application
- * has no way to create one besides the bootstrap, and must not get one (ADR-0012).
+ * has no way to create one besides the bootstrap, and must not get one.
  */
 public final class AdminTestSupport {
 

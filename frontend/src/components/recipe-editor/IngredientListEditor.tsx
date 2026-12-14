@@ -26,7 +26,7 @@ function rowLabel(row: IngredientRow, index: number): string {
   return name === '' ? `ingredient ${String(index + 1)}` : name;
 }
 
-/** Ingredients of the recipe editor: edit, add, remove and reorder (FR-021, FR-022). */
+/** Ingredients of the recipe editor: edit, add, remove and reorder. */
 export function IngredientListEditor({
   rows,
   onChange,

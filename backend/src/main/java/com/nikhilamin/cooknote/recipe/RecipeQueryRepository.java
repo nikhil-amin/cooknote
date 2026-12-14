@@ -20,10 +20,10 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
 /**
- * Recipe SQL that does not go through the entity: the My Recipes list (004 research R2, R3), the
- * visibility change and the public reads (005 research R3, R6). Every value is a bound parameter;
+ * Recipe SQL that does not go through the entity: the My Recipes list, the
+ * visibility change and the public reads. Every value is a bound parameter;
  * the only SQL that varies comes from this class and {@link RecipeSort}. Every public read filters
- * on {@code visibility = 'PUBLIC'} in the statement itself. Recipe photos (008 research R15) are
+ * on {@code visibility = 'PUBLIC'} in the statement itself. Recipe photos are
  * read with one {@code LEFT JOIN recipe_photo} on its primary key per statement, never an extra
  * query per row.
  */
@@ -54,7 +54,7 @@ public class RecipeQueryRepository {
                         """).param("id", recipeId).query((rs, n) -> photo(rs)).optional();
     }
 
-    /** Writes only the updated time, never the version (008 FR-004). */
+    /** Writes only the updated time, never the version. */
     void setUpdatedAt(UUID id, Instant now) {
         jdbc.sql("UPDATE recipe SET updated_at = :now WHERE id = :id")
                 .param("now", now.atOffset(ZoneOffset.UTC), Types.TIMESTAMP_WITH_TIMEZONE)
@@ -80,7 +80,7 @@ public class RecipeQueryRepository {
 
     /**
      * A recipe that is public now, with its creator's current username. The username is the only
-     * account column read (005 research R6). Call inside one snapshot, so the lists match the row.
+     * account column read. Call inside one snapshot, so the lists match the row.
      */
     Optional<PublicRecipeResponse> publicRecipe(UUID id) {
         return jdbc.sql("""
@@ -132,7 +132,7 @@ public class RecipeQueryRepository {
 
     /**
      * Public recipes of all users, newest published first, starting after the cursor: one page plus
-     * one row (005 research R6, R7).
+     * one row.
      */
     List<ExploreRow> explorePage(ExploreQuery query) {
         StringBuilder sql = new StringBuilder("""

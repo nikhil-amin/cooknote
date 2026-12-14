@@ -5,10 +5,9 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
 /**
- * Removes a user's Spring Session rows with plain SQL inside the caller's transaction (research
- * R3), so password change and account deletion remove sessions atomically with the account
- * change (ADR-0011). Attributes go with their session through ON DELETE CASCADE. The session
- * principal name is the account ID (research R2).
+ * Removes a user's Spring Session rows with plain SQL inside the caller's transaction, so password change and account deletion remove sessions atomically with the account
+ * change. Attributes go with their session through ON DELETE CASCADE. The session
+ * principal name is the account ID.
  */
 @Component
 public class AccountSessions {

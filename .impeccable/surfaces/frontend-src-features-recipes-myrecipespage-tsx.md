@@ -7,12 +7,12 @@ related_targets: ["frontend/src"]
 
 # Surface brief: CookNote app (redesign, feature 011)
 
-- **Scope**: every screen of the web app (signed-in, signed-out, admin), led by My Recipes. Spec: specs/011-ui-redesign/spec.md.
+- **Scope**: every screen of the web app (signed-in, signed-out, admin), led by My Recipes.
 - **Mode**: Operate (phone first).
 - **Audience and job**: home cooks keeping their own recipes; find a recipe fast and read it in a kitchen; write a new one as easily as a note.
 - **Quality bar**: Apple's own apps (Notes, Reminders) for finish; must not feel plain or template-like.
-- **Constraints**: the four Warm Cookbook colours are binding (PRODUCT.md); presentation only; no dark mode or other §8 exclusions; WCAG 2.2 AA, 44 px targets, `.form-summary` class kept for tests.
-- **Open decisions**: none for the direction; implementation choices in specs/011-ui-redesign/research.md.
+- **Constraints**: the four Warm Cookbook colours are binding (PRODUCT.md); presentation only; no dark mode or other MVP exclusions (docs/product.md); WCAG 2.2 AA, 44 px targets, `.form-summary` class kept for tests.
+- **Open decisions**: none for the direction.
 
 ## Direction contract
 

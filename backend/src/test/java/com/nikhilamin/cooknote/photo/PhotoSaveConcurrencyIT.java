@@ -38,7 +38,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
  * Photo changes that race each other, race recipe deletion, or fail after their files were written
- * (spec FR-005, research R9, R11): the database ends with at most one photo and no file outlives it.
+ *: the database ends with at most one photo and no file outlives it.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Import({PostgresTestcontainer.class, MutableTestClock.class, PhotoSaveConcurrencyIT.FixedIds.class})

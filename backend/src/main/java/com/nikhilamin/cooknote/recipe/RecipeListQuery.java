@@ -1,18 +1,18 @@
 package com.nikhilamin.cooknote.recipe;
 
 import com.nikhilamin.cooknote.shared.web.FieldError;
+import com.nikhilamin.cooknote.shared.web.PageSize;
 import com.nikhilamin.cooknote.shared.web.ValidationFailedException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
-/** A validated My Recipes request (data-model.md RecipeListQuery, FR-018, research R3). */
+/** A validated My Recipes request. */
 public record RecipeListQuery(
         UUID ownerId, @Nullable String q, @Nullable String classification, RecipeSort sort, int page, int size) {
 
     public static final int SEARCH_MAX = 200;
-    public static final int SIZE_MAX = 50;
 
     /**
      * The query from request parameters; absent ones are {@code null}.
@@ -45,10 +45,7 @@ public record RecipeListQuery(
         if (page < 0) {
             errors.add(new FieldError("page", RecipeContentRules.OUT_OF_RANGE, "The page cannot be negative."));
         }
-        if (size < 1 || size > SIZE_MAX) {
-            errors.add(new FieldError(
-                    "size", RecipeContentRules.OUT_OF_RANGE, "The page size must be from 1 to " + SIZE_MAX + "."));
-        }
+        PageSize.check(size, errors);
 
         if (!errors.isEmpty()) {
             throw new ValidationFailedException(errors);
@@ -58,7 +55,7 @@ public record RecipeListQuery(
 
     @Override
     public String toString() {
-        // Search text must never reach a log (FR-019).
+        // Search text must never reach a log.
         return "RecipeListQuery[sort=" + sort + ", page=" + page + ", size=" + size + "]";
     }
 }

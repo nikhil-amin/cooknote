@@ -11,8 +11,7 @@ import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Where the next page of a newest-first list starts: after the row with this time and ID (005
- * research R7, 006 research R7). Clients treat the encoded form, base64url of {@code <epoch
+ * Where the next page of a newest-first list starts: after the row with this time and ID. Clients treat the encoded form, base64url of {@code <epoch
  * micros>.<id>}, as opaque.
  */
 public record KeysetCursor(Instant time, UUID id) {

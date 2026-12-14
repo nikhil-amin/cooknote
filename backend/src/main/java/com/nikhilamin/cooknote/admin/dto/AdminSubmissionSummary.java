@@ -4,7 +4,7 @@ import com.nikhilamin.cooknote.submission.SubmissionStatus;
 import java.time.Instant;
 import java.util.UUID;
 
-/** One row of an administrator's list (contracts/admin-api.md). */
+/** One row of an administrator's list. */
 public record AdminSubmissionSummary(
         UUID id,
         SubmissionStatus status,

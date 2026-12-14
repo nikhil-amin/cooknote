@@ -14,7 +14,7 @@ import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.core.env.MapPropertySource;
 import org.springframework.core.env.StandardEnvironment;
 
-/** 013 research R2: what CookNote passes to the chosen provider, and what it leaves alone. */
+/** What CookNote passes to the chosen provider, and what it leaves alone. */
 class AnalyzerDefaultsTest {
 
     /** An environment holding only the given settings, never the machine's own. */

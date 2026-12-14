@@ -5,8 +5,7 @@ import { useLogOut } from '../account/useLogOut';
 import { ProfileView } from './ProfileView';
 
 /**
- * The signed-in user's own profile, exactly as others see it, with the way to the account (007
- * FR-013, research R11).
+ * The signed-in user's own profile, exactly as others see it, with the way to the account.
  */
 export function PersonalProfilePage() {
   const { username } = useAuth();

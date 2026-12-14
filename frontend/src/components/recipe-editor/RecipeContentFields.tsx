@@ -22,7 +22,7 @@ const CLASSIFICATION_OPTIONS: { value: Classification; label: string }[] = [
   { value: 'NON_VEG', label: 'Non-veg' },
 ];
 
-/** Every editable field of a recipe, shared by the draft review and Edit recipe (004 FR-010). */
+/** Every editable field of a recipe, shared by the draft review and Edit recipe. */
 export function RecipeContentFields({
   values,
   onChange,

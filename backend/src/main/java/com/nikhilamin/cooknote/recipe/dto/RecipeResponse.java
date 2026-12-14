@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
-/** A recipe with everything its owner sees (contracts/recipes-api.md, shared response). */
+/** A recipe with everything its owner sees. */
 public record RecipeResponse(
         UUID id,
         String name,
@@ -54,6 +54,6 @@ public record RecipeResponse(
 
     @Override
     public String toString() {
-        return "RecipeResponse[id=" + id + "]"; // never recipe contents (FR-019)
+        return "RecipeResponse[id=" + id + "]"; // never recipe contents
     }
 }

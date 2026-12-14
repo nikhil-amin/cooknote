@@ -17,7 +17,7 @@ import org.springframework.core.io.Resource;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import tools.jackson.databind.json.JsonMapper;
 
-/** What the accuracy evaluation looks for in one answer (012 FR-020, research R13). */
+/** What the accuracy evaluation looks for in one answer. */
 public final class EvaluationChecks {
 
     public enum Check {
@@ -100,7 +100,7 @@ public final class EvaluationChecks {
         return results;
     }
 
-    /** Spec SC-002: all valid, nothing invented anywhere, every other check in at least 90%. */
+    /** All valid, nothing invented anywhere, every other check in at least 90%. */
     public static boolean ready(List<Map<Check, Boolean>> results) {
         if (results.isEmpty()) {
             return false;

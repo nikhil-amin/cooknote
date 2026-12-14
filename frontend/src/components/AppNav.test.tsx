@@ -19,7 +19,7 @@ function show(url: string) {
 const nav = () => screen.getByRole('navigation', { name: 'Main' });
 
 describe('signed-in layout and navigation', () => {
-  // 011: Add Recipe is the raised centre action of the phone tab bar, so it comes third.
+  // Add Recipe is the raised centre action of the phone tab bar, so it comes third.
   it('links to My Recipes, Explore, Add Recipe, Saved and Profile, in that order', () => {
     show('/');
 

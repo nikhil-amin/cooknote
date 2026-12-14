@@ -17,7 +17,7 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
-/** Bookmark SQL (006 research R3, R6). Every value is a bound parameter. */
+/** Bookmark SQL. Every value is a bound parameter. */
 @Repository
 class BookmarkRepository {
 
@@ -32,7 +32,7 @@ class BookmarkRepository {
 
     /**
      * The recipe, share-locked until the transaction ends. This conflicts with the lock taken to
-     * make it private or delete it, so a save cannot slip in beside either (research R3).
+     * make it private or delete it, so a save cannot slip in beside either.
      */
     Optional<LockedRecipe> lockRecipe(UUID recipeId) {
         return jdbc.sql("SELECT owner_id, visibility FROM recipe WHERE id = :id FOR SHARE")
@@ -89,7 +89,7 @@ class BookmarkRepository {
 
     /**
      * The user's saved recipes that are public now, newest saved first, starting after the cursor
-     * (research R6). The recipe and username are read live, never copied.
+     *. The recipe and username are read live, never copied.
      */
     List<SavedRow> page(UUID userId, @Nullable KeysetCursor after, int limit) {
         StringBuilder sql = new StringBuilder("""

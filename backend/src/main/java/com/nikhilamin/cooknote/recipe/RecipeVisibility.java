@@ -4,7 +4,7 @@ import com.nikhilamin.cooknote.shared.web.FieldError;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 
-/** Who can see a recipe (BR-03). The API and the database use the same words. */
+/** Who can see a recipe. The API and the database use the same words. */
 public enum RecipeVisibility {
     PRIVATE,
     PUBLIC;

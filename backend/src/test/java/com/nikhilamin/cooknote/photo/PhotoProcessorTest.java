@@ -24,7 +24,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-/** Decoding, orientation, resizing, encoding and the concurrency bound (research R3–R5, R14). */
+/** Decoding, orientation, resizing, encoding and the concurrency bound. */
 class PhotoProcessorTest {
 
     private final PhotoValidator validator = new PhotoValidator();

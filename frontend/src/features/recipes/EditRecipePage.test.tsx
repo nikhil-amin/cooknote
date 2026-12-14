@@ -166,7 +166,7 @@ describe('EditRecipePage', () => {
   });
 });
 
-describe('EditRecipePage photo (008)', () => {
+describe('EditRecipePage photo', () => {
   afterEach(() => {
     mockedGet.mockReset();
   });

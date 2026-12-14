@@ -16,7 +16,7 @@ import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.ConfigurableApplicationContext;
 
 /**
- * Which analyzer runs (013 research R1, R3, R8, contracts/configuration.md). No request leaves the
+ * Which analyzer runs. No request leaves the
  * test.
  */
 @ExtendWith(OutputCaptureExtension.class)

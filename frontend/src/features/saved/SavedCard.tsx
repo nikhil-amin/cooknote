@@ -4,7 +4,7 @@ import { PublicPacketCard } from '../explore/PublicPacketCard';
 import { FROM_SAVED } from './fromSaved';
 import './saved.css';
 
-/** One saved recipe, with its way out of Saved (006 FR-004, FR-007). */
+/** One saved recipe, with its way out of Saved. */
 export function SavedCard({
   recipe,
   busy,

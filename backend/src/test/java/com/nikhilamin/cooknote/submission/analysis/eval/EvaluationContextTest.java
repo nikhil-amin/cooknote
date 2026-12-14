@@ -9,7 +9,7 @@ import com.nikhilamin.cooknote.submission.analysis.StubOpenAiServer;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.ConfigurableApplicationContext;
 
-/** The evaluation's own setup, checked in the normal run without any live call (013 Story 5). */
+/** The evaluation's own setup, checked in the normal run without any live call. */
 class EvaluationContextTest {
 
     @Test

@@ -12,7 +12,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
-/** Validation of the My Recipes query parameters (FR-018, contracts/recipes-api.md). */
+/** Validation of the My Recipes query parameters. */
 class RecipeListQueryTest {
 
     private static final UUID OWNER = UUID.randomUUID();

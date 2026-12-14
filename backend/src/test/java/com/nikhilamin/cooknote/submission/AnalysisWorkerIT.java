@@ -64,8 +64,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import tools.jackson.databind.JsonNode;
 
 /**
- * Background analysis: claim, analyse, validate, save (FR-006 to FR-009, FR-013, FR-018; 010
- * research R3). The timeout is 1 s so the timeout case is fast.
+ * Background analysis: claim, analyse, validate, save. The timeout is 1 s so the timeout case is fast.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Import({PostgresTestcontainer.class, MutableTestClock.class})

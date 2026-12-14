@@ -2,7 +2,7 @@ import type { Classification } from '../features/submissions/submissionsApi';
 
 /**
  * Veg or Non-veg as the square food mark: a dot for Veg, a triangle for Non-veg, so the shape
- * differs as well as the colour (FR-013). The word is shown beside it, or kept for assistive
+ * differs as well as the colour. The word is shown beside it, or kept for assistive
  * technology where the mark sits on a photo.
  */
 export function FoodMark({

@@ -49,12 +49,12 @@ describe('SavedCard', () => {
     expect(remove()).toHaveTextContent('Remove from Saved');
   });
 
-  it('shows the thumbnail, or the placeholder without a photo (008)', () => {
+  it('shows the thumbnail, or the placeholder without a photo', () => {
     show({ recipe: card({ id: 'a', photo: photo() }) });
     expectCardPhoto(screen.getByRole('listitem'), photo());
   });
 
-  it('shows the placeholder without a photo (008)', () => {
+  it('shows the placeholder without a photo', () => {
     show();
     expectCardPhoto(screen.getByRole('listitem'), null);
   });

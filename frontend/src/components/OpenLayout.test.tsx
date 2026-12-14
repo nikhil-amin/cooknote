@@ -80,7 +80,7 @@ describe('OpenLayout', () => {
   });
 });
 
-describe('OpenLayout for an administrator (009)', () => {
+describe('OpenLayout for an administrator', () => {
   it('shows the public frame with the admin area and Log out', () => {
     show(makeAuth({ username: 'kitchen_ops', role: 'ADMIN' }));
 

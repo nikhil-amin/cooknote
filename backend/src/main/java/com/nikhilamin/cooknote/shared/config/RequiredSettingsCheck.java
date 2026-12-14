@@ -7,7 +7,7 @@ import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.util.StringUtils;
 
 /**
- * Stops startup when a required setting is missing or blank (FR-013). Runs after config data
+ * Stops startup when a required setting is missing or blank. Runs after config data
  * (including the imported root {@code .env}) has been loaded, so every source is visible.
  */
 public class RequiredSettingsCheck implements EnvironmentPostProcessor, Ordered {

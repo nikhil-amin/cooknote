@@ -3,13 +3,13 @@ import { useNavigate } from 'react-router';
 import { deleteRecipe } from './recipesApi';
 import './recipes.css';
 
-/** The FR-REC-05 confirmation text, unchanged (owner decision, 004 spec). */
-export const DELETE_WARNING =
+/** The confirmation text (wording chosen by the owner). */
+const DELETE_WARNING =
   'This recipe will be permanently deleted. It will disappear from Explore, be removed from all ' +
   'Saved collections, and its photo will be deleted. This cannot be undone.';
 
 /**
- * The Delete button and its confirmation (004 FR-013, FR-014; research R11). A native modal
+ * The Delete button and its confirmation. A native modal
  * dialog keeps focus inside and the page behind it inert.
  */
 export function DeleteRecipeDialog({ recipeId }: { recipeId: string }) {

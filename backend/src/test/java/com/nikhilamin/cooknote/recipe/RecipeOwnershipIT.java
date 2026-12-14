@@ -20,7 +20,7 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 
-/** SC-007: another user's recipe, an unknown ID and a malformed ID all look the same. */
+/** Another user's recipe, an unknown ID and a malformed ID all look the same. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Import(PostgresTestcontainer.class)
 class RecipeOwnershipIT {
@@ -89,7 +89,7 @@ class RecipeOwnershipIT {
         }
     }
 
-    /** 006 FR-BMK-04, FR-015: saving a recipe gives no rights over it. */
+    /** Saving a recipe gives no rights over it. */
     @Test
     void savingARecipeGivesNoOwnerAccess() {
         try (User owner = newUser(port, jdbc, "Owner");

@@ -5,7 +5,7 @@ import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 /**
- * A validated analyzer result (data-model.md, Non-persistent models), with the shape of the
+ * A validated analyzer result, with the shape of the
  * analyzer output schema. It becomes a recipe at once and is never stored as it is.
  */
 public record Draft(
@@ -43,7 +43,7 @@ public record Draft(
 
     @Override
     public String toString() {
-        // Drafts are user content and must never reach a log (FR-028).
+        // Drafts are user content and must never reach a log.
         return "Draft[ingredients=" + ingredients.size() + ", steps=" + steps.size() + "]";
     }
 }

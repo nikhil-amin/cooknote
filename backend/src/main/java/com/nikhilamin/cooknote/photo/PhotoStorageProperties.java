@@ -5,7 +5,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 
 /**
- * Photo storage settings (contracts/photos-api.md "Configuration added", research R6, R12).
+ * Photo storage settings.
  *
  * @param storageDir the folder for photo files ({@code COOKNOTE_PHOTO_STORAGE_DIR}); a relative
  *     path is relative to the backend's working directory. Bound as text: Spring's own text-to-path

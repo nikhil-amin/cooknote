@@ -32,7 +32,7 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 
-/** No bookmark ever points at a recipe its user cannot see (006 FR-011–FR-014, SC-003, SC-004). */
+/** No bookmark ever points at a recipe its user cannot see. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Import(PostgresTestcontainer.class)
 @ExtendWith(OutputCaptureExtension.class)
@@ -105,7 +105,7 @@ class BookmarkConsistencyIT {
         }
     }
 
-    /** SC-003: recipe deletion, then the creator's account deletion. */
+    /** Recipe deletion, then the creator's account deletion. */
     @Test
     void deletingARecipeOrItsCreatorRemovesTheBookmarks() {
         try (User owner = newUser(port, jdbc, "Cook");

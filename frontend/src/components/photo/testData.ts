@@ -22,7 +22,7 @@ export function photoFile(name = 'dish.jpg', type = 'image/jpeg', size = 1024): 
 
 /**
  * A card shows the thumbnail version of its photo, or the placeholder without one, and never asks
- * for the display version (008 SC-003).
+ * for the display version.
  */
 export function expectCardPhoto(card: HTMLElement, expected: RecipePhoto | null): void {
   const image = card.querySelector('img');

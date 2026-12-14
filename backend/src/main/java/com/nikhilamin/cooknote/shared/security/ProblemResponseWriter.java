@@ -12,7 +12,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Writes RFC 9457 problem details from inside the security filter chain, where the MVC
- * {@code ApiExceptionHandler} cannot run, with the same members (ADR-0014, research R14).
+ * {@code ApiExceptionHandler} cannot run, with the same members.
  */
 @Component
 public class ProblemResponseWriter {

@@ -6,7 +6,7 @@ function fact(page: Page, term: string) {
   return page.locator('dt', { hasText: term }).locator('xpath=following-sibling::dd');
 }
 
-// Spec 004 end to end: add a recipe through AI, find it, edit it, delete it (SC-001, SC-008).
+// Spec 004 end to end: add a recipe through AI, find it, edit it, delete it.
 test('add recipes, find one, edit it, see the conflict, and delete it', async ({
   page,
   context,
@@ -19,7 +19,7 @@ test('add recipes, find one, edit it, see the conflict, and delete it', async ({
   await saveRecipeViaUi(page, 'Paneer butter masala', 'Veg');
   await saveRecipeViaUi(page, 'Dal tadka', 'Veg');
 
-  // SC-001: find a recipe by part of its name and open it in under 15 s.
+  // Find a recipe by part of its name and open it in under 15 s.
   const start = Date.now();
   await page
     .getByRole('navigation', { name: 'Main' })
@@ -101,7 +101,7 @@ test('add recipes, find one, edit it, see the conflict, and delete it', async ({
   await expect(page.getByRole('link', { name: 'Dal tadka' })).toBeVisible();
   await expect(page.getByRole('link', { name: /Butter chicken/ })).toHaveCount(0);
 
-  // SC-008: the old links show not-found.
+  // The old links show not-found.
   await page.goto(recipeUrl);
   await expect(page.getByRole('heading', { level: 1, name: 'Recipe not available' })).toBeVisible();
 });

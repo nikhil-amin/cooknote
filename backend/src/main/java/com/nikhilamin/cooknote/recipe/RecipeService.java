@@ -26,8 +26,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Recipe use cases. A recipe is created only from a validated analysis of its owner's texts, and
- * starts private (010 FR-007, FR-008); its owner can then find, view, edit, publish and delete it. Every lookup includes the owner (004
- * research R7).
+ * starts private; its owner can then find, view, edit, publish and delete it. Every lookup includes the owner.
  */
 @Service
 public class RecipeService {
@@ -55,8 +54,7 @@ public class RecipeService {
     }
 
     /**
-     * Stores the private recipe of a successful analysis under the ID reserved for it (010 research
-     * R3). Joins the caller's transaction; content that breaks a rule rolls it back.
+     * Stores the private recipe of a successful analysis under the ID reserved for it. Joins the caller's transaction; content that breaks a rule rolls it back.
      */
     @Transactional(propagation = Propagation.MANDATORY)
     public void createFromAnalysis(
@@ -69,7 +67,7 @@ public class RecipeService {
         recipes.saveAndFlush(Recipe.create(recipeId, ownerId, submissionId, content, now));
     }
 
-    /** One page of the owner's recipes (004 FR-001–FR-005). */
+    /** One page of the owner's recipes. */
     @Transactional(readOnly = true)
     public RecipePage list(RecipeListQuery query) {
         List<RecipeSummary> rows = queries.page(query);
@@ -85,7 +83,7 @@ public class RecipeService {
 
     /**
      * Refuses another user's or an unknown recipe before an upload is processed, so nobody can make
-     * the server decode images for a recipe that is not theirs (008 FR-014). The photo change itself
+     * the server decode images for a recipe that is not theirs. The photo change itself
      * checks again under the row lock ({@link #lockOwnedForPhotoChange}).
      */
     @Transactional(readOnly = true)
@@ -96,8 +94,8 @@ public class RecipeService {
     }
 
     /**
-     * Locks the owner's recipe row for a photo change (008 research R9), so photo changes, visibility
-     * changes and deletion of the recipe run one after the other (ADR-0011). Another user's or an
+     * Locks the owner's recipe row for a photo change, so photo changes, visibility
+     * changes and deletion of the recipe run one after the other. Another user's or an
      * unknown recipe is {@code RECIPE_NOT_FOUND}, like every other owner lookup.
      */
     @Transactional(propagation = Propagation.MANDATORY)
@@ -107,7 +105,7 @@ public class RecipeService {
 
     /**
      * Records that the recipe changed without making it a new version, so an edit opened before a
-     * photo change still saves (008 FR-004). Call after {@link #lockOwnedForPhotoChange}.
+     * photo change still saves. Call after {@link #lockOwnedForPhotoChange}.
      */
     @Transactional(propagation = Propagation.MANDATORY)
     public void touchUpdatedAt(UUID id, Instant now) {
@@ -115,8 +113,7 @@ public class RecipeService {
     }
 
     /**
-     * Replaces the recipe's content if it is still at the version the caller loaded (004 research
-     * R5). The version column also stops two edits that both pass that check at the same time.
+     * Replaces the recipe's content if it is still at the version the caller loaded. The version column also stops two edits that both pass that check at the same time.
      */
     public RecipeResponse update(UUID ownerId, UUID id, RecipeUpdateRequest request) {
         try {
@@ -159,8 +156,8 @@ public class RecipeService {
     }
 
     /**
-     * Makes the owner's recipe public or private (005 FR-002–FR-004, research R3). One transaction
-     * under a row lock (ADR-0011) writes only the visibility and published time, so the content,
+     * Makes the owner's recipe public or private. One transaction
+     * under a row lock writes only the visibility and published time, so the content,
      * version and updated time stay. Asking for the current visibility changes nothing.
      */
     public RecipeVisibilityResponse changeVisibility(UUID ownerId, UUID id, RecipeVisibilityRequest request) {
@@ -187,7 +184,7 @@ public class RecipeService {
         Instant publishedAt = publishing ? clock.instant().truncatedTo(ChronoUnit.MICROS) : null;
         queries.setVisibility(id, ownerId, requested, publishedAt);
         if (!publishing) {
-            // Listeners remove what other users kept of it, in this transaction (006 FR-011).
+            // Listeners remove what other users kept of it, in this transaction.
             publisher.publishEvent(new RecipeMadePrivate(id, ownerId));
         }
         return new VisibilityChange(
@@ -197,7 +194,7 @@ public class RecipeService {
 
     /**
      * Permanently deletes the recipe, then lets listeners remove what belongs to it, all in one
-     * transaction (004 FR-015, research R6). A simultaneous second delete waits for the row lock
+     * transaction. A simultaneous second delete waits for the row lock
      * and then finds nothing.
      */
     public void delete(UUID ownerId, UUID id) {

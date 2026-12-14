@@ -21,8 +21,8 @@ import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
- * Every state-changing endpoint of contracts/accounts-api.md and contracts/submissions-api.md rejects a missing or wrong CSRF token
- * with 403 CSRF_TOKEN_INVALID and changes nothing (FR-026, SC-010).
+ * Every state-changing account and submission endpoint rejects a missing or wrong CSRF token
+ * with 403 CSRF_TOKEN_INVALID and changes nothing.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Import(PostgresTestcontainer.class)

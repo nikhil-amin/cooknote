@@ -1,5 +1,5 @@
 /**
- * Warm Cookbook pairs, all above 4.5:1 (007 research R9). The border keeps the pale pair's edge
+ * Warm Cookbook pairs, all above 4.5:1. The border keeps the pale pair's edge
  * visible on the ivory page.
  */
 export const AVATAR_PAIRS = [

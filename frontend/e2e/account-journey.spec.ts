@@ -9,7 +9,7 @@ import {
   uniqueUsername,
 } from './helpers';
 
-// Spec US1–US5 end to end (SC-001, SC-002, FR-016, FR-020).
+// The account journeys end to end.
 test('account journey: register, log out, log in, rename, change password, delete', async ({
   page,
   browser,
@@ -17,19 +17,19 @@ test('account journey: register, log out, log in, rename, change password, delet
   const username = uniqueUsername('Journey');
   const renamed = uniqueUsername('Renamed');
 
-  // Register → My Recipes (SC-001: under 60 s).
+  // Register → My Recipes (under 60 s).
   const registerStart = Date.now();
   await registerViaUi(page, username);
   expect(Date.now() - registerStart).toBeLessThan(60_000);
   await expect(page).toHaveURL(/\/$/);
 
-  // Log out; Back must not show protected content (US2 scenario 3). Visit a protected page
+  // Log out; Back must not show protected content. Visit a protected page
   // first so it is in the history behind the logout.
   await openAccountSettings(page);
   await page.getByRole('button', { name: 'Log out' }).click();
   await expect(page).toHaveURL(/\/login/);
   // Behind are the personal profile, which asks for a login, and then the home address, which
-  // shows a signed-out visitor Explore (005 FR-025).
+  // shows a signed-out visitor Explore.
   await page.goBack();
   await expect(page).toHaveURL(/\/login\?returnTo=%2Fprofile$/);
   await expect(page.getByRole('button', { name: 'Log out' })).toHaveCount(0);
@@ -39,7 +39,7 @@ test('account journey: register, log out, log in, rename, change password, delet
   await expect(myRecipesHeading(page)).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Account settings' })).toHaveCount(0);
 
-  // Log in (SC-002: under 15 s); nothing is kept in web storage.
+  // Log in (under 15 s); nothing is kept in web storage.
   const loginStart = Date.now();
   await loginViaUi(page, username);
   expect(Date.now() - loginStart).toBeLessThan(15_000);
@@ -63,7 +63,7 @@ test('account journey: register, log out, log in, rename, change password, delet
   await loginViaUi(otherPage, renamed);
   await openAccountSettings(otherPage);
 
-  // Change password: this device continues, the other is signed out (FR-020).
+  // Change password: this device continues, the other is signed out.
   await page.getByRole('link', { name: 'Change password' }).click();
   await page.getByLabel('Current password').fill(PASSWORD);
   await page.getByLabel('New password', { exact: true }).fill(NEW_PASSWORD);

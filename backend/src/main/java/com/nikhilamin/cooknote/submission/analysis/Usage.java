@@ -1,7 +1,7 @@
 package com.nikhilamin.cooknote.submission.analysis;
 
 /**
- * What one answer used (012 contracts/analyzer-contract.md). Numbers and names only, never text.
+ * What one answer used. Numbers and names only, never text.
  *
  * @param estimated true when the provider gave no figures and the worker worked them out
  */

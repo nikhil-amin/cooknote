@@ -35,7 +35,7 @@ export const STATUS_TEXT = {
 
 export const SAVED_MESSAGE = 'Changes saved.';
 export const CONFLICT_MESSAGE = 'This recipe was changed somewhere else.';
-export const DELETED_MESSAGE = 'Recipe deleted.';
+const DELETED_MESSAGE = 'Recipe deleted.';
 
 const CLOCK_TIME = new Intl.DateTimeFormat('en-GB', {
   hour: '2-digit',
@@ -54,7 +54,7 @@ function endOfBlock(submission: Submission): number | null {
   return seconds === undefined || seconds === null ? null : Date.now() + seconds * 1_000;
 }
 
-/** Why the next analysis is blocked, or null (012 and 014 contracts/ui-screens.md). */
+/** Why the next analysis is blocked, or null. */
 function limitText(submission: Submission, until: number | null): string | null {
   const blockedBy = submission.retry?.blockedBy;
   // At the retry limit the entry cannot be changed, so the limit's own text applies.
@@ -141,7 +141,7 @@ function merge(view: View, submission: Submission): View {
 
 const isView = (load: Load): load is View => !('state' in load);
 
-/** An unfinished recipe: the same form as Add Recipe, prefilled (010 FR-012 to FR-017, FR-024). */
+/** An unfinished recipe: the same form as Add Recipe, prefilled. */
 export function InReviewPage() {
   const { id = '' } = useParams();
   // Another entry is another page: nothing typed or loaded carries over.
@@ -397,7 +397,7 @@ function InReview({ id }: { id: string }) {
   );
 }
 
-/** One polite live region for every status change (FR-024, NFR-A11Y-01). */
+/** One polite live region for every status change. */
 function StatusLine({ view }: { view: View }) {
   const { submission, lost, blockedUntil } = view;
   const { status } = submission;

@@ -1,10 +1,10 @@
 import { useEffect, useRef } from 'react';
 
-export const FIRST_DELAY_MS = 1_000;
-export const BACKOFF_FACTOR = 1.5;
-export const MAX_DELAY_MS = 10_000;
+const FIRST_DELAY_MS = 1_000;
+const BACKOFF_FACTOR = 1.5;
+const MAX_DELAY_MS = 10_000;
 
-/** The wait after `delay`: 1 s, 1.5 s, 2.25 s, … up to 10 s (research R13) or `max`. */
+/** The wait after `delay`: 1 s, 1.5 s, 2.25 s, … up to 10 s or `max`. */
 export function nextDelay(delay: number, max: number = MAX_DELAY_MS): number {
   return Math.min(max, delay * BACKOFF_FACTOR);
 }

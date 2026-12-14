@@ -5,7 +5,7 @@ import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The sort orders of My Recipes (FR-003, research R2). The SQL comes only from here, never from
+ * The sort orders of My Recipes. The SQL comes only from here, never from
  * request text. Every order ends in {@code id}, so it is total and paging never repeats or skips.
  */
 public enum RecipeSort {

@@ -32,7 +32,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.TestPropertySource;
 import tools.jackson.databind.JsonNode;
 
-/** The daily analysis limit per user, set to 2 here (012 FR-011, FR-012, research R8, R18). */
+/** The daily analysis limit per user, set to 2 here. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Import({PostgresTestcontainer.class, MutableTestClock.class})
 @TestPropertySource(properties = "cooknote.ai.daily-attempts-per-user=2")

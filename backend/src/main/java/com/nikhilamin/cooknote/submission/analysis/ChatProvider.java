@@ -4,8 +4,7 @@ import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
 /**
- * What CookNote knows about a Spring AI chat provider, by its {@code spring.ai.model.chat} ID (013
- * research R2, R8, T001). Data only, never provider types: a provider not listed here follows Spring
+ * What CookNote knows about a Spring AI chat provider, by its {@code spring.ai.model.chat} ID. Data only, never provider types: a provider not listed here follows Spring
  * AI's usual {@code spring.ai.<id>.*} naming.
  *
  * @param prefix where the provider's properties start

@@ -15,14 +15,14 @@ import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.stereotype.Component;
 
 /**
- * Signs an account in on the current request, shared by registration and login (research R10):
- * new session ID and CSRF token (FR-018), the security context saved in the session, and the
- * sign-in time recorded for the absolute timeout (research R4).
+ * Signs an account in on the current request, shared by registration and login:
+ * new session ID and CSRF token, the security context saved in the session, and the
+ * sign-in time recorded for the absolute timeout.
  */
 @Component
 public class SessionSignIn {
 
-    /** Session attribute holding the {@link java.time.Instant} of sign-in (data-model.md). */
+    /** Session attribute holding the {@link java.time.Instant} of sign-in. */
     public static final String AUTHENTICATED_AT = AbsoluteSessionTimeoutFilter.AUTHENTICATED_AT;
 
     private final SessionAuthenticationStrategy sessionAuthenticationStrategy;
@@ -55,7 +55,7 @@ public class SessionSignIn {
 
     /**
      * Gives the current session a new ID and a new CSRF token, keeping the sign-in time (used after a
-     * password change, research R3).
+     * password change).
      */
     public void renew(HttpServletRequest request, HttpServletResponse response) {
         Authentication authentication = contextHolder.getContext().getAuthentication();

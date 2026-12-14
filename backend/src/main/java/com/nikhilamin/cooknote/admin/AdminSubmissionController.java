@@ -22,7 +22,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Unfinished AI submissions, for administrators (contracts/admin-api.md). The role is required by
+ * Unfinished AI submissions, for administrators. The role is required by
  * the security configuration for everything under {@code /api/v1/admin}.
  */
 @RestController
@@ -40,7 +40,7 @@ public class AdminSubmissionController {
     @Operation(
             summary = "List submissions in one status",
             description = "PENDING_ANALYSIS, PROCESSING or FAILED, newest status change first;"
-                    + " pass nextCursor back as cursor. Saved submissions are never listed (FR-011, FR-012).")
+                    + " pass nextCursor back as cursor. Saved submissions are never listed.")
     public ResponseEntity<AdminSubmissionPage> list(
             @RequestParam(name = "status", required = false) @Nullable String status,
             @RequestParam(name = "cursor", required = false) @Nullable String cursor,
@@ -52,7 +52,7 @@ public class AdminSubmissionController {
     @Operation(
             summary = "View an unfinished submission",
             description = "Title, ingredients, method and every analysis attempt with its failure detail; never a"
-                    + " photo or recipe. Saved, unknown and malformed IDs are 404. Audited (FR-012–FR-014).")
+                    + " photo or recipe. Saved, unknown and malformed IDs are 404. Audited.")
     public ResponseEntity<AdminSubmissionDetail> detail(
             @PathVariable("id") String id,
             @Parameter(hidden = true) @AuthenticationPrincipal AccountPrincipal principal) {
@@ -63,7 +63,7 @@ public class AdminSubmissionController {
     @Operation(
             summary = "Poll a submission's status",
             description = "Status and last status change only, no content; not audited. The details page polls"
-                    + " this and opens the audited details again only when it changes (FR-018). Saved, unknown"
+                    + " this and opens the audited details again only when it changes. Saved, unknown"
                     + " and malformed IDs are 404.")
     public ResponseEntity<AdminSubmissionState> state(@PathVariable("id") String id) {
         return noStore(HttpStatus.OK, service.state(parse(id)));
@@ -74,7 +74,7 @@ public class AdminSubmissionController {
             summary = "Retry a failed analysis",
             description = "202 when accepted, 200 when already queued or running. The owner's cooldown and"
                     + " retry limit do not apply and are not used up. Rate limited per administrator and audited"
-                    + " (FR-015, FR-016).")
+                    + ".")
     public ResponseEntity<AdminSubmissionDetail> retry(
             @PathVariable("id") String id,
             @Parameter(hidden = true) @AuthenticationPrincipal AccountPrincipal principal) {

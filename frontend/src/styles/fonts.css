@@ -1,5 +1,5 @@
 /*
- * Bundled fonts (ADR-0016, research R2). Latin subsets only, woff2 only, served from the app
+ * Bundled fonts. Latin subsets only, woff2 only, served from the app
  * itself: no request leaves the machine. Both faces are OFL-1.1 (licence files in the packages).
  *
  * The "... Fallback" faces map local system fonts onto the metrics of the bundled faces, so the

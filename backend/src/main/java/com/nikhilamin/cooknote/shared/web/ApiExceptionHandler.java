@@ -26,7 +26,7 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 /**
- * Maps every API error to RFC 9457 problem details (contracts/error-format.md).
+ * Maps every API error to RFC 9457 problem details.
  *
  * <p>Framework errors (404, 405, 400, 415, …) are converted by {@link ResponseEntityExceptionHandler}.
  * Anything else becomes a generic 500 whose only link to the real cause is a correlation ID, also
@@ -60,7 +60,7 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         return createResponseEntity(body, ex.headers(), ex.status(), request);
     }
 
-    /** Concurrent update detected by an entity's version column (Constitution VI). */
+    /** Concurrent update detected by an entity's version column. */
     @ExceptionHandler(ObjectOptimisticLockingFailureException.class)
     ResponseEntity<Object> handleOptimisticLock(ObjectOptimisticLockingFailureException ex, WebRequest request) {
         ProblemDetail body = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ACCOUNT_CHANGED_CONCURRENTLY_DETAIL);
@@ -69,7 +69,7 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     }
 
     /**
-     * Bean Validation on request DTOs checks shape only (research R14): a missing or blank field
+     * Bean Validation on request DTOs checks shape only: a missing or blank field
      * becomes {@code REQUIRED}. Business rules are reported by the capability's policies.
      */
     @Override
@@ -106,7 +106,7 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     }
 
     /**
-     * An upload over the multipart limit, refused before it reaches a controller (008 research R13).
+     * An upload over the multipart limit, refused before it reaches a controller.
      * Photos are the only uploads, so it is answered as {@code PHOTO_TOO_LARGE}.
      */
     @Override

@@ -6,7 +6,7 @@ export const DELETE_ENTRY_WARNING =
   'Your text and photo will be permanently deleted. This cannot be undone.';
 
 /**
- * Delete and its confirmation for an unfinished entry (010 FR-017; contracts/ui-screens.md), a
+ * Delete and its confirmation for an unfinished entry, a
  * native modal dialog like the recipe's. A refusal because the entry changed closes the dialog and
  * hands the failure back, so the page can show the current state.
  */

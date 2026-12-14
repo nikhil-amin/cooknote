@@ -20,7 +20,7 @@ import './recipes.css';
 
 const TITLE = 'Edit recipe';
 
-/** Edit recipe (004 FR-009–FR-012; contracts/ui-screens.md). */
+/** Edit recipe. */
 export function EditRecipePage() {
   const { id = '' } = useParams();
   const load = useRecipe(id);

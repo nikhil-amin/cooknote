@@ -26,7 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Account use cases. Every method that changes an account acts on the signed-in account identified
- * by its internal ID; no caller can name another account (FR-025).
+ * by its internal ID; no caller can name another account.
  */
 @Service
 public class AccountService {
@@ -70,21 +70,21 @@ public class AccountService {
         return accounts.findById(userId).map(account -> new AccountResponse(account.getUsername(), account.getRole()));
     }
 
-    /** Audits an administrator's sign-in (009 FR-018). */
+    /** Audits an administrator's sign-in. */
     @Transactional
     public void recordAdminSignIn(UUID adminId) {
         auditLog.record(AuditActorKind.ADMIN, adminId, AuditAction.SIGN_IN, null, null);
     }
 
-    /** Audits an administrator's sign-out (009 FR-018). */
+    /** Audits an administrator's sign-out. */
     @Transactional
     public void recordAdminSignOut(UUID adminId) {
         auditLog.record(AuditActorKind.ADMIN, adminId, AuditAction.SIGN_OUT, null, null);
     }
 
     /**
-     * Creates a USER account (FR-001, FR-003). Every field problem is reported together; a reserved
-     * or taken name is 409. The unique index decides a race between two registrations (SC-006).
+     * Creates a USER account. Every field problem is reported together; a reserved
+     * or taken name is 409. The unique index decides a race between two registrations.
      */
     @Transactional
     public UserAccount register(String username, String password, String passwordConfirmation) {
@@ -116,7 +116,7 @@ public class AccountService {
         return account;
     }
 
-    /** Result of an availability check (contracts/accounts-api.md). */
+    /** Result of an availability check. */
     public enum Availability {
         AVAILABLE,
         UNAVAILABLE,
@@ -124,7 +124,7 @@ public class AccountService {
     }
 
     /**
-     * Advisory availability check (FR-008): the rename re-checks. The caller's own row is ignored,
+     * Advisory availability check: the rename re-checks. The caller's own row is ignored,
      * so their current name in any case is available.
      */
     @Transactional(readOnly = true)
@@ -139,9 +139,9 @@ public class AccountService {
     }
 
     /**
-     * Renames the account (FR-008, FR-024); the ID is unchanged. A case-only change of the own name
-     * is allowed. The unique index decides a race with another account (SC-006); the version
-     * column detects a parallel change of this account (data-model.md UserAccount.version).
+     * Renames the account; the ID is unchanged. A case-only change of the own name
+     * is allowed. The unique index decides a race with another account; the version
+     * column detects a parallel change of this account.
      */
     @Transactional
     public UserAccount rename(UUID userId, String newUsername) {
@@ -175,11 +175,11 @@ public class AccountService {
     }
 
     /**
-     * Changes the password (FR-013). The row is locked first, which serializes this against a
+     * Changes the password. The row is locked first, which serializes this against a
      * deletion or another change; the current password is verified before any rule runs. Every
-     * other session of the account is removed in the same transaction (FR-020, research R3); the
+     * other session of the account is removed in the same transaction; the
      * caller then gives the current session a new ID. An administrator's change and refused attempts
-     * are audited (009 research R14).
+     * are audited.
      */
     @Transactional
     public void changePassword(
@@ -223,13 +223,13 @@ public class AccountService {
     }
 
     /**
-     * Deletes the account permanently (FR-016, FR-023). One transaction locks the row, verifies the
+     * Deletes the account permanently. One transaction locks the row, verifies the
      * password, removes every session and then the account, so a failure at any step leaves both in
-     * place (SC-009).
+     * place.
      *
      * <p>Later features add tables that reference {@code user_account} with {@code ON DELETE
      * CASCADE} foreign keys; their rows are removed by the same DELETE and therefore join this
-     * transaction (ADR-0011).
+     * transaction.
      */
     @Transactional
     public void delete(UUID userId, String password) {

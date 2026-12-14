@@ -9,7 +9,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * Writes one INFO line per submission lifecycle event to the {@code cooknote.submission} logger
- * (FR-028, research R17). The only inputs are the event, IDs, the attempt number and a failure
+ *. The only inputs are the event, IDs, the attempt number and a failure
  * category, so submission text, drafts and recipe contents cannot be logged through it.
  */
 @Component

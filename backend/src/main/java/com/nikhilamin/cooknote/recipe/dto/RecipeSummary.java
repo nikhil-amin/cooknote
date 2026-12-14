@@ -5,7 +5,7 @@ import java.time.Instant;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
-/** One card of My Recipes (contracts/recipes-api.md). */
+/** One card of My Recipes. */
 public record RecipeSummary(
         UUID id,
         String name,
@@ -17,6 +17,6 @@ public record RecipeSummary(
 
     @Override
     public String toString() {
-        return "RecipeSummary[id=" + id + "]"; // never recipe contents (FR-019)
+        return "RecipeSummary[id=" + id + "]"; // never recipe contents
     }
 }

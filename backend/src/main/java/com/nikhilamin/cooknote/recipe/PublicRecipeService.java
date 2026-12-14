@@ -13,7 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * What anyone may read: public recipes only. Kept apart from {@link RecipeService}, whose lookups
- * are by owner, so the two paths cannot be mixed up (005 research R1).
+ * are by owner, so the two paths cannot be mixed up.
  */
 @Service
 public class PublicRecipeService {
@@ -24,7 +24,7 @@ public class PublicRecipeService {
         this.queries = queries;
     }
 
-    /** One page of Explore (005 FR-012, FR-013, FR-017). */
+    /** One page of Explore. */
     @Transactional(readOnly = true)
     public ExplorePage explore(ExploreQuery query) {
         List<ExploreRow> rows = queries.explorePage(query);

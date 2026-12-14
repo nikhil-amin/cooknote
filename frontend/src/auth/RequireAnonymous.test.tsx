@@ -26,7 +26,7 @@ describe('RequireAnonymous', () => {
     expect(screen.getByTestId('location')).toHaveTextContent(/^\/$/);
   });
 
-  // This redirect happens as soon as Login succeeds, so it must lead where Login would (FR-030).
+  // This redirect happens as soon as Login succeeds, so it must lead where Login would.
   it('sends a user who has just logged in to where they came from', () => {
     show('/login?returnTo=%2Frecipes%2F6f1c2a3b-0d4e-4f5a-8b6c-7d8e9f0a1b2c');
 
@@ -42,7 +42,7 @@ describe('RequireAnonymous', () => {
   });
 });
 
-describe('guards for an administrator (009)', () => {
+describe('guards for an administrator', () => {
   const admin = makeAuth({ username: 'kitchen_ops', role: 'ADMIN' });
 
   it.each(['/', '/saved', '/account', '/recipes/new'])(

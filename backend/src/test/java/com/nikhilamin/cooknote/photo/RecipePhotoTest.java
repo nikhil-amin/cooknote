@@ -6,7 +6,7 @@ import com.nikhilamin.cooknote.recipe.dto.RecipePhoto;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
-/** The photo member's addresses (contracts/photos-api.md "RecipePhoto object", research R15). */
+/** The photo member's addresses. */
 class RecipePhotoTest {
 
     @Test

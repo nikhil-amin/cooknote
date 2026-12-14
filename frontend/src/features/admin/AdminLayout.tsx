@@ -7,7 +7,7 @@ import './admin.css';
 
 /**
  * The frame of every admin screen: skip link, header with the administrator's name and the admin
- * navigation, then the page (009 contracts/ui-screens.md "AdminLayout").
+ * navigation, then the page.
  */
 export function AdminLayout() {
   const { username } = useAuth();

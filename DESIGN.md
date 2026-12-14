@@ -170,9 +170,9 @@ components:
 # Design System: CookNote
 
 Source of truth is the code: `frontend/src/styles/tokens.css` (every value), `global.css`,
-`components.css`, `fonts.css`, and the shared components in `frontend/src/components`. The
-binding contract is `specs/011-ui-redesign/contracts/design-system.md`; ADR-0016 records the
-decision. Where this file notes "contract says", the code differs and the code is what ships.
+`components.css`, `fonts.css`, and the shared components in `frontend/src/components`. Decision
+0016 in `docs/architecture.md` records the choice. Where this file and the code differ, the code is
+what ships.
 
 ## Overview
 
@@ -370,8 +370,7 @@ always paired with a muted loading line. Shimmer stops under reduced motion.
 ### Dialogs (`.confirm-dialog`)
 Phones: a bottom sheet, 16 px top corners, decorative drag handle, safe-area padding, actions
 sharing the width. From 48 rem: centred, 28 rem, 24 px padding, actions right-aligned. Charcoal
-40% backdrop, overlay shadow, entrance only (fade plus rise: 24 px on phones, 8 px on desktop;
-contract says 8 px).
+40% backdrop, overlay shadow, entrance only (fade plus rise: 24 px on phones, 8 px on desktop).
 
 ### Navigation
 - **Phone tab bar** (< 48 rem, signed in): fixed bottom, ivory veil with blur, hairline top,

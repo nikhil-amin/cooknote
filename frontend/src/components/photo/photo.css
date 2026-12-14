@@ -1,5 +1,5 @@
 /*
- * Recipe photos (research R6; design-system §5). Every photo sits in a fixed-ratio frame that
+ * Recipe photos. Every photo sits in a fixed-ratio frame that
  * reserves its space before the image loads; images fill the frame and never set its height.
  */
 

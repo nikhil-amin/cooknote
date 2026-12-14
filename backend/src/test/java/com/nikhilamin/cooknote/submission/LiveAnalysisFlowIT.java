@@ -31,7 +31,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * The whole flow with the live analyzer against a stub of each included provider kind (012 FR-001 to FR-007, SC-003). No
+ * The whole flow with the live analyzer against a stub of each included provider kind. No
  * request leaves the machine.
  */
 class LiveAnalysisFlowIT {

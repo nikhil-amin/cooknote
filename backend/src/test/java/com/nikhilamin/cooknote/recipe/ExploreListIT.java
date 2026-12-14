@@ -28,7 +28,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import tools.jackson.databind.JsonNode;
 
-/** Explore: order, paging, search and filter (005 FR-012–FR-018, SC-004). */
+/** Explore: order, paging, search and filter. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Import(PostgresTestcontainer.class)
 class ExploreListIT {
@@ -105,7 +105,7 @@ class ExploreListIT {
         }
     }
 
-    /** 006 research R7: the codec moved to the shared package; Explore pages as before. */
+    /** The codec moved to the shared package; Explore pages as before. */
     @Test
     void theCursorFromTheFirstPageFetchesTheSecond() {
         try (User owner = newUser(port, jdbc, "Paged");
@@ -153,7 +153,7 @@ class ExploreListIT {
         }
     }
 
-    /** 008 FR-011: cards carry the photo member; order and paging are unchanged by photos. */
+    /** Cards carry the photo member; order and paging are unchanged by photos. */
     @Test
     void cardsCarryThePhotoMemberAndPagingIsUnchanged() {
         try (User owner = newUser(port, jdbc, "PhotoExplore");
@@ -204,7 +204,7 @@ class ExploreListIT {
         }
     }
 
-    /** US2 scenario 4: changes between pages never repeat or skip a recipe that stays public. */
+    /** Changes between pages never repeat or skip a recipe that stays public. */
     @Test
     void recipesPublishedOrHiddenWhilePagingDoNotDisturbTheRest() {
         try (User user = newUser(port, jdbc, "Churn");
@@ -248,7 +248,7 @@ class ExploreListIT {
         return names;
     }
 
-    /** Spec US4: search by part of a name, filter by classification; private recipes never match. */
+    /** Search by part of a name, filter by classification; private recipes never match. */
     @Test
     void findsPublicRecipesByNameAndClassification() {
         try (User user = newUser(port, jdbc, "Searcher");
@@ -273,7 +273,7 @@ class ExploreListIT {
         }
     }
 
-    /** SC-004: every filter, with and without a search, pages to each match exactly once. */
+    /** Every filter, with and without a search, pages to each match exactly once. */
     @ParameterizedTest(name = "{0} {1}")
     @CsvSource({"ALL,     false", "ALL,     true", "VEG,     false", "VEG,     true", "NON_VEG, false", "NON_VEG, true"
     })

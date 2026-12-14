@@ -9,7 +9,7 @@ export interface SubmitButtonProps {
   variant?: 'primary' | 'danger';
 }
 
-/** Form submit button, disabled with a busy label while the request is in progress (FR-033). */
+/** Form submit button, disabled with a busy label while the request is in progress. */
 export function SubmitButton({
   busy,
   busyLabel,

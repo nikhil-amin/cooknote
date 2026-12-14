@@ -36,8 +36,7 @@ type State =
   | { kind: 'removed' };
 
 /**
- * Add, replace or remove the photo of a saved recipe from its details (008 FR-003, FR-004;
- * contracts/ui-screens.md "Recipe details, owner view"). A chosen file is uploaded at once.
+ * Add, replace or remove the photo of a saved recipe from its details. A chosen file is uploaded at once.
  */
 export function PhotoSection({ recipe, onChange }: PhotoSectionProps) {
   const input = useRef<HTMLInputElement>(null);

@@ -2,7 +2,7 @@ import type { ReactNode, Ref } from 'react';
 import { Icon, type IconName } from './icons/Icon';
 
 /**
- * The one presentation for empty lists, no results, load errors and not found (FR-017): an icon
+ * The one presentation for empty lists, no results, load errors and not found: an icon
  * in a sage circle, a title, one line of text and one action.
  */
 export function EmptyState({

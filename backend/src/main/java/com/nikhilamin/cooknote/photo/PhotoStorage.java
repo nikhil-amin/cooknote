@@ -7,9 +7,9 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Where photo files live (ADR-0004: local storage behind an abstraction, so production storage can
+ * Where photo files live (local storage behind an abstraction, so production storage can
  * replace it). Files are grouped by owner and recipe, and every name is made of server-generated
- * UUIDs (research R6). Nothing outside that layout is ever read or removed.
+ * UUIDs. Nothing outside that layout is ever read or removed.
  */
 interface PhotoStorage {
 
@@ -36,7 +36,7 @@ interface PhotoStorage {
         }
     }
 
-    /** A file that matches the layout, for the sweep (research R12). */
+    /** A file that matches the layout, for the sweep. */
     record StoredFile(
             UUID ownerId, UUID recipeId, UUID photoId, Variant variant, boolean temporary, Instant modified) {}
 

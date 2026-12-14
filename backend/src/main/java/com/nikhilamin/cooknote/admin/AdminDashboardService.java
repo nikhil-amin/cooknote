@@ -6,7 +6,7 @@ import com.nikhilamin.cooknote.submission.usage.AiLimits;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** The dashboard figures (FR-010). Reading them is not audited. */
+/** The dashboard figures. Reading them is not audited. */
 @Service
 public class AdminDashboardService {
 

@@ -19,7 +19,7 @@ function statusFrom(value: string | null): AdminStatus {
   return STATUSES.find((status) => status === value) ?? 'FAILED';
 }
 
-/** Unfinished submissions by status (009 FR-011; contracts/ui-screens.md "AI analysis list"). */
+/** Unfinished submissions by status. */
 export function AdminSubmissionsPage() {
   const [params] = useSearchParams();
   const status = statusFrom(params.get('status'));

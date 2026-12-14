@@ -9,7 +9,7 @@ import java.util.Locale;
 import org.jspecify.annotations.Nullable;
 
 /**
- * What the texts of an entry must be (010 contracts/submissions-api.md "Entry fields"): each
+ * What the texts of an entry must be: each
  * required, not blank, within its length in code points, and storable. All problems are reported
  * together. Texts are never trimmed.
  */

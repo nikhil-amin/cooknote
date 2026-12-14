@@ -16,11 +16,9 @@ export function moveItem<T>(list: readonly T[], from: number, to: number): T[] {
   return copy;
 }
 
-export type RowAction = 'up' | 'down' | 'remove' | 'first-field';
-
 /**
  * Moves focus after the list re-renders: to the moved row's same button, to the next row (or
- * the Add button) after a removal, or to a new row's first field (contracts/ui-screens.md).
+ * the Add button) after a removal, or to a new row's first field.
  */
 export function useRowFocus() {
   const elements = useRef(new Map<string, HTMLElement>());

@@ -28,7 +28,7 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 
-/** A profile's list and count: order, paging and staying accurate (SC-003, SC-006). */
+/** A profile's list and count: order, paging and staying accurate. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Import(PostgresTestcontainer.class)
 class ProfileListIT {
@@ -88,7 +88,7 @@ class ProfileListIT {
         }
     }
 
-    /** 008 FR-011: profile cards carry the photo member; order and paging are unchanged by photos. */
+    /** Profile cards carry the photo member; order and paging are unchanged by photos. */
     @Test
     void cardsCarryThePhotoMemberAndPagingIsUnchanged() {
         try (User owner = newUser(port, jdbc, "PhotoProfile");

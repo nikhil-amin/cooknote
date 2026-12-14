@@ -16,7 +16,7 @@ import org.springframework.stereotype.Repository;
 
 /**
  * The reads behind a public profile. Nothing is stored for a profile, so both statements read the
- * live account and recipe rows (research R5). The username is the only account column returned, and
+ * live account and recipe rows. The username is the only account column returned, and
  * both filter on {@code visibility = 'PUBLIC'} themselves.
  */
 @Repository
@@ -36,7 +36,7 @@ class ProfileQueryRepository {
 
     /**
      * The user at this address, in any letter case, with their published-recipe count. Only
-     * ordinary users have a profile (research R3, R4).
+     * ordinary users have a profile.
      */
     Optional<ProfileRow> find(String username) {
         return jdbc.sql("""
@@ -55,7 +55,7 @@ class ProfileQueryRepository {
 
     /**
      * The user's public recipes, newest published first, starting after the cursor: one page plus
-     * one row (research R6, R7).
+     * one row.
      */
     List<ProfileRecipeRow> recipesPage(UUID ownerId, ProfileRecipesQuery query) {
         StringBuilder sql = new StringBuilder("""

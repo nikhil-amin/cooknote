@@ -9,7 +9,6 @@ import {
 
 export type RecipeVisibility = 'PRIVATE' | 'PUBLIC';
 
-/** contracts/recipes-api.md. */
 export interface Recipe extends RecipeContent {
   id: string;
   /** Preparation plus cooking when both are set. */
@@ -21,7 +20,7 @@ export interface Recipe extends RecipeContent {
   visibility: RecipeVisibility;
   /** When the recipe last became Public; null while Private. */
   publishedAt: string | null;
-  /** 008: the recipe's photo, or null. */
+  /** The recipe's photo, or null. */
   photo: RecipePhoto | null;
 }
 
@@ -57,7 +56,7 @@ export interface RecipeListParams {
 /** `code` is `RECIPE_NOT_FOUND`, `RECIPE_VERSION_CONFLICT` or one of the shared codes. */
 export type RecipeOutcome<T> = { ok: true; value: T } | { ok: false; failure: SubmissionFailure };
 
-export const RECIPE_PAGE_SIZE = 20;
+const RECIPE_PAGE_SIZE = 20;
 
 const BASE = '/api/v1/recipes';
 

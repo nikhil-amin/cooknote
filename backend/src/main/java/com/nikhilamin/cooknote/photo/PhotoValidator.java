@@ -11,19 +11,19 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
 /**
- * The checks an upload passes before any decoder sees it (FR-006 to FR-008, research R3 steps 1–5),
- * in order, stopping at the first failure. The limits are constants, not settings (Constitution II).
+ * The checks an upload passes before any decoder sees it,
+ * in order, stopping at the first failure. The limits are constants, not settings.
  */
 @Component
 class PhotoValidator {
 
-    /** 5 MiB (FR-006). */
+    /** 5 MiB. */
     static final long MAX_BYTES = 5L * 1024 * 1024;
 
-    /** Each side (research R3). */
+    /** Each side. */
     static final int MAX_SIDE = 12_000;
 
-    /** Width × height: every common phone camera fits; a 5 MB file claiming more is a bomb (R3). */
+    /** Width × height: every common phone camera fits; a 5 MB file claiming more is a bomb. */
     static final long MAX_PIXELS = 40_000_000L;
 
     /** What the checks found, for the processor. */

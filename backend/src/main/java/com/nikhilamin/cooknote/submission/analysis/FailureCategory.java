@@ -1,8 +1,8 @@
 package com.nikhilamin.cooknote.submission.analysis;
 
 /**
- * Why an analysis attempt failed (data-model.md analysis_attempt.failure_category). Users never
- * see the category, only its {@link #userKind()} (FR-014).
+ * Why an analysis attempt failed. Users never
+ * see the category, only its {@link #userKind()}.
  */
 public enum FailureCategory {
     EMPTY_RESPONSE,
@@ -15,14 +15,14 @@ public enum FailureCategory {
     TIMEOUT,
     INTERRUPTED,
     UNEXPECTED_ERROR,
-    /** The provider declined to answer (012 research R4). */
+    /** The provider declined to answer. */
     REFUSED,
-    /** Not sent: the month's AI budget is used up (012 research R8). */
+    /** Not sent: the month's AI budget is used up. */
     BUDGET_REACHED,
-    /** Not sent: the owner has used the day's analyses (012 research R8). */
+    /** Not sent: the owner has used the day's analyses. */
     DAILY_LIMIT_REACHED;
 
-    /** The user-facing failure kinds (contracts/submissions-api.md SubmissionResponse.failure). */
+    /** The user-facing failure kinds. */
     public enum UserKind {
         ANALYSIS_FAILED,
         ANALYSER_UNAVAILABLE,

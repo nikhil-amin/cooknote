@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-/** The check logic on canned answers (012 FR-020, research R13). No network. */
+/** The check logic on canned answers. No network. */
 class EvaluationChecksTest {
 
     private static final EvaluationChecks.Example EXAMPLE = new EvaluationChecks.Example(

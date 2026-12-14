@@ -6,7 +6,6 @@ import java.time.Duration;
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
 
-/** FR-016, FR-017, research R9. */
 class RetryPolicyTest {
 
     private static final Instant FAILED_AT = Instant.parse("2026-12-10T09:00:00Z");

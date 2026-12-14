@@ -9,7 +9,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 /**
- * A CookNote account (data-model.md, entity {@code user_account}). Never serialized to the API:
+ * A CookNote account. Never serialized to the API:
  * responses use DTOs.
  */
 @Entity
@@ -18,19 +18,19 @@ public class UserAccount {
 
     public static final String ROLE_USER = "USER";
 
-    /** Administrators exist only through the local bootstrap (ADR-0012). */
+    /** Administrators exist only through the local bootstrap. */
     public static final String ROLE_ADMIN = "ADMIN";
 
-    /** Application-assigned, immutable, never reused (FR-024, BR-01, research R8). */
+    /** Application-assigned, immutable, never reused. */
     @Id
     @Column(name = "id", nullable = false, updatable = false)
     private UUID id;
 
-    /** As typed; uniqueness ignoring case comes from the lower(username) index (FR-006). */
+    /** As typed; uniqueness ignoring case comes from the lower(username) index. */
     @Column(name = "username", nullable = false, length = 30)
     private String username;
 
-    /** {argon2}-prefixed Argon2id hash; never plain text (FR-028). */
+    /** {argon2}-prefixed Argon2id hash; never plain text. */
     @Column(name = "password_hash", nullable = false)
     private String passwordHash;
 
@@ -40,7 +40,7 @@ public class UserAccount {
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
-    /** Optimistic lock (Constitution VI). Null until first persisted, so Spring Data sees a new entity. */
+    /** Optimistic lock. Null until first persisted, so Spring Data sees a new entity. */
     @Version
     @Column(name = "version", nullable = false)
     private Long version;
@@ -55,12 +55,12 @@ public class UserAccount {
         this.createdAt = createdAt;
     }
 
-    /** A new account from registration. The role is always USER (FR-003). */
+    /** A new account from registration. The role is always USER. */
     public static UserAccount newUser(String username, String passwordHash, Instant createdAt) {
         return new UserAccount(UUID.randomUUID(), username, passwordHash, ROLE_USER, createdAt);
     }
 
-    /** A new administrator, for the first-administrator bootstrap only (009 FR-002). */
+    /** A new administrator, for the first-administrator bootstrap only. */
     public static UserAccount newAdmin(String username, String passwordHash, Instant createdAt) {
         return new UserAccount(UUID.randomUUID(), username, passwordHash, ROLE_ADMIN, createdAt);
     }

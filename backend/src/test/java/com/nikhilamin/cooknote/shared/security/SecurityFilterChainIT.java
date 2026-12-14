@@ -11,7 +11,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
 
-/** Public vs protected endpoints and problem-JSON 401/403 (research R10, R11, R14). */
+/** Public vs protected endpoints and problem-JSON 401/403. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Import(PostgresTestcontainer.class)
 class SecurityFilterChainIT {
@@ -79,7 +79,7 @@ class SecurityFilterChainIT {
         }
     }
 
-    /** 008 research R10: photo images are open; the service decides who sees what. */
+    /** Photo images are open; the service decides who sees what. */
     @Test
     void photoImagesAreOpenButPhotoChangesNeedASession() {
         try (ApiClient client = new ApiClient(port)) {
@@ -94,7 +94,7 @@ class SecurityFilterChainIT {
         }
     }
 
-    /** 009 research R2: the admin rule comes after the open rules and before the user default. */
+    /** The admin rule comes after the open rules and before the user default. */
     @Test
     void adminPathsNeedASessionAndPublicPathsStayOpen() {
         try (ApiClient client = new ApiClient(port)) {

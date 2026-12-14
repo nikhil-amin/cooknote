@@ -6,7 +6,7 @@ import jakarta.validation.constraints.NotBlank;
 public record LoginRequest(
         @NotBlank String username, @NotBlank String password) {
 
-    /** Masks both fields: a typed username of a failed login must never be logged (FR-027). */
+    /** Masks both fields: a typed username of a failed login must never be logged. */
     @Override
     public String toString() {
         return "LoginRequest[username=***, password=***]";

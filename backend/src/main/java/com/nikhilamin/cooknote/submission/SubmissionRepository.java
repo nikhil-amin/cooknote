@@ -15,11 +15,11 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
 /**
- * SQL for the submission job table (ADR-0007, research R2, R4, R8). Every statement that changes
+ * SQL for the submission job table. Every statement that changes
  * the status is conditional on the current status (and, for completions, on the attempt number,
  * the fencing token) and returns the number of rows it changed. Every owner-facing statement
- * includes {@code owner_id} (research R14); the administrator's statements are limited to
- * unfinished submissions instead (009 research R7). Times come from the caller's {@code Clock}.
+ * includes {@code owner_id}; the administrator's statements are limited to
+ * unfinished submissions instead. Times come from the caller's {@code Clock}.
  * Transactions are the caller's.
  */
 @Repository
@@ -99,7 +99,7 @@ public class SubmissionRepository {
             this(id, ownerId, title, ingredients, method, plannedRecipeId, attemptNo, trigger, triggeredBy, null);
         }
 
-        /** This claim, refused by a limit before any call (012 research R8). */
+        /** This claim, refused by a limit before any call. */
         public Claimed blockedBy(FailureCategory category) {
             return new Claimed(
                     id,
@@ -122,7 +122,7 @@ public class SubmissionRepository {
 
     /**
      * Claims up to {@code limit} pending submissions, oldest first: {@code PROCESSING}, next
-     * attempt number, lease set. Rows locked by another claimer are skipped (research R4).
+     * attempt number, lease set. Rows locked by another claimer are skipped.
      */
     public List<Claimed> claim(int limit, Instant now, Duration lease) {
         if (limit <= 0) {
@@ -172,15 +172,14 @@ public class SubmissionRepository {
 
     /**
      * True for the running attempt when an administrator started it: an administrator retry, or a
-     * recovery of one, which keeps the administrator in {@code next_attempt_triggered_by} (009
-     * FR-016). Owner-started and recovery-of-owner attempts have the owner or nothing there.
+     * recovery of one, which keeps the administrator in {@code next_attempt_triggered_by}. Owner-started and recovery-of-owner attempts have the owner or nothing there.
      */
     private static final String ADMIN_STARTED = "(next_attempt_trigger = 'ADMIN_RETRY'"
             + " OR (next_attempt_trigger = 'RECOVERY' AND next_attempt_triggered_by IS NOT NULL))";
 
     /**
      * When the owner's retry cooldown starts after a failure: now, unless an administrator started
-     * the failed attempt, whose failure leaves the owner's cooldown as it was (009 FR-016).
+     * the failed attempt, whose failure leaves the owner's cooldown as it was.
      * {@code last_failed_at} is already set then, because only a failed submission can be retried.
      */
     private static final String LAST_FAILED_AT = "CASE WHEN " + ADMIN_STARTED + " THEN last_failed_at ELSE :now END";
@@ -201,7 +200,7 @@ public class SubmissionRepository {
     }
 
     /**
-     * {@code PROCESSING → FAILED} for an attempt a limit stopped before any call (012 research R8).
+     * {@code PROCESSING → FAILED} for an attempt a limit stopped before any call.
      * A stopped owner retry is given back. The owner's cooldown is not started: an earlier failure
      * keeps its time, and an entry that never failed gets one that is already over.
      */
@@ -233,11 +232,11 @@ public class SubmissionRepository {
     public record Expired(UUID id, UUID ownerId, int attemptNo, int recoveryCount) {}
 
     /**
-     * Recovers every expired lease that no one else is recovering (research R8): within the
+     * Recovers every expired lease that no one else is recovering: within the
      * limit back to {@code PENDING_ANALYSIS} with trigger {@code RECOVERY}, beyond it
      * {@code FAILED} with {@code INTERRUPTED}. Both clear the lease. A recovery of an
      * administrator's attempt keeps the administrator, so its failure also leaves the owner's
-     * cooldown alone (009 FR-016). Must run in a transaction.
+     * cooldown alone. Must run in a transaction.
      *
      * @return the recovered rows, with {@code recoveryCount} before this recovery
      */
@@ -288,7 +287,7 @@ public class SubmissionRepository {
 
     /**
      * {@code FAILED → PENDING_ANALYSIS} for the owner, only after the cooldown and below the limit
-     * (FR-015–FR-017, research R4). 0 means refused; the caller re-reads to say why.
+     *. 0 means refused; the caller re-reads to say why.
      */
     public int retry(UUID id, UUID ownerId, Instant now, Duration cooldown, int maxRetries) {
         return jdbc.sql("""
@@ -309,7 +308,7 @@ public class SubmissionRepository {
 
     /**
      * Replaces the texts of an entry that is still at {@code version} and waiting, or failed with
-     * retries left (research R2, R7). A failed entry goes back to waiting and uses one owner retry,
+     * retries left. A failed entry goes back to waiting and uses one owner retry,
      * without the cooldown. The poller's claim skips the locked row, so analysis never sees half an
      * edit. 0 means refused; the caller re-reads to say why.
      */
@@ -349,7 +348,7 @@ public class SubmissionRepository {
                 .optional();
     }
 
-    /** Deletes an unfinished entry of the owner; its attempts cascade (research R8). */
+    /** Deletes an unfinished entry of the owner; its attempts cascade. */
     public int deleteOpen(UUID id, UUID ownerId) {
         return jdbc.sql("""
                         DELETE FROM submission
@@ -360,7 +359,7 @@ public class SubmissionRepository {
     // --- Administrator actions ----------------------------------------------------------------
 
     /**
-     * {@code FAILED → PENDING_ANALYSIS} for an administrator (009 FR-015, research R5): no owner
+     * {@code FAILED → PENDING_ANALYSIS} for an administrator: no owner
      * condition, no cooldown and no limit, and {@code retry_count}, which counts the owner's own
      * retries, is left alone. 0 means refused. The caller locks the row first with
      * {@link #lockForAdmin}, so the status it read is the status this update sees.
@@ -380,7 +379,7 @@ public class SubmissionRepository {
 
     /**
      * The status of a submission an administrator may see; empty for a saved one exactly as for an
-     * unknown one (009 FR-012). Reads nothing else, so no content is loaded to decide. The row stays
+     * unknown one. Reads nothing else, so no content is loaded to decide. The row stays
      * locked until the caller's transaction ends, so no analysis or owner retry can change the
      * status in between.
      */
@@ -397,7 +396,7 @@ public class SubmissionRepository {
 
     /**
      * Removes one submission of the owner; its attempts cascade. Used only when the recipe saved
-     * from it is deleted (004 research R6). 0 means there was none.
+     * from it is deleted. 0 means there was none.
      */
     public int deleteOwned(UUID id, UUID ownerId) {
         return jdbc.sql("DELETE FROM submission WHERE id = :id AND owner_id = :owner")
@@ -423,7 +422,7 @@ public class SubmissionRepository {
 
     /**
      * The owner's open submissions, newest first, one page plus one row so the caller can tell
-     * whether more exist (FR-020, index submission_owner_open_idx).
+     * whether more exist (index submission_owner_open_idx).
      */
     public List<ListRow> pageOpen(UUID ownerId, int page, int size) {
         return jdbc.sql("""

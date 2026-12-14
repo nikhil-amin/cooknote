@@ -9,7 +9,7 @@ import { PageShell } from '../../components/PageShell';
 import { summaryItems } from '../auth/formHelpers';
 import { deleteAccount, type FormFailure } from './accountApi';
 
-/** Delete account (FR-016, FR-023; contracts/ui-screens.md): warning first, then password. */
+/** Delete account: warning first, then password. */
 export function DeleteAccountPage() {
   const { signedOut } = useAuth();
   const navigate = useNavigate();

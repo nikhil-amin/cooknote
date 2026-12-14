@@ -82,8 +82,8 @@ class FlywayMigrationIT {
     }
 
     /**
-     * Feature 004: one owner-leading index per sort order of My Recipes (data-model.md V6). Feature
-     * 007 adds the partial index for a profile's list and count (data-model.md V9).
+     * One owner-leading index per sort order of My Recipes. Feature
+     * 007 adds the partial index for a profile's list and count.
      */
     @Test
     void recipeListIndexesReplaceTheOwnerIndex() {
@@ -106,7 +106,7 @@ class FlywayMigrationIT {
                                 + " (owner_id, updated_at DESC, id DESC)");
     }
 
-    // --- Feature 005: visibility, published time and Explore indexes (data-model.md V7) ---------
+    // --- Publishing and Explore: visibility, published time and Explore indexes ---------
 
     @Test
     void recipeVisibilityColumnsHaveTheirDefaultAndNullability() {
@@ -147,7 +147,7 @@ class FlywayMigrationIT {
                 .isEqualTo(1);
     }
 
-    /** FR-001: a recipe saved before V7 becomes Private. Runs in a database of its own. */
+    /** A recipe saved before V7 becomes Private. Runs in a database of its own. */
     @Test
     void recipesSavedBeforeVersion7BecomePrivate() {
         String current = jdbcTemplate.queryForObject("SELECT current_database()", String.class);
@@ -180,7 +180,7 @@ class FlywayMigrationIT {
         }
     }
 
-    /** 010 research R10: drafts waiting for review become private recipes. A database of its own. */
+    /** Drafts waiting for review become private recipes. A database of its own. */
     @Test
     void version12SavesWaitingDraftsAsPrivateRecipes() {
         String current = jdbcTemplate.queryForObject("SELECT current_database()", String.class);
@@ -288,7 +288,7 @@ class FlywayMigrationIT {
                 .contains("WHERE ((visibility)::text = 'PUBLIC'::text)");
     }
 
-    // --- Feature 006: bookmarks (data-model.md V8) ----------------------------------------------
+    // --- Saved recipes: bookmarks ----------------------------------------------
 
     @Test
     void bookmarkHasThreeRequiredColumns() {
@@ -333,7 +333,7 @@ class FlywayMigrationIT {
                                 + " (user_id, created_at DESC, recipe_id DESC)");
     }
 
-    // --- Feature 008: recipe photos (data-model.md "Migration V10") ----------------------------------
+    // --- Recipe photos: recipe photos ----------------------------------
 
     @Test
     void recipePhotoHasFiveRequiredColumns() {
@@ -432,7 +432,7 @@ class FlywayMigrationIT {
         assertThat(jdbcTemplate.update(INSERT_ACCOUNT, "Role_Test", "ADMIN")).isEqualTo(1);
     }
 
-    // --- Feature 009: admin trigger, list index and audit log (data-model.md) --------------------
+    // --- Admin area: admin trigger, list index and audit log --------------------
 
     @Test
     void adminRetryIsAnAllowedTrigger() {
@@ -524,7 +524,7 @@ class FlywayMigrationIT {
                 .isZero();
     }
 
-    // --- Feature 003: submission, analysis_attempt and recipe constraints (data-model.md) -------
+    // --- AI recipe creation: submission, analysis_attempt and recipe constraints -------
 
     private java.util.UUID schemaUser() {
         jdbcTemplate.update(INSERT_ACCOUNT, "Schema_Test", "USER");
@@ -590,7 +590,7 @@ class FlywayMigrationIT {
                 .hasMessageContaining("recipe_classification_ck");
     }
 
-    // --- Feature 012: analysis usage and the new failure categories (data-model.md V13) -----------
+    // --- Live AI analysis: analysis usage and the new failure categories -----------
 
     private static final String INSERT_USAGE = """
             INSERT INTO analysis_usage (user_id, submission_id, attempt_no, trigger, counts_toward_daily_limit,
@@ -700,7 +700,7 @@ class FlywayMigrationIT {
         }
     }
 
-    /** 013 data-model.md: V14 names the provider of the rows feature 012 left. A database of its own. */
+    /** V14 names the provider of rows written before it. A database of its own. */
     @Test
     void version14NamesTheProviderOfEarlierUsage() {
         String current = jdbcTemplate.queryForObject("SELECT current_database()", String.class);

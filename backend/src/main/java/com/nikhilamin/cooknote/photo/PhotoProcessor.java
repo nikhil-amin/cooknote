@@ -32,9 +32,9 @@ import javax.imageio.stream.MemoryCacheImageOutputStream;
 import org.springframework.stereotype.Component;
 
 /**
- * Turns a checked upload into the two stored versions (research R3 step 6, R4, R5, R14): a strict
+ * Turns a checked upload into the two stored versions: a strict
  * decode, the EXIF orientation applied, step-wise downscaling to at most 1600 px (display) and
- * 400 px (thumbnail), and lossy WebP encoding from pixels only, so no metadata survives (FR-009).
+ * 400 px (thumbnail), and lossy WebP encoding from pixels only, so no metadata survives.
  * At most {@link #MAX_CONCURRENT_JOBS} photos are worked on at once; others wait their turn.
  */
 @Component
@@ -45,10 +45,10 @@ class PhotoProcessor {
     static final float DISPLAY_QUALITY = 0.80f;
     static final float THUMBNAIL_QUALITY = 0.75f;
 
-    /** Decoding needs up to about 160 MB; two at once fit a default local heap (research R14). */
+    /** Decoding needs up to about 160 MB; two at once fit a default local heap. */
     static final int MAX_CONCURRENT_JOBS = 2;
 
-    /** How long a job waits for a free permit before {@code PHOTO_PROCESSING_BUSY} (research R14). */
+    /** How long a job waits for a free permit before {@code PHOTO_PROCESSING_BUSY}. */
     static final Duration MAX_WAIT = Duration.ofSeconds(30);
 
     private final Semaphore permits = new Semaphore(MAX_CONCURRENT_JOBS, true);
@@ -77,7 +77,7 @@ class PhotoProcessor {
     }
 
     /**
-     * Runs the job once one of the permits is free (research R14). A request never waits longer
+     * Runs the job once one of the permits is free. A request never waits longer
      * than {@link #MAX_WAIT}, so a burst of uploads cannot hold server threads indefinitely.
      */
     <T> T withPermit(Supplier<T> job) {
@@ -100,8 +100,8 @@ class PhotoProcessor {
 
     /**
      * Decodes the whole image. A reader warning (for example a truncated JPEG, which the JDK would
-     * otherwise fill with grey) or any failure is {@code PHOTO_INVALID_IMAGE} (research R3). Large
-     * JPEG and PNG files are subsampled while reading, to no less than twice the display size (R5).
+     * otherwise fill with grey) or any failure is {@code PHOTO_INVALID_IMAGE}. Large
+     * JPEG and PNG files are subsampled while reading, to no less than twice the display size.
      */
     private static BufferedImage decode(byte[] bytes, CheckedPhoto checked) {
         ImageReader reader = reader(checked.format());
@@ -145,7 +145,7 @@ class PhotoProcessor {
         return readers.next();
     }
 
-    /** 8-bit RGB, with alpha only when the image has it; colour profiles are ignored (research R4). */
+    /** 8-bit RGB, with alpha only when the image has it; colour profiles are ignored. */
     private static BufferedImage toRgb(BufferedImage image) {
         boolean alpha = image.getColorModel().hasAlpha();
         int type = alpha ? BufferedImage.TYPE_INT_ARGB : BufferedImage.TYPE_INT_RGB;
@@ -162,7 +162,7 @@ class PhotoProcessor {
         return converted;
     }
 
-    // --- Orientation (research R4) -------------------------------------------------------------------
+    // --- Orientation -------------------------------------------------------------------
 
     /**
      * Applies an EXIF orientation: 2 mirror, 3 rotate 180°, 4 flip, 5 transpose, 6 rotate 90°
@@ -221,7 +221,7 @@ class PhotoProcessor {
         return result;
     }
 
-    // --- Resizing (research R5) ----------------------------------------------------------------------
+    // --- Resizing ----------------------------------------------------------------------
 
     /**
      * Scales so the longest side is at most {@code maxSide}, never enlarging: halves step by step
@@ -262,7 +262,7 @@ class PhotoProcessor {
         return resized;
     }
 
-    // --- Encoding (research R5) ----------------------------------------------------------------------
+    // --- Encoding ----------------------------------------------------------------------
 
     /** Lossy WebP from pixels only. */
     static byte[] encode(BufferedImage image, float quality) {

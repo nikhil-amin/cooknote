@@ -1,5 +1,5 @@
 /*
- * Shared components, "Seed packet" (specs/011-ui-redesign/contracts/design-system.md §3).
+ * Shared components, "Seed packet".
  * Screens use these and add only their own layout. Tokens only: no raw colours or sizes.
  */
 
@@ -31,7 +31,7 @@
   outline-offset: 2px;
 }
 
-/* The small tracked "CookNote" wordmark (design-system §2). */
+/* The small tracked "CookNote" wordmark. */
 .wordmark,
 .page__brand {
   color: var(--color-brand);
@@ -259,7 +259,7 @@
   text-underline-offset: 0.2em;
 }
 
-/* Destructive: outlined until hovered or focused, then filled (design-system §3). */
+/* Destructive: outlined until hovered or focused, then filled. */
 .button--danger {
   border-color: var(--color-error);
   background: var(--color-surface-raised);

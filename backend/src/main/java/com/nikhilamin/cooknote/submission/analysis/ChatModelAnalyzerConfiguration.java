@@ -12,8 +12,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.core.type.AnnotatedTypeMetadata;
 
 /**
- * Builds the analyzer, only when {@code COOKNOTE_ANALYZER} names a provider (013 research R1, R3,
- * R8, 014 research R1). Otherwise no provider client and no analyzer exist, and nothing can leave
+ * Builds the analyzer, only when {@code COOKNOTE_ANALYZER} names a provider. Otherwise no provider client and no analyzer exist, and nothing can leave
  * the machine.
  */
 @Configuration(proxyBeanMethods = false)

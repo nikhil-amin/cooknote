@@ -27,7 +27,7 @@ import tools.jackson.databind.JsonNode;
 
 /**
  * Another user's submission is answered exactly like an unknown one on every endpoint, and
- * nothing changes (SC-008, FR-026; spec US3 scenario 2).
+ * nothing changes.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Import({PostgresTestcontainer.class, MutableTestClock.class})

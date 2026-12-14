@@ -10,7 +10,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-/** 014 contracts/simulated-provider.md: the shared examples and every directive mode. */
+/** The shared examples and every directive mode. */
 class SimulatedRecipeAnswersTest {
 
     private static final JsonMapper JSON = JsonMapper.builder().build();

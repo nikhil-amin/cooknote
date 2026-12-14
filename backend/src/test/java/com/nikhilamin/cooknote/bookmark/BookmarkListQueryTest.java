@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-/** The parameters of the Saved list (006 contracts/bookmarks-api.md). */
+/** The parameters of the Saved list. */
 class BookmarkListQueryTest {
 
     @Test

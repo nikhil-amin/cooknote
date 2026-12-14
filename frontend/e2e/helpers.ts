@@ -75,7 +75,7 @@ export async function loginViaUi(page: Page, username: string, password = PASSWO
 
 /**
  * Presses Tab until `target` has focus (failing after `maxTabs`), then checks the focus is
- * visible: an outline is drawn (SC-008).
+ * visible: an outline is drawn.
  */
 export async function tabTo(page: Page, target: Locator, maxTabs = 40) {
   for (let i = 0; i < maxTabs; i++) {
@@ -97,7 +97,7 @@ export async function expectVisibleFocus(target: Locator) {
   expect(outline.width, 'focus outline width').toBeGreaterThanOrEqual(2);
 }
 
-/** The FR-AI-01 example from the requirements. */
+/** The example recipe from the product requirements. */
 export const FR_AI_01_EXAMPLE =
   'I take two onions and three tomatoes, chop them finely. Heat some oil, add mustard seeds and ' +
   'curry leaves. Then add onions and cook until golden. Add tomatoes, turmeric, chilli powder and ' +
@@ -123,7 +123,7 @@ export const FR_AI_01_INGREDIENTS = [
   'paneer',
 ].join('\n');
 
-/** A recipe made of the FR-AI-01 example. */
+/** A recipe made of that example. */
 export function recipeText(title: string, overrides: Partial<RecipeText> = {}): RecipeText {
   return { title, ingredients: FR_AI_01_INGREDIENTS, method: FR_AI_01_EXAMPLE, ...overrides };
 }
@@ -191,8 +191,8 @@ export async function waitForStatusText(page: Page, text: string, timeout = 10_0
 }
 
 /**
- * The administrator the admin journeys sign in as. It cannot be created by a test: see
- * specs/009-admin-area/quickstart.md.
+ * The administrator the admin journeys sign in as. It cannot be created by a test: create
+ * it with the admin bootstrap (see README).
  */
 export function adminCredentials() {
   const username = process.env.COOKNOTE_E2E_ADMIN_USERNAME;
@@ -200,7 +200,7 @@ export function adminCredentials() {
   if (!username || !password) {
     throw new Error(
       'Set COOKNOTE_E2E_ADMIN_USERNAME and COOKNOTE_E2E_ADMIN_PASSWORD to an existing ' +
-        'administrator (specs/009-admin-area/quickstart.md).',
+        'administrator.',
     );
   }
   return { username, password };

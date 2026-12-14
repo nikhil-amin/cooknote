@@ -7,7 +7,6 @@ import java.time.Duration;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-/** FR-014, SC-005, research R13. */
 class LoginThrottleTest {
 
     private static final LoginThrottleProperties DEFAULTS =

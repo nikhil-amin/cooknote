@@ -130,7 +130,7 @@ describe('ProfileView', () => {
     );
   });
 
-  it('shows each card thumbnail or the placeholder (008)', async () => {
+  it('shows each card thumbnail or the placeholder', async () => {
     answer(loaded(2, [{ ...PANEER, photo: photo() }, CHICKEN]));
     show();
     await heading();

@@ -7,7 +7,7 @@ export interface InfoItem {
 }
 
 /**
- * The packet's ruled information strip: a row of label/value cells (research R7). On cards every
+ * The packet's ruled information strip: a row of label/value cells. On cards every
  * cell stays, so all cards keep one shape, and a missing value reads "Not given". With `omitEmpty`
  * (recipe details) items without a value are left out, so no label stands empty.
  */

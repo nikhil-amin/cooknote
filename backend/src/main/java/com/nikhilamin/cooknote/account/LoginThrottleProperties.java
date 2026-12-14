@@ -3,7 +3,7 @@ package com.nikhilamin.cooknote.account;
 import java.time.Duration;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
-/** Login throttling limits (FR-014, research R13). All values must be positive. */
+/** Login throttling limits. All values must be positive. */
 @ConfigurationProperties("cooknote.login-throttle")
 public record LoginThrottleProperties(
         int maxFailuresPerUsername, int maxFailuresPerClient, Duration failureWindow, Duration blockDuration) {

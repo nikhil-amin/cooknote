@@ -9,9 +9,9 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
 /**
- * The signed-in account as stored in the session (data-model.md, Non-persistent models). It holds
+ * The signed-in account as stored in the session. It holds
  * no username and no password, so a rename never leaves stale data in a session. Its name is the
- * internal ID, which makes the Spring Session principal-name index the account ID (research R2).
+ * internal ID, which makes the Spring Session principal-name index the account ID.
  */
 public record AccountPrincipal(UUID id, String role) implements UserDetails {
 

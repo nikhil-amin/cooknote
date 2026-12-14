@@ -19,8 +19,8 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Recipe photo images (contracts/photos-api.md {@code GET /photos/…}). Open to everyone; the
- * service decides at every request whether the caller may see the recipe (FR-013, research R10).
+ * Recipe photo images. Open to everyone; the
+ * service decides at every request whether the caller may see the recipe.
  */
 @RestController
 @Tag(name = "Photos", description = "Recipe photo images")
@@ -39,7 +39,7 @@ public class PhotoController {
             summary = "A recipe photo",
             description = "The display (at most 1600 px) or thumbnail (at most 400 px) version, in WebP. Served"
                     + " to anyone while the recipe is public and to its owner while it is private; otherwise"
-                    + " 404 PHOTO_NOT_FOUND, exactly as for an unknown photo (FR-013, FR-023).")
+                    + " 404 PHOTO_NOT_FOUND, exactly as for an unknown photo.")
     @ApiResponse(
             responseCode = "200",
             content = @Content(mediaType = "image/webp", schema = @Schema(type = "string", format = "binary")))

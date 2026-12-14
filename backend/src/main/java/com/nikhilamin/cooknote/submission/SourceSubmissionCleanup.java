@@ -6,7 +6,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * Deleting a recipe also deletes the submission it came from, including the original text and its
- * analysis attempts (004 FR-015, research R6, ADR-0011). Synchronous, so it runs in the delete
+ * analysis attempts. Synchronous, so it runs in the delete
  * transaction.
  */
 @Component

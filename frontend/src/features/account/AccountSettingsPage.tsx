@@ -27,7 +27,7 @@ function availabilityText({ username, available, reason }: UsernameAvailability)
   return `${username} is not available.`;
 }
 
-/** Account settings (FR-008, FR-024; contracts/ui-screens.md): username change, links, log out. */
+/** Account settings: username change, links, log out. */
 export function AccountSettingsPage() {
   const { username, signedIn } = useAuth();
   const { logOut, loggingOut, logoutMessage } = useLogOut();

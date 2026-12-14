@@ -9,7 +9,7 @@ import './recipes.css';
 const NOW_PUBLIC =
   'This recipe is now public. Anyone with the link can see it, and it appears in Explore.';
 
-/** Who can see the owner's recipe, and the way to change that (005 FR-005, FR-007, FR-027). */
+/** Who can see the owner's recipe, and the way to change that. */
 export function VisibilitySection({
   recipe,
   onChange,

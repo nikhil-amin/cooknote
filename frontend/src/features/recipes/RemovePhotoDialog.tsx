@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { removeRecipePhoto } from './recipePhotoApi';
 import './recipes.css';
 
-export const REMOVE_PHOTO_WARNING =
+const REMOVE_PHOTO_WARNING =
   'The photo will be deleted from this recipe everywhere it appears. This cannot be undone.';
 
 interface RemovePhotoDialogProps {
@@ -13,7 +13,7 @@ interface RemovePhotoDialogProps {
 }
 
 /**
- * The Remove photo button and its confirmation (008 contracts/ui-screens.md `RemovePhotoDialog`).
+ * The Remove photo button and its confirmation.
  * A native modal dialog, as `DeleteRecipeDialog`, keeps focus inside and the page behind it inert.
  */
 export function RemovePhotoDialog({ recipeId, disabled, onRemoved }: RemovePhotoDialogProps) {

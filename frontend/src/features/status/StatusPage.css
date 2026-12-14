@@ -1,4 +1,4 @@
-/* The status page (001; 011 FR-020): the wordmark, the tagline and one card of status rows. */
+/* The status page: the wordmark, the tagline and one card of status rows. */
 
 .status-page {
   max-width: var(--form-max);

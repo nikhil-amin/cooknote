@@ -26,7 +26,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
 
-/** Editing an unfinished entry (FR-012 to FR-016; 010 contracts/submissions-api.md "PUT"). */
+/** Editing an unfinished entry. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Import(PostgresTestcontainer.class)
 class SubmissionEditIT {

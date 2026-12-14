@@ -4,7 +4,7 @@ import jakarta.validation.constraints.NotBlank;
 
 /**
  * Body of POST /api/v1/accounts. Bean Validation checks presence only; the rules live in the
- * account policies (research R14). There is no role field: the role is always USER (FR-003).
+ * account policies. There is no role field: the role is always USER.
  */
 public record RegistrationRequest(
         @NotBlank String username,

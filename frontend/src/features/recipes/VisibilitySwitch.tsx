@@ -3,9 +3,9 @@ import { MakePrivateDialog } from './MakePrivateDialog';
 import { type RecipeVisibility, setVisibility } from './recipesApi';
 
 /**
- * Public or Private on a recipe card (010 FR-011, contracts/ui-screens.md). Publishing happens at
+ * Public or Private on a recipe card. Publishing happens at
  * once; making private asks first, because it removes the recipe from others' Saved collections
- * (FR-PUB-05).
+ *.
  */
 export function VisibilitySwitch({
   recipeId,

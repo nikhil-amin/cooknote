@@ -5,7 +5,7 @@ import java.time.Instant;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Owner-retry arithmetic (FR-016, FR-017, research R9). The cooldown counts from the latest
+ * Owner-retry arithmetic. The cooldown counts from the latest
  * failure; the limit counts owner retries only. The server enforces both in the conditional
  * update; this class explains them to the user.
  */
@@ -15,9 +15,9 @@ public record RetryPolicy(Duration cooldown, int maxRetries) {
         return new RetryPolicy(properties.retryCooldown(), properties.maxRetries());
     }
 
-    /** Why Retry would be refused, in order of precedence (012 research R18). */
+    /** Why Retry would be refused, in order of precedence. */
     public enum BlockedBy {
-        /** AI analysis is not set up (014 FR-005); nobody knows when it will be. */
+        /** AI analysis is not set up; nobody knows when it will be. */
         NOT_CONFIGURED,
         BUDGET,
         DAILY_LIMIT,

@@ -7,7 +7,7 @@ import java.time.Instant;
 import org.jspecify.annotations.Nullable;
 
 /**
- * One analysis attempt as an administrator sees it, technical failure detail included (FR-013).
+ * One analysis attempt as an administrator sees it, technical failure detail included.
  *
  * @param triggeredByUsername the administrator, for {@code ADMIN_RETRY} only
  */

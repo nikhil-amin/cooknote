@@ -15,8 +15,7 @@ import org.springframework.core.env.MapPropertySource;
 import org.springframework.util.StringUtils;
 
 /**
- * Passes CookNote's four {@code .env} settings to whichever Spring AI provider is chosen (013
- * research R2, contracts/configuration.md), before any auto-configuration runs. The values have the
+ * Passes CookNote's four {@code .env} settings to whichever Spring AI provider is chosen, before any auto-configuration runs. The values have the
  * lowest precedence, so a {@code spring.ai.*} value the owner sets directly always wins. It also
  * turns retries off and sets the timeout, so that one attempt is one call.
  */
@@ -25,7 +24,7 @@ public class AnalyzerDefaults implements EnvironmentPostProcessor, Ordered {
     static final String SOURCE = "cooknoteAnalyzerDefaults";
     static final String PROVIDER_PROPERTY = "spring.ai.model.chat";
 
-    /** Spring AI's selector for "no chat model": AI analysis is not set up (014 research R1). */
+    /** Spring AI's selector for "no chat model": AI analysis is not set up. */
     static final String NOT_CONFIGURED = "none";
 
     /** Set when the removed value {@code fake} was given, so that startup can say so. */
@@ -45,10 +44,10 @@ public class AnalyzerDefaults implements EnvironmentPostProcessor, Ordered {
         String id = configured.strip().toLowerCase(Locale.ROOT);
         Map<String, Object> selected = new HashMap<>();
         if (id.equals("claude")) {
-            // The name feature 012 used.
+            // The older name for anthropic.
             id = ChatProvider.ANTHROPIC;
         } else if (id.equals("fake")) {
-            // Old .env files still start (014 FR-002).
+            // Old .env files still start.
             selected.put(REMOVED_FAKE_PROPERTY, "true");
             id = NOT_CONFIGURED;
         } else if (id.isEmpty()) {

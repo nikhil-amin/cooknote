@@ -14,7 +14,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
 /**
- * SQL for {@code analysis_usage} (012 data-model.md): one row per attempt that reaches an analyzer,
+ * SQL for {@code analysis_usage}: one row per attempt that reaches an analyzer,
  * kept when its recipe, entry or account is deleted. Numbers and names only, never text.
  * Transactions are the caller's.
  */
@@ -76,7 +76,7 @@ public class AnalysisUsageRepository {
     }
 
     /**
-     * Finishes an unfinished row with the over-estimate of research R6, for an attempt that may have
+     * Finishes an unfinished row with an over-estimate, for an attempt that may have
      * been billed but never answered.
      */
     public void finishEstimated(UUID submissionId, int attemptNo, int maxOutputTokens, Instant now) {

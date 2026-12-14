@@ -21,7 +21,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Creates the first administrator at startup, only when asked to (ADR-0012; 009 research R12). It
+ * Creates the first administrator at startup, only when asked to. It
  * does nothing once any administrator exists. The account, its audit entry and the check are one
  * transaction behind a database lock, so two starts at once cannot create two.
  */

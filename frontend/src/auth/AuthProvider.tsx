@@ -22,7 +22,7 @@ interface AuthState {
 }
 
 /**
- * Holds the sign-in state (research R18). It asks `GET /api/v1/session` once on load, which also
+ * Holds the sign-in state. It asks `GET /api/v1/session` once on load, which also
  * gives the browser its CSRF cookie, and switches to signed-out when any request reports that
  * the session has ended.
  */

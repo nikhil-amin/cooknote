@@ -3,13 +3,13 @@ import { getJson } from '../../api/client';
 import { type RecipeOutcome, recipeOutcome } from '../recipes/recipesApi';
 import type { Classification, RecipeContent } from '../submissions/submissionsApi';
 
-/** A public recipe as anyone sees it (005 contracts/public-recipes-api.md). */
+/** A public recipe as anyone sees it. */
 export interface PublicRecipe extends RecipeContent {
   id: string;
   totalMinutes: number | null;
   creatorUsername: string;
   publishedAt: string;
-  /** 008: the recipe's photo, or null. */
+  /** The recipe's photo, or null. */
   photo: RecipePhoto | null;
 }
 
@@ -36,7 +36,7 @@ export interface ExploreParams {
   size?: number;
 }
 
-export const EXPLORE_PAGE_SIZE = 20;
+const EXPLORE_PAGE_SIZE = 20;
 
 const BASE = '/api/v1/public/recipes';
 

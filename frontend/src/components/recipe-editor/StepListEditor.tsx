@@ -20,7 +20,7 @@ export interface StepListEditorProps {
   onAnnounce: (message: string) => void;
 }
 
-/** Steps of the recipe editor, as a numbered list: edit, add, remove and reorder (FR-021). */
+/** Steps of the recipe editor, as a numbered list: edit, add, remove and reorder. */
 export function StepListEditor({ rows, onChange, errors, onAnnounce }: StepListEditorProps) {
   const focus = useRowFocus();
 

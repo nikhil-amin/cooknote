@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 /**
- * The app's icon set (research R8): authored line icons on a 24 px grid, one 1.8 px stroke, drawn
+ * The app's icon set: authored line icons on a 24 px grid, one 1.8 px stroke, drawn
  * in the current text colour. Always decorative: the words beside an icon carry its meaning.
  */
 export type IconName =

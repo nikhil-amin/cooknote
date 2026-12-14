@@ -3,7 +3,7 @@ package com.nikhilamin.cooknote.submission;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
- * Limits of an entry (012 FR-009, contracts/configuration.md).
+ * Limits of an entry.
  *
  * @param maxCharacters the most code points title, ingredients and method may hold together
  */

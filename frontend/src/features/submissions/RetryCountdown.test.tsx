@@ -56,7 +56,7 @@ describe('RetryCountdown', () => {
     expect(screen.getByRole('status')).toHaveTextContent('You can retry in 5 seconds.');
   });
 
-  // 012: a daily limit is hours away; the page names the time, so no seconds are shown.
+  // A daily limit is hours away; the page names the time, so no seconds are shown.
   it('can count down without showing the seconds', () => {
     const onElapsed = vi.fn();
     render(<RetryCountdown seconds={2} onElapsed={onElapsed} quiet />);

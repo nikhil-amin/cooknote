@@ -20,7 +20,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 /**
- * No audit entry, no action (FR-020). Here, with the package-private repository it replaces, and
+ * No audit entry, no action. Here, with the package-private repository it replaces, and
  * in its own class so the spy affects no other test.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)

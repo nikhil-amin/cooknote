@@ -246,7 +246,7 @@ describe('AdminSubmissionPage', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Retry analysis' }));
 
-    // The server's own sentence, in the existing status area (014 contracts/ui-screens.md).
+    // The server's own sentence, in the existing status area.
     expect(screen.getByRole('status')).toHaveTextContent('Detail.');
     expect(retryButton()).toBeEnabled();
   });

@@ -7,8 +7,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 /**
- * Writes one INFO line per security event to the {@code cooknote.security} logger (FR-027,
- * research R15). The only inputs are the event, the outcome and the internal user ID, so a
+ * Writes one INFO line per security event to the {@code cooknote.security} logger. The only inputs are the event, the outcome and the internal user ID, so a
  * username, password, hash, session ID or CSRF token cannot be logged through it.
  */
 @Component

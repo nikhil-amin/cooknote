@@ -22,7 +22,7 @@ import {
 
 const DISH = path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtures', 'dish.jpg');
 
-// Critical journey §7.9 (FR-AUTH-15 to FR-AUTH-17, BR-06): delete an account and confirm that
+// Journey: delete an account and confirm that
 // everything it left behind is gone, as seen by a visitor, another user and an administrator.
 // What no one else can observe (private recipes, the user's own bookmarks, rows and files) is
 // checked at the database and file level by AccountDeletionIT and PhotoLifecycleIT. Needs
@@ -82,7 +82,7 @@ test('delete an account and confirm all associated data is removed', async ({ pa
   const otherDevice = await openAnonymousPage(browser);
   await loginViaUi(otherDevice, cook);
 
-  // The cook deletes the account, after the warning and their password (FR-AUTH-15, FR-AUTH-16).
+  // The cook deletes the account, after the warning and their password.
   await page.goto('/account/delete');
   await expect(
     page.getByText('Deleting your account is permanent and cannot be undone.'),
@@ -129,7 +129,7 @@ test('delete an account and confirm all associated data is removed', async ({ pa
   await expect(admin.getByRole('link', { name: new RegExp(`^${marker}`) })).toHaveCount(0);
   await admin.context().close();
 
-  // The username is free again, and the new account inherits nothing (BR-01).
+  // The username is free again, and the new account inherits nothing.
   await registerViaUi(page, cook);
   await expect(page.getByText('You haven’t saved any recipes yet.')).toBeVisible();
   await expect(page.getByRole('link', { name: shared })).toHaveCount(0);

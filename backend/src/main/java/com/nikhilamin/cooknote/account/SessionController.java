@@ -80,10 +80,10 @@ public class SessionController {
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(
             summary = "Log in",
-            description = "Public. The username is matched ignoring case. Throttled after repeated failures (FR-014).")
+            description = "Public. The username is matched ignoring case. Throttled after repeated failures.")
     public ResponseEntity<AccountResponse> login(
             @Valid @RequestBody LoginRequest body, HttpServletRequest request, HttpServletResponse response) {
-        // getRemoteAddr only: X-Forwarded-For can be forged and no proxy is in scope (research R13).
+        // getRemoteAddr only: X-Forwarded-For can be forged and no proxy is in scope.
         String client = request.getRemoteAddr();
         long wait = loginThrottle.secondsUntilAllowed(body.username(), client);
         if (wait > 0) {
@@ -96,7 +96,7 @@ public class SessionController {
             authenticated = authenticationManager.authenticate(
                     UsernamePasswordAuthenticationToken.unauthenticated(body.username(), body.password()));
         } catch (BadCredentialsException ex) {
-            // Same answer for a wrong password and an unknown username (FR-015).
+            // Same answer for a wrong password and an unknown username.
             loginThrottle.recordFailure(body.username(), client);
             events.record(Event.LOGIN, Outcome.FAILURE, null);
             throw new InvalidCredentialsException();
@@ -119,7 +119,7 @@ public class SessionController {
     @DeleteMapping
     @Operation(
             summary = "Log out",
-            description = "Ends the current session only (FR-020). Idempotent: answers 204 without a session too.")
+            description = "Ends the current session only. Idempotent: answers 204 without a session too.")
     public ResponseEntity<Void> logout(
             @Parameter(hidden = true) @AuthenticationPrincipal @Nullable AccountPrincipal principal,
             HttpServletRequest request,

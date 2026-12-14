@@ -28,14 +28,14 @@ import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import tools.jackson.databind.JsonNode;
 
-/** The public recipe view, open to everyone (005 FR-008–FR-010; contracts/public-recipes-api.md). */
+/** The public recipe view, open to everyone. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Import(PostgresTestcontainer.class)
 class PublicRecipeApiIT {
 
     private static final Instant PUBLISHED = Instant.parse("2026-12-01T10:00:00Z");
 
-    /** Everything a public recipe shows, and nothing else (FR-009, SC-006). */
+    /** Everything a public recipe shows, and nothing else. */
     private static final String[] MEMBERS = {
         "id",
         "name",
@@ -104,7 +104,7 @@ class PublicRecipeApiIT {
         }
     }
 
-    /** 008 FR-012: the public view carries the photo member, null without a photo. */
+    /** The public view carries the photo member, null without a photo. */
     @Test
     void thePublicViewCarriesThePhotoMember() {
         try (User owner = newUser(port, jdbc, "PhotoChef");
@@ -121,7 +121,7 @@ class PublicRecipeApiIT {
         }
     }
 
-    /** FR-010, research R9: the same answer for every caller, so nothing reveals the recipe exists. */
+    /** The same answer for every caller, so nothing reveals the recipe exists. */
     @Test
     void privateUnknownAndMalformedRecipesAreNotFoundForEveryone() {
         try (User owner = newUser(port, jdbc, "Keeper");
@@ -167,7 +167,7 @@ class PublicRecipeApiIT {
         return ids;
     }
 
-    /** FR-006: once make-private has answered, nobody else can read the recipe. */
+    /** Once make-private has answered, nobody else can read the recipe. */
     @Test
     void aRecipeMadePrivateIsGoneForEveryoneElseAtOnce() {
         try (User owner = newUser(port, jdbc, "Retract");
@@ -197,7 +197,7 @@ class PublicRecipeApiIT {
 
     private record Read(long startedAt, int status) {}
 
-    /** SC-005: readers running while the recipe is made private never see it afterwards. */
+    /** Readers running while the recipe is made private never see it afterwards. */
     @Test
     void noReadStartedAfterMakePrivateSeesTheRecipe() throws Exception {
         try (User owner = newUser(port, jdbc, "Parallel");
@@ -241,7 +241,7 @@ class PublicRecipeApiIT {
         }
     }
 
-    /** FR-PRF-04: the creator's current username is shown. */
+    /** The creator's current username is shown. */
     @Test
     void aUsernameChangeShowsInThePublicView() {
         try (User owner = newUser(port, jdbc, "Before");

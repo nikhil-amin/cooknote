@@ -30,12 +30,12 @@ import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.multipart.MultipartFile;
 
 /**
- * Recipe photo use cases (FR-001 to FR-018): checking and converting uploads, keeping the photo of
- * an unfinished entry until it becomes a recipe (010 research R5), adding, replacing and removing
+ * Recipe photo use cases: checking and converting uploads, keeping the photo of
+ * an unfinished entry until it becomes a recipe, adding, replacing and removing
  * the photo of a saved recipe, and serving the images to those who may see them at that moment.
  *
  * <p>Image work runs before any transaction. Every change then locks the recipe row, writes the new
- * files before the row (ADR-0011), and leaves file removal to listeners that run after commit or
+ * files before the row, and leaves file removal to listeners that run after commit or
  * rollback ({@link PhotoFileCleanup}).
  */
 @Service
@@ -80,15 +80,15 @@ public class PhotoService {
 
     /**
      * Refuses another user's or an unknown recipe with {@code RECIPE_NOT_FOUND} before any image work
-     * (FR-014). {@link #set} checks again under the row lock.
+     *. {@link #set} checks again under the row lock.
      */
     public void requireOwnedRecipe(UUID ownerId, UUID recipeId) {
         recipes.requireOwned(ownerId, recipeId);
     }
 
     /**
-     * Checks the upload and makes its two WebP versions (research R3–R5). Nothing is stored. A
-     * refusal is logged with its code and size only (research R16).
+     * Checks the upload and makes its two WebP versions. Nothing is stored. A
+     * refusal is logged with its code and size only.
      */
     public ProcessedPhoto process(MultipartFile file) {
         try {
@@ -107,7 +107,7 @@ public class PhotoService {
 
     /**
      * Stores the photo of an entry created in the caller's transaction, in the folder of the recipe
-     * it will become (010 FR-003, research R4). If that transaction rolls back, the files are
+     * it will become. If that transaction rolls back, the files are
      * removed again.
      */
     @Transactional(propagation = Propagation.MANDATORY)
@@ -139,7 +139,7 @@ public class PhotoService {
 
     /**
      * Gives the entry's photo, if any, to its new recipe in the caller's transaction. The files are
-     * already in the recipe's folder, so only rows change (010 research R4).
+     * already in the recipe's folder, so only rows change.
      */
     @Transactional(propagation = Propagation.MANDATORY)
     public void promoteSubmissionPhoto(UUID submissionId, UUID recipeId) {
@@ -174,7 +174,7 @@ public class PhotoService {
     }
 
     /**
-     * Adds or replaces the owner's recipe photo (FR-003 to FR-005, research R9). One transaction
+     * Adds or replaces the owner's recipe photo. One transaction
      * under the recipe row lock; the recipe's updated time changes, its version does not. A replaced
      * photo stops being served at commit, and its files are removed after.
      */
@@ -198,7 +198,7 @@ public class PhotoService {
     private record Change(PhotoChangeResponse response, UUID photoId, Event event) {}
 
     /**
-     * Removes the owner's recipe photo (FR-003, research R9). With no photo nothing changes, not even
+     * Removes the owner's recipe photo. With no photo nothing changes, not even
      * the updated time.
      */
     public void remove(UUID ownerId, UUID recipeId) {
@@ -238,7 +238,7 @@ public class PhotoService {
 
     /**
      * One version of a photo, if the caller may see its recipe now: anyone when the recipe is public,
-     * only its owner otherwise (FR-013, research R10). Every refusal is the same {@code
+     * only its owner otherwise. Every refusal is the same {@code
      * PHOTO_NOT_FOUND}, whatever the reason.
      */
     public ServedPhoto serve(UUID photoId, String variant, @Nullable UUID callerId) {

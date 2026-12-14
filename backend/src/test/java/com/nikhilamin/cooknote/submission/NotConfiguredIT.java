@@ -29,7 +29,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 /**
- * 014 spec US1 (FR-003 to FR-006): with no analyzer configured, entries wait; nothing is claimed,
+ * With no analyzer configured, entries wait; nothing is claimed,
  * recorded or failed, retries are refused, and interrupted entries go back to waiting.
  */
 @SpringBootTest(

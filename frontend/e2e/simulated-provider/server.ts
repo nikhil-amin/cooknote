@@ -1,5 +1,5 @@
 /**
- * The simulated provider for the end-to-end run (014 research R9): an OpenAI-compatible service on
+ * The simulated provider for the end-to-end run: an OpenAI-compatible service on
  * this machine only. Start it with `npm run e2e:provider`, or all together with
  * `scripts\start-local.ps1 -Simulated`. It never forwards anything and never logs recipe text.
  */

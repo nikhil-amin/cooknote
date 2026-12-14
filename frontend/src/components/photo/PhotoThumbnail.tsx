@@ -3,7 +3,7 @@ import type { RecipePhoto } from './types';
 import './photo.css';
 
 /**
- * The 4:3 picture at the top of every recipe card (008 contracts/ui-screens.md `PhotoThumbnail`).
+ * The 4:3 picture at the top of every recipe card.
  * Decorative: the card's link already names the recipe. Without a photo, or when the image cannot
  * be loaded (for example the recipe was made private since the list loaded), a plate placeholder.
  */

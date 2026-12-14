@@ -5,8 +5,7 @@ import java.util.Map;
 import org.springframework.http.HttpStatus;
 
 /**
- * 400 VALIDATION_FAILED with every field problem listed (ADR-0014). Shared by every capability;
- * moved here from the account package by feature 003 without changing its output.
+ * 400 VALIDATION_FAILED with every field problem listed. Shared by every capability.
  */
 public class ValidationFailedException extends ApiProblemException {
 

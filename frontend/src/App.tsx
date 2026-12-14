@@ -25,13 +25,12 @@ import { StatusPage } from './features/status/StatusPage';
 import { AddRecipePage } from './features/submissions/AddRecipePage';
 import { InReviewPage } from './features/submissions/InReviewPage';
 
-/** An address from before feature 010: the entry is now on its In review page. */
+/** An address from before the three-field entry form (V12): the entry is now on its In review page. */
 function ToInReview() {
   const { id = '' } = useParams();
   return <Navigate to={`/in-review/${encodeURIComponent(id)}`} replace />;
 }
 
-/** Routes from contracts/ui-screens.md. */
 export function App() {
   return (
     <Routes>
@@ -56,7 +55,7 @@ export function App() {
         <Route path="/account/password" element={<ChangePasswordPage />} />
         <Route path="/account/delete" element={<DeleteAccountPage />} />
       </Route>
-      {/* The admin area has its own frame; the server checks the role again (009 FR-004). */}
+      {/* The admin area has its own frame; the server checks the role again. */}
       <Route
         path="/admin"
         element={

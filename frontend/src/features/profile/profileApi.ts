@@ -3,7 +3,7 @@ import type { PublicRecipeSummary } from '../explore/exploreApi';
 import { recipeOutcome } from '../recipes/recipesApi';
 import type { SubmissionFailure } from '../submissions/submissionsApi';
 
-/** What a profile says about its user (007 contracts/profiles-api.md). */
+/** What a profile says about its user. */
 export interface ProfileSummary {
   /** As the user typed it, whatever letter case the address used. */
   username: string;

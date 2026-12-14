@@ -13,7 +13,7 @@ import org.springframework.boot.context.properties.bind.BindException;
 import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.boot.context.properties.source.MapConfigurationPropertySource;
 
-/** 013 contracts/configuration.md and research R8: binding, defaults and startup rules. */
+/** Binding, defaults and startup rules. */
 class AiPropertiesTest {
 
     private static final String KEY = "sk-test-do-not-print";

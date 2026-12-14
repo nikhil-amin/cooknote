@@ -9,7 +9,7 @@ import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
-/** {@code recipe_photo} SQL (data-model.md, research R7, R10, R12). Every value is a bound parameter. */
+/** {@code recipe_photo} SQL. Every value is a bound parameter. */
 @Repository
 class PhotoRepository {
 
@@ -23,7 +23,7 @@ class PhotoRepository {
     record PhotoRow(UUID id, int width, int height) {}
 
     /**
-     * What decides whether a photo may be served (research R10). {@code recipeId} is the recipe's
+     * What decides whether a photo may be served. {@code recipeId} is the recipe's
      * ID, or the one reserved for an unfinished entry; either way it names the photo's folder.
      */
     record ServingRow(UUID photoId, UUID recipeId, UUID ownerId, boolean recipePublic) {}
@@ -61,7 +61,7 @@ class PhotoRepository {
 
     /**
      * The photo's folder, owner and visibility in one statement, read at the time of the request.
-     * The photo of an unfinished entry is never public (010 research R5).
+     * The photo of an unfinished entry is never public.
      */
     Optional<ServingRow> findForServing(UUID photoId) {
         return jdbc.sql("""
@@ -84,7 +84,7 @@ class PhotoRepository {
                 .optional();
     }
 
-    /** Whether files at {@code {owner}/{recipe}/{photo}-…} belong to a stored photo (research R12). */
+    /** Whether files at {@code {owner}/{recipe}/{photo}-…} belong to a stored photo. */
     boolean existsFor(UUID photoId, UUID recipeId, UUID ownerId) {
         return jdbc.sql("""
                         SELECT EXISTS (SELECT 1 FROM recipe_photo p JOIN recipe r ON r.id = p.recipe_id

@@ -10,8 +10,7 @@ import org.springframework.security.web.servlet.util.matcher.PathPatternRequestM
 import org.springframework.security.web.util.matcher.RequestMatcher;
 
 /**
- * The XSRF-TOKEN cookie repository, except that photo images never set the cookie (008
- * contracts/photos-api.md: no {@code Set-Cookie} on an image response, research R10). The SPA
+ * The XSRF-TOKEN cookie repository, except that photo images never set the cookie. The SPA
  * handler loads a token on every request, which would issue a new cookie to an image request that
  * arrives without one. Image requests are GETs, which CSRF protection never checks, so not saving the
  * token changes nothing else; the SPA still gets its cookie from {@code GET /api/v1/session}.

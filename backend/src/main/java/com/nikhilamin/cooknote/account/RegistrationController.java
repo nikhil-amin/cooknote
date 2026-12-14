@@ -37,7 +37,7 @@ public class RegistrationController {
             produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(
             summary = "Register a new account",
-            description = "Public. Creates a USER account and signs it in with a new session (FR-001, FR-004).")
+            description = "Public. Creates a USER account and signs it in with a new session.")
     public ResponseEntity<AccountResponse> register(
             @Valid @RequestBody RegistrationRequest body,
             @Parameter(hidden = true) @AuthenticationPrincipal @Nullable AccountPrincipal current,

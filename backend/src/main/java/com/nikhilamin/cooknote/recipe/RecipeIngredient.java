@@ -4,14 +4,14 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
 import org.jspecify.annotations.Nullable;
 
-/** One ingredient row of a recipe (data-model.md recipe_ingredient.*). Order is the list position. */
+/** One ingredient row of a recipe. Order is the list position. */
 @Embeddable
 public class RecipeIngredient {
 
     @Column(name = "name", nullable = false, length = 200)
     private String name;
 
-    /** As written by the user, e.g. "two", "a little", "1/2" (FR-AI-05). */
+    /** As written by the user, e.g. "two", "a little", "1/2". */
     @Column(name = "quantity", length = 100)
     private @Nullable String quantity;
 
@@ -41,6 +41,6 @@ public class RecipeIngredient {
 
     @Override
     public String toString() {
-        return "RecipeIngredient[]"; // user content stays out of logs (FR-028)
+        return "RecipeIngredient[]"; // user content stays out of logs
     }
 }

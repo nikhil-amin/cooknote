@@ -6,8 +6,8 @@ import { formatMinutes } from './formatMinutes';
 import './recipes.css';
 
 /**
- * The facts, ingredients and steps, the same for the owner and everyone else (005 FR-008), laid
- * out as the recipe page (contracts/screens.md `/recipes/:id`). On desktop the page is two
+ * The facts, ingredients and steps, the same for the owner and everyone else, laid
+ * out as the recipe page. On desktop the page is two
  * columns: `photo`, the facts strip and the ingredients on the left; `lead`, the steps and `after`
  * on the right. On phones everything is one column in reading order.
  */

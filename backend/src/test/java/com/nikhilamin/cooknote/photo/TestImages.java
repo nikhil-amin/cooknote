@@ -25,7 +25,7 @@ import javax.imageio.ImageWriter;
 import javax.imageio.stream.MemoryCacheImageOutputStream;
 
 /**
- * Image fixtures generated in tests (research R18): plain and noisy JPEG, PNG and WebP images, a
+ * Image fixtures generated in tests: plain and noisy JPEG, PNG and WebP images, a
  * camera-sized JPEG, EXIF with orientation, GPS and camera make, and broken or misleading files.
  * The only committed images are the two animated ones under {@code src/test/resources/photo/}.
  */
@@ -138,7 +138,7 @@ public final class TestImages {
     }
 
     /**
-     * A phone-camera-like JPEG: 4000 × 3000 with photo-like noise, between 4 and 5 MiB (SC-002). The
+     * A phone-camera-like JPEG: 4000 × 3000 with photo-like noise, between 4 and 5 MiB. The
      * quality is lowered until it fits.
      */
     public static byte[] cameraJpeg() {

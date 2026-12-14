@@ -1,7 +1,7 @@
 import { fromSearchParams as readList, toSearchParams as writeList } from '../recipes/listQuery';
 import type { Classification } from '../submissions/submissionsApi';
 
-/** The Explore query as it appears in the URL: `?q=…&type=veg`, as in My Recipes (005 FR-019). */
+/** The Explore query as it appears in the URL: `?q=…&type=veg`, as in My Recipes. */
 export interface ExploreFilters {
   /** Search text; empty for no search. */
   q: string;

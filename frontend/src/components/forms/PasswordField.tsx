@@ -13,7 +13,7 @@ export interface PasswordFieldProps {
 }
 
 /**
- * Password input, hidden by default (FR-012), with a show/hide toggle that keeps the value and
+ * Password input, hidden by default, with a show/hide toggle that keeps the value and
  * the caret position.
  */
 export function PasswordField({

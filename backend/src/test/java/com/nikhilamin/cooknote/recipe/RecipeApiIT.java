@@ -32,7 +32,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import tools.jackson.databind.JsonNode;
 
-/** Recipe details and editing (FR-007–FR-012; contracts/recipes-api.md). */
+/** Recipe details and editing. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Import({PostgresTestcontainer.class, MutableTestClock.class})
 class RecipeApiIT {
@@ -115,7 +115,7 @@ class RecipeApiIT {
         }
     }
 
-    /** 008 contracts/photos-api.md: the photo member is null without a photo and filled in with one. */
+    /** The photo member is null without a photo and filled in with one. */
     @Test
     void detailsAndEditsCarryThePhotoMember() {
         try (User user = newUser(port, jdbc, "PhotoReader")) {
@@ -261,7 +261,7 @@ class RecipeApiIT {
         }
     }
 
-    /** 005 FR-001: a saved recipe starts Private. */
+    /** A saved recipe starts Private. */
     @Test
     void detailsShowThatARecipeIsPrivateByDefault() {
         try (User user = newUser(port, jdbc, "Quiet")) {
@@ -275,7 +275,7 @@ class RecipeApiIT {
         }
     }
 
-    /** 005 FR-004: an edit never changes visibility or the published time (research R3). */
+    /** An edit never changes visibility or the published time. */
     @ParameterizedTest(name = "body names visibility: {0}")
     @ValueSource(booleans = {false, true})
     void editingAPublicRecipeKeepsItsVisibilityAndPublishedTime(boolean bodyNamesVisibility) {

@@ -6,8 +6,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 /**
- * Writes one INFO line per recipe change to the {@code cooknote.recipe} logger (FR-019, research
- * R9). The only inputs are the event and IDs, so names, contents and search text cannot be logged
+ * Writes one INFO line per recipe change to the {@code cooknote.recipe} logger. The only inputs are the event and IDs, so names, contents and search text cannot be logged
  * through it.
  */
 @Component

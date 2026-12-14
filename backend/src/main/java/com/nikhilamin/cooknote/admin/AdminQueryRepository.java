@@ -26,8 +26,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
 /**
- * Everything an administrator can read (009 research R7, R10). Read-only. Every submission query
- * lists the three unfinished statuses, names its columns and joins no recipe or photo, so saved content cannot leak through a forgotten check (FR-012, FR-014).
+ * Everything an administrator can read. Read-only. Every submission query
+ * lists the three unfinished statuses, names its columns and joins no recipe or photo, so saved content cannot leak through a forgotten check.
  */
 @Repository
 public class AdminQueryRepository {
@@ -38,9 +38,9 @@ public class AdminQueryRepository {
         this.jdbc = jdbc;
     }
 
-    /** The dashboard figures, read by one statement so they belong to one moment (research R9). */
+    /** The dashboard figures, read by one statement so they belong to one moment. */
     public AdminDashboard dashboard(Instant monthStart, BigDecimal monthBudget, boolean aiConfigured) {
-        // "fake" only occurs in rows from before feature 014, which were never sent to a model.
+        // "fake" only occurs in old rows from the removed fake analyzer, which were never sent to a model.
         return jdbc.sql("""
                         SELECT (SELECT count(*) FROM user_account WHERE role = 'USER') AS users,
                                (SELECT count(*) FROM recipe) AS recipes,
@@ -75,7 +75,7 @@ public class AdminQueryRepository {
 
     /**
      * Submissions in one status, newest status change first, starting after {@code cursor}: one
-     * page plus one row, so the caller can tell whether more exist (research R8, index
+     * page plus one row, so the caller can tell whether more exist (index
      * submission_status_changed_idx).
      */
     public List<AdminSubmissionSummary> page(SubmissionStatus status, @Nullable KeysetCursor cursor, int size) {

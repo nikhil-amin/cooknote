@@ -24,7 +24,7 @@ export interface PhotoPickerProps {
 }
 
 /**
- * Chooses the finished-dish photo of a draft (008 contracts/ui-screens.md `PhotoPicker`): type and
+ * Chooses the finished-dish photo of a draft: type and
  * size are checked in the browser, an attached file shows a preview and its size, and errors are
  * announced next to the picker.
  */

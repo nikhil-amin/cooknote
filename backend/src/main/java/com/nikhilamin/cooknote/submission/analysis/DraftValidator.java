@@ -17,10 +17,9 @@ import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
 /**
- * Turns untrusted analyzer output into a {@link Draft} or a categorised failure (FR-012, research
- * R7, contracts/analyzer-contract.md). Stages run in order and stop at the first failure: empty,
+ * Turns untrusted analyzer output into a {@link Draft} or a categorised failure. Stages run in order and stop at the first failure: empty,
  * not JSON, not an object, schema, business rules. Failure details name the rule and field path
- * but never a value, because values are user content (FR-028).
+ * but never a value, because values are user content.
  */
 public final class DraftValidator {
 
