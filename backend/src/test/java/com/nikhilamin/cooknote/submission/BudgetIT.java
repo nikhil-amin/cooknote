@@ -52,7 +52,13 @@ import org.springframework.transaction.PlatformTransactionManager;
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Import({PostgresTestcontainer.class, MutableTestClock.class})
-@TestPropertySource(properties = "cooknote.ai.monthly-budget-usd=0.002")
+@TestPropertySource(
+        properties = {
+            "cooknote.ai.monthly-budget-usd=0.002",
+            // The scripted analyzer stands for a priced provider.
+            "cooknote.ai.input-price-per-mtok=0.10",
+            "cooknote.ai.output-price-per-mtok=0.50"
+        })
 class BudgetIT {
 
     private static final AtomicInteger MONTHS = new AtomicInteger();
@@ -232,12 +238,13 @@ class BudgetIT {
         AiProperties nothing = new AiProperties(
                 "fake",
                 null,
-                ai.model(),
+                null,
                 ai.maxOutputTokens(),
                 ai.inputPricePerMtok(),
                 ai.outputPricePerMtok(),
                 BigDecimal.ZERO,
                 ai.dailyAttemptsPerUser(),
+                null,
                 null);
         try (ApiClient client = newUser(port, "Frozen")) {
             UUID id = submit(client, RECIPE);
@@ -248,6 +255,48 @@ class BudgetIT {
             assertThat(jdbc.queryForObject(
                             "SELECT last_failure_category FROM submission WHERE id = ?", String.class, id))
                     .isEqualTo("BUDGET_REACHED");
+        }
+    }
+
+    @Test
+    void withPricesOfZeroNoAmountOfUseReachesTheBudget() {
+        AiProperties free = new AiProperties(
+                "fake",
+                null,
+                null,
+                ai.maxOutputTokens(),
+                BigDecimal.ZERO,
+                BigDecimal.ZERO,
+                ai.monthlyBudgetUsd(),
+                ai.dailyAttemptsPerUser(),
+                null,
+                null);
+        scripted.then(request -> scripted.failure(FailureCategory.PROVIDER_ERROR, 100_000_000, 100_000_000));
+        AnalysisWorker unpriced = new AnalysisWorker(
+                submissions,
+                attempts,
+                usages,
+                free,
+                limits,
+                scripted,
+                properties,
+                events,
+                recipeService,
+                photoService,
+                transactionManager,
+                clock);
+        built.add(unpriced);
+        try (ApiClient client = newUser(port, "Unpriced")) {
+            UUID id = submit(client, RECIPE);
+
+            unpriced.runOnce();
+
+            assertThat(jdbc.queryForObject(
+                            "SELECT estimated_cost_usd FROM analysis_usage WHERE submission_id = ?",
+                            BigDecimal.class,
+                            id))
+                    .isEqualByComparingTo(BigDecimal.ZERO);
+            assertThat(limits.budgetState().reached()).isFalse();
         }
     }
 

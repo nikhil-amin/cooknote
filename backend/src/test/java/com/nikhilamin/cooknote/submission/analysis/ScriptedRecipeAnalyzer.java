@@ -8,7 +8,7 @@ import java.util.function.Function;
 /** A stand-in for a paid analyzer: answers with queued results, in order, and counts the calls. */
 public class ScriptedRecipeAnalyzer implements RecipeAnalyzer {
 
-    public static final AnalyzerInfo INFO = new AnalyzerInfo("test-model", "test-prompt");
+    public static final AnalyzerInfo INFO = new AnalyzerInfo("test-model", "test-prompt", "test-provider");
 
     private final Queue<Function<AnalysisRequest, AnalyzerResult>> answers = new ConcurrentLinkedQueue<>();
     private final AtomicInteger calls = new AtomicInteger();

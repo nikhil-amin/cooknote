@@ -43,7 +43,7 @@ class FlywayMigrationIT {
     @Test
     void schemaIsAtVersion13() {
         assertThat(flyway.info().current()).isNotNull();
-        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("13");
+        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("14");
     }
 
     @Test
@@ -52,8 +52,8 @@ class FlywayMigrationIT {
         Integer successful =
                 jdbcTemplate.queryForObject("SELECT count(*) FROM flyway_schema_history WHERE success", Integer.class);
 
-        assertThat(total).isEqualTo(13);
-        assertThat(successful).isEqualTo(13);
+        assertThat(total).isEqualTo(14);
+        assertThat(successful).isEqualTo(14);
     }
 
     @Test
@@ -596,8 +596,8 @@ class FlywayMigrationIT {
             INSERT INTO analysis_usage (user_id, submission_id, attempt_no, trigger, counts_toward_daily_limit,
                                         started_at, model, prompt_version, input_tokens, output_tokens,
                                         usage_estimated, input_price_per_mtok, output_price_per_mtok,
-                                        estimated_cost_usd)
-            VALUES (?, ?, ?, ?, ?, now(), 'fake', 'fake', ?, ?, false, 0, 0, ?)
+                                        estimated_cost_usd, provider)
+            VALUES (?, ?, ?, ?, ?, now(), 'fake', 'fake', ?, ?, false, 0, 0, ?, 'fake')
             """;
 
     private java.util.UUID insertAttempt(java.util.UUID owner) {
@@ -632,7 +632,8 @@ class FlywayMigrationIT {
                         "prompt_version character varying(50) NO",
                         "input_price_per_mtok numeric(10,4) NO",
                         "output_price_per_mtok numeric(10,4) NO",
-                        "estimated_cost_usd numeric(12,6) NO");
+                        "estimated_cost_usd numeric(12,6) NO",
+                        "provider character varying(50) NO");
         assertThat(nullable).containsExactly("user_id", "submission_id", "attempt_no", "finished_at");
     }
 
@@ -696,6 +697,41 @@ class FlywayMigrationIT {
                             category,
                             id))
                     .isEqualTo(1);
+        }
+    }
+
+    /** 013 data-model.md: V14 names the provider of the rows feature 012 left. A database of its own. */
+    @Test
+    void version14NamesTheProviderOfEarlierUsage() {
+        String current = jdbcTemplate.queryForObject("SELECT current_database()", String.class);
+        jdbcTemplate.execute("CREATE DATABASE before_v14");
+        try {
+            String url = connection.getJdbcUrl().replace("/" + current, "/before_v14");
+            var dataSource = new DriverManagerDataSource(url, connection.getUsername(), connection.getPassword());
+            Flyway.configure().dataSource(dataSource).target("13").load().migrate();
+            var old = new JdbcTemplate(dataSource);
+            String insert = """
+                    INSERT INTO analysis_usage (trigger, counts_toward_daily_limit, started_at, model,
+                                                prompt_version, input_tokens, output_tokens, usage_estimated,
+                                                input_price_per_mtok, output_price_per_mtok, estimated_cost_usd)
+                    VALUES ('SUBMISSION', true, now(), ?, 'p', 0, 0, false, 0, 0, 0)
+                    """;
+            old.update(insert, "fake");
+            old.update(insert, "claude-haiku-5-5");
+
+            Flyway.configure().dataSource(dataSource).load().migrate();
+
+            assertThat(old.queryForList(
+                            "SELECT model || ' ' || provider FROM analysis_usage ORDER BY id", String.class))
+                    .containsExactly("fake fake", "claude-haiku-5-5 anthropic");
+            for (String wrong : List.of("Open AI", "p".repeat(51), "")) {
+                assertThatThrownBy(() -> old.update("UPDATE analysis_usage SET provider = ?", wrong))
+                        .isInstanceOf(org.springframework.dao.DataAccessException.class);
+            }
+            assertThatThrownBy(() -> old.update("UPDATE analysis_usage SET provider = NULL"))
+                    .isInstanceOf(DataIntegrityViolationException.class);
+        } finally {
+            jdbcTemplate.execute("DROP DATABASE before_v14 WITH (FORCE)");
         }
     }
 

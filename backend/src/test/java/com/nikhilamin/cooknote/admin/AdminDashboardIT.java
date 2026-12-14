@@ -102,15 +102,15 @@ class AdminDashboardIT {
     @Autowired
     private MutableClock clock;
 
-    private void usage(Instant startedAt, String model, String cost) {
+    private void usage(Instant startedAt, String provider, String cost) {
         jdbc.update(
                 "INSERT INTO analysis_usage (trigger, counts_toward_daily_limit, started_at, model,"
                         + " prompt_version, input_tokens, output_tokens, usage_estimated, input_price_per_mtok,"
-                        + " output_price_per_mtok, estimated_cost_usd)"
-                        + " VALUES ('SUBMISSION', true, ?, ?, 'p', 0, 0, false, 0, 0, ?)",
+                        + " output_price_per_mtok, estimated_cost_usd, provider)"
+                        + " VALUES ('SUBMISSION', true, ?, 'a-model', 'p', 0, 0, false, 0, 0, ?, ?)",
                 startedAt.atOffset(ZoneOffset.UTC),
-                model,
-                new BigDecimal(cost));
+                new BigDecimal(cost),
+                provider);
     }
 
     @Test
@@ -119,9 +119,10 @@ class AdminDashboardIT {
         Instant now = Instant.parse("2041-03-15T12:00:00Z");
         clock.advance(Duration.between(Instant.now(), now));
         try (ApiClient admin = AdminTestSupport.newAdmin(port, jdbc, passwordEncoder, "Spending")) {
-            usage(Instant.parse("2041-02-28T23:59:59Z"), "claude-haiku-5-5", "9.000000");
-            usage(Instant.parse("2041-03-01T00:00:00Z"), "claude-haiku-5-5", "1.234000");
-            usage(now, "claude-haiku-5-5", "0.010000");
+            usage(Instant.parse("2041-02-28T23:59:59Z"), "anthropic", "9.000000");
+            usage(Instant.parse("2041-03-01T00:00:00Z"), "anthropic", "1.234000");
+            // Every live provider counts, after a switch too.
+            usage(now, "openai", "0.010000");
             usage(now, "fake", "0.000000");
 
             var ai = admin.get(DASHBOARD).json().path("ai");
@@ -134,7 +135,7 @@ class AdminDashboardIT {
 
             usage(
                     now,
-                    "claude-haiku-5-5",
+                    "openai",
                     new BigDecimal("3.756").setScale(6, RoundingMode.HALF_UP).toString());
             assertThat(admin.get(DASHBOARD)
                             .json()

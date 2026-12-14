@@ -23,15 +23,7 @@ class AiLimitsTest {
 
     private AiLimits limits(String now, String budget, int daily) {
         var ai = new AiProperties(
-                "fake",
-                null,
-                "claude-haiku-5-5",
-                4096,
-                BigDecimal.ONE,
-                BigDecimal.ONE,
-                new BigDecimal(budget),
-                daily,
-                null);
+                "fake", null, null, 4096, BigDecimal.ONE, BigDecimal.ONE, new BigDecimal(budget), daily, null, null);
         return new AiLimits(usages, ai, Clock.fixed(Instant.parse(now), ZoneOffset.UTC));
     }
 

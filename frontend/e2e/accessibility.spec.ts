@@ -122,7 +122,10 @@ for (const viewport of VIEWPORTS) {
       // the test, so no provider is involved.
       await page.route(
         (url) => url.pathname === '/api/v1/submissions/settings',
-        (route) => route.fulfill({ json: { maxEntryCharacters: 12000, aiProvider: 'ANTHROPIC' } }),
+        (route) =>
+          route.fulfill({
+            json: { maxEntryCharacters: 12000, aiProvider: 'Anthropic', aiLocal: false },
+          }),
       );
       const notice = page.getByText('are sent to Anthropic, an AI provider', { exact: false });
 
@@ -131,6 +134,18 @@ for (const viewport of VIEWPORTS) {
         await checkScreen(page, screen, label(`${screen.path} empty`));
         await expect(notice).toBeVisible();
       }
+
+      // 013 SC-004: the other notice, for a model on this server.
+      const hosted = '**/api/v1/submissions/settings';
+      await page.route(hosted, (route) =>
+        route.fulfill({ json: { maxEntryCharacters: 12000, aiProvider: null, aiLocal: true } }),
+      );
+      await page.goto(RECIPE_SCREENS[0].path);
+      await expect(
+        page.getByText('analysed by an AI model on this server', { exact: false }),
+      ).toBeVisible();
+      await checkScreen(page, RECIPE_SCREENS[0], label('add recipe with a local model'));
+      await page.unroute(hosted);
 
       const failing = recipeText('Failing paneer');
       await submitRecipeViaUi(page, {

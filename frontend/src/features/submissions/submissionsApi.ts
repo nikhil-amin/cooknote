@@ -84,8 +84,10 @@ export interface Submission {
 export interface SubmissionSettings {
   /** The most code points title, ingredients and method may hold together. */
   maxEntryCharacters: number;
-  /** Who the texts are sent to; null when no provider is used. */
-  aiProvider: 'ANTHROPIC' | null;
+  /** The name of the outside provider the texts are sent to; null when there is none. */
+  aiProvider: string | null;
+  /** Whether an AI model on the server's own machine or network analyses them. */
+  aiLocal: boolean;
 }
 
 export interface SubmissionSummary {

@@ -2,7 +2,7 @@
 
 **Product:** CookNote
 **Tagline:** Your recipes, your way.
-**Document status:** Approved baseline — 2026-12-06; amended 2026-12-10 (OD-03, OD-04, OD-05, OD-06, OD-07, OD-09 resolved); amended 2026-12-13 (OD-08, OD-10 resolved); amended 2026-12-13 (guided recipe creation, feature 010); amended 2026-12-13 (OD-01 resolved, live AI analyzer, feature 012)
+**Document status:** Approved baseline — 2026-12-06; amended 2026-12-10 (OD-03, OD-04, OD-05, OD-06, OD-07, OD-09 resolved); amended 2026-12-13 (OD-08, OD-10 resolved); amended 2026-12-13 (guided recipe creation, feature 010); amended 2026-12-13 (OD-01 resolved, live AI analyzer, feature 012); amended 2026-12-14 (any language model, feature 013)
 **Owner:** Project owner (approval required for any change to this document)
 
 ---
@@ -206,13 +206,16 @@ creation workflow.
 **AI provider**
 
 - **FR-AI-19** The deterministic fake analyzer, which conforms to the same contract as the
-  live analyzer, is the default and the only analyzer used by automated tests. The live
-  analyzer (Anthropic, Claude Haiku 5.5, [ADR-0017](../adr/0017-live-ai-analyzer-claude-haiku.md))
-  is used only when the owner switches it on. *(Amended 2026-12-13, feature 012; previously
-  no paid AI calls were made. See also [ADR-0005](../adr/0005-recipe-analyzer-abstraction.md).)*
-- **FR-AI-20** When the live analyzer is on, the recipe entry form tells the user that their
-  title, ingredients and method are sent to an AI provider (Anthropic) to be analysed, and
-  that their photo and account details are not. *(Added 2026-12-13, feature 012.)*
+  live analyzer, is the default and the only analyzer used by automated tests. The owner can
+  instead switch on a live analyzer that uses a supported provider and model
+  ([ADR-0018](../adr/0018-provider-agnostic-ai-analysis.md)). *(Amended 2026-12-14, feature 013;
+  previously Anthropic Claude Haiku 5.5 only. See also
+  [ADR-0005](../adr/0005-recipe-analyzer-abstraction.md).)*
+- **FR-AI-20** When the live analyzer is on, the recipe entry form names the configured provider
+  that receives the title, ingredients and method. For a model on the owner's own machine it says
+  that the text is analysed on this server and not sent to an outside service. In both cases it
+  says that the photo and account details are not sent. *(Added 2026-12-13, feature 012; amended
+  2026-12-14, feature 013.)*
 - **FR-AI-21** The title, ingredients and method of an entry together hold at most a
   configurable number of characters (default 12,000). *(Added 2026-12-13, feature 012.)*
 - **FR-AI-22** Each user has a configurable maximum number of analysis attempts in any
@@ -226,11 +229,15 @@ creation workflow.
   version it used, its input and output token counts and its estimated cost. Attempts stopped
   by a usage limit before reaching an analyzer cost nothing and count toward no limit. These
   are numbers and identifiers only, never recipe text or AI output. *(Added 2026-12-13, feature 012.)*
-- **FR-AI-25** An accuracy evaluation against the live model exists, is run only by the
-  owner and is never part of the normal test run. The live analyzer is switched on only when
-  100% of examples pass validation, none contains an invented ingredient, quantity or
-  duration, and every other check passes in at least 90% of examples.
-  *(Added 2026-12-13, feature 012.)*
+- **FR-AI-25** An accuracy evaluation against the live model exists, can be run against any
+  configured provider and model, is run only by the owner and is never part of the normal test
+  run. A provider and model are switched on only when 100% of examples pass validation, none
+  contains an invented ingredient, quantity or duration, and every other check passes in at least
+  90% of examples. *(Added 2026-12-13, feature 012; amended 2026-12-14, feature 013.)*
+- **FR-AI-26** The live provider, model, address and key are chosen in `.env`. Every other AI
+  setting is optional. Anthropic and OpenAI-compatible services need no other change; any other
+  provider that Spring AI supports needs at most its starter in `pom.xml`, never a code change.
+  *(Added 2026-12-14, feature 013.)*
 
 ### 3.3 Submission lifecycle and retries
 
@@ -350,7 +357,9 @@ creation workflow.
 - **FR-ADM-03** Dashboard statistics: total users, total recipes, pending submissions,
   failed submissions; and, for the current calendar month (UTC), estimated AI spending
   against the budget, the number of attempts sent to the live AI provider, and whether the
-  budget has been reached. *(Amended 2026-12-13, feature 012.)*
+  budget has been reached. "Attempts sent to the live AI provider" means attempts sent to whichever
+  live provider is configured, local ones included. *(Amended 2026-12-13, feature 012, and
+  2026-12-14, feature 013.)*
 - **FR-ADM-04** AI analysis management: list submissions by status; view original text,
   owner, status, failure details and retry history; retry analysis.
 - **FR-ADM-05** Admin actions are recorded in an audit log.
@@ -508,10 +517,10 @@ analyzer output may be retained for diagnostics.
 ### 6.6 Local development and maintainability
 
 - **NFR-DEV-01** The full application runs locally with documented steps and no cloud
-  services ([ADR-0004](../adr/0004-local-development-environment.md)), except the AI
-  provider, which is used only when the live analyzer is switched on
-  ([ADR-0017](../adr/0017-live-ai-analyzer-claude-haiku.md)). *(Amended 2026-12-13,
-  feature 012.)*
+  services ([ADR-0004](../adr/0004-local-development-environment.md)), except a hosted AI
+  provider, which is used only when the owner switches a hosted live analyzer on
+  ([ADR-0018](../adr/0018-provider-agnostic-ai-analysis.md)). A local model keeps the app fully
+  offline. *(Amended 2026-12-13, feature 012, and 2026-12-14, feature 013.)*
 - **NFR-DEV-02** Environment-specific settings come from environment configuration;
   an example configuration file documents every setting without real secrets.
 - **NFR-DEV-03** Startup diagnostics are useful and never print secrets.
@@ -573,7 +582,6 @@ These are not product exclusions but are deliberately deferred engineering conce
 
 - Deployment, hosting, DNS, domains and cloud infrastructure.
 - CI/CD pipelines ([ADR-0010](../adr/0010-ci-and-license-deferred.md)).
-- Paid or live AI provider integration ([ADR-0005](../adr/0005-recipe-analyzer-abstraction.md)).
 - Production photo storage (local filesystem storage behind an abstraction for now).
 
 ---
@@ -607,4 +615,4 @@ To be resolved at or before the feature specification that needs them:
 | OD-07 | My Recipes offers four sorts: **recently updated** (default), **newest created**, **oldest created** and **name A–Z** (case-insensitive). | 2026-12-10, project owner | `specs/004-recipe-management/spec.md` (FR-004) |
 | OD-08 | Every uploaded photo is re-encoded to **WebP** in two versions: a card **thumbnail** of at most **400 px** and a **display** version of at most **1600 px**, each on the longest side and never enlarged. The uploaded original is not kept. | 2026-12-13, project owner | `specs/008-recipe-photos/spec.md` (FR-010) |
 | OD-10 | Administrators sign in on the **standard login** screen and are redirected to `/admin` by role; there is no separate admin login screen. An administrator account is **admin-only**: it uses the admin area, changes its own password and signs out, and every user feature is refused for it on the server. | 2026-12-13, project owner | `specs/009-admin-area/spec.md` (FR-006, FR-007) |
-| OD-01 | Provider **Anthropic**, model **Claude Haiku 5.5**, called through Spring AI (the Anthropic Java SDK if Spring AI cannot meet the ADR's checks). Cost limits: at most **12,000 characters** of entry text, **4,096** output tokens per call, **20** analysis attempts per user per 24 hours, and an app-wide budget of **US$5** estimated spending per calendar month (UTC), all configurable; plus a spending limit set in the Anthropic Console as a backstop. The fake analyzer stays the default. | 2026-12-13, project owner | [ADR-0017](../adr/0017-live-ai-analyzer-claude-haiku.md); `specs/012-live-ai-analyzer/spec.md` |
+| OD-01 | Provider **Anthropic**, model **Claude Haiku 5.5**, called through Spring AI (the Anthropic Java SDK if Spring AI cannot meet the ADR's checks). Cost limits: at most **12,000 characters** of entry text, **4,096** output tokens per call, **20** analysis attempts per user per 24 hours, and an app-wide budget of **US$5** estimated spending per calendar month (UTC), all configurable; plus a spending limit set in the Anthropic Console as a backstop. The fake analyzer stays the default. | 2026-12-13, project owner | [ADR-0017](../adr/0017-live-ai-analyzer-claude-haiku.md); `specs/012-live-ai-analyzer/spec.md`. Widened by [ADR-0018](../adr/0018-provider-agnostic-ai-analysis.md) (2026-12-14): any provider and model may be switched on under its rules. |

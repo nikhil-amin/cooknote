@@ -44,3 +44,7 @@ budget has been approved, and paid API calls are not permitted.
 
 - Local model (e.g. Ollama): heavier setup, non-deterministic; can be revisited.
 - Call a real provider now: rejected (not approved; cost).
+
+**Note (2026-12-14, feature 013):** the live analyzer behind this contract is now provider-neutral:
+any Spring AI chat model, chosen by configuration
+([ADR-0018](0018-provider-agnostic-ai-analysis.md)).

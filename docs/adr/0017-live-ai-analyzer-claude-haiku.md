@@ -1,6 +1,6 @@
 # ADR-0017: Live recipe analysis with Claude Haiku 5.5 through Spring AI
 
-- **Status:** Accepted
+- **Status:** Superseded by [ADR-0018](0018-provider-agnostic-ai-analysis.md) (2026-12-14)
 - **Date:** 2026-12-13
 - **Deciders:** Project owner
 

@@ -1,14 +1,15 @@
 <!--
 Sync Impact Report
-- Version change: 2.0.0 → 2.0.1 (PATCH: technology table wording only)
-- Modified principles: none. Technology and Architecture Constraints, row "AI": adds the opt-in
-  live `ClaudeRecipeAnalyzer` (Claude Haiku 5.5) selected by ADR-0017, which meets Principle V's
-  condition for live AI calls (feature 012, approved by the project owner on 2026-12-13).
+- Version change: 2.0.1 → 2.1.0 (MINOR: Principle V's live-AI condition generalised)
+- Modified principles: V. Trustworthy AI Processing, last bullet. A live AI call now needs an
+  accepted ADR that sets the rules for choosing the provider, the model and the cost limits
+  (ADR-0018), instead of an ADR naming one provider and model. Technology table row "AI" updated.
+  Approved by the project owner with the feature 013 spec on 2026-12-14.
 - Added sections: none. Removed sections: none.
 - Templates requiring updates: .specify/templates/*.md ✅ no references to the changed wording.
-- Follow-up: none; requirements.md (OD-01, FR-AI-19 to FR-AI-25, FR-ADM-03, NFR-DEV-01), ADR-0004,
-  ADR-0005 and CLAUDE.md were amended in the same feature (specs/012-live-ai-analyzer).
-- Previous: 1.0.1 → 2.0.0 (MAJOR, Principle V redefined, feature 010, 2026-12-13).
+- Follow-up: requirements.md (FR-AI-19, FR-AI-20, FR-AI-25, FR-AI-26, FR-ADM-03, NFR-DEV-01, §9,
+  OD-01 note), ADR-0005 note and CLAUDE.md, in feature 013 (specs/013-provider-agnostic-ai).
+- Previous: 2.0.0 → 2.0.1 (PATCH, technology table wording, feature 012, 2026-12-13).
 -->
 
 # CookNote Constitution
@@ -94,8 +95,9 @@ cannot be undone by users.
   never publish a recipe; publishing is always the owner's own action.
 - Analysis MUST run asynchronously through PostgreSQL-backed jobs with defined state
   transitions, concurrency control, idempotent retries and crash recovery (ADR-0007).
-- No paid or live AI API call may be made until an accepted ADR selects the provider, model
-  and cost limits. Until then the deterministic fake analyzer is the only implementation.
+- No paid or live AI API call may be made except under an accepted ADR that sets the rules for
+  choosing the provider, the model and the cost limits (ADR-0018). The deterministic fake
+  analyzer is the default and the only analyzer used by automated tests.
 
 Rationale: AI output is untrusted input; the user's own words are the system of record.
 
@@ -153,7 +155,7 @@ the owner decides.
 | Local runtime | Docker Desktop, Docker Compose | ADR-0004 |
 | Testing | JUnit 5, Mockito, Spring Boot Test, Testcontainers; frontend and E2E tooling chosen in the foundation plan | Principle III |
 | Authentication | Server-side sessions (Spring Security; Spring Session JDBC evaluated) | ADR-0006 |
-| AI | `RecipeAnalyzer` contract; deterministic `FakeRecipeAnalyzer` (default, tests) and live `ClaudeRecipeAnalyzer` (Claude Haiku 5.5, opt-in) | ADR-0005, ADR-0017 |
+| AI | `RecipeAnalyzer` contract; deterministic `FakeRecipeAnalyzer` (default, tests) and one opt-in live analyzer over any Spring AI chat model | ADR-0005, ADR-0018 |
 | Async processing | PostgreSQL-backed job state; no message broker | ADR-0007 |
 | API | REST under `/api/v1`, OpenAPI documentation, consistent error responses | Requirements NFR-DEV-04 |
 
@@ -207,4 +209,4 @@ assumed or added without that decision.
 - Runtime working guidance for AI assistants lives in `CLAUDE.md` and MUST NOT contradict
   this constitution.
 
-**Version**: 2.0.1 | **Ratified**: 2026-12-07 | **Last Amended**: 2026-12-13
+**Version**: 2.1.0 | **Ratified**: 2026-12-07 | **Last Amended**: 2026-12-14

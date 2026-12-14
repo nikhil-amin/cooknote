@@ -69,7 +69,13 @@ import tools.jackson.databind.JsonNode;
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Import({PostgresTestcontainer.class, MutableTestClock.class})
-@TestPropertySource(properties = "cooknote.analysis.timeout=1s")
+@TestPropertySource(
+        properties = {
+            "cooknote.analysis.timeout=1s",
+            // The scripted analyzer stands for a priced provider.
+            "cooknote.ai.input-price-per-mtok=0.10",
+            "cooknote.ai.output-price-per-mtok=0.50"
+        })
 @ExtendWith(OutputCaptureExtension.class)
 class AnalysisWorkerIT {
 
@@ -216,14 +222,15 @@ class AnalysisWorkerIT {
     @Test
     void aPriceChangeLeavesEarlierRowsAsTheyWere() {
         AiProperties dearer = new AiProperties(
-                ai.analyzer(),
+                ai.provider(),
                 null,
-                ai.model(),
+                null,
                 ai.maxOutputTokens(),
                 new BigDecimal("1.00"),
                 new BigDecimal("2.00"),
                 ai.monthlyBudgetUsd(),
                 ai.dailyAttemptsPerUser(),
+                null,
                 null);
         ScriptedRecipeAnalyzer scripted = new ScriptedRecipeAnalyzer();
         scripted.then(request -> scripted.failure(FailureCategory.REFUSED, 1_000, 1_000));
