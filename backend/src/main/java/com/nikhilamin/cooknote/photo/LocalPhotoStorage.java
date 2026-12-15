@@ -15,6 +15,7 @@ import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 /**
@@ -29,11 +30,14 @@ import org.springframework.stereotype.Component;
  * Writes go to a {@code .tmp} file in the same folder and are then moved into place atomically.
  * Removal only touches names that match the layout, so a wrongly configured root cannot lose other
  * files.
+ *
+ * <p>Used when {@code cooknote.photos.storage} is {@code local} (the default); the write check below
+ * therefore runs only then. In production {@link S3PhotoStorage} replaces it.
  */
 @Component
+@ConditionalOnProperty(name = "cooknote.photos.storage", havingValue = "local", matchIfMissing = true)
 class LocalPhotoStorage implements PhotoStorage {
 
-    private static final String UUID_TEXT = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
     private static final Pattern FOLDER = Pattern.compile(UUID_TEXT);
     private static final Pattern FILE = Pattern.compile("(" + UUID_TEXT + ")-(display|thumbnail)\\.webp(\\.tmp)?");
     private static final String TEMPORARY = ".tmp";

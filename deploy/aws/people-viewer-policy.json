@@ -1,0 +1,23 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "SeeTheServer",
+      "Effect": "Allow",
+      "Action": [
+        "lightsail:GetBundles",
+        "lightsail:GetInstance",
+        "lightsail:GetInstanceMetricData",
+        "lightsail:GetInstancePortStates",
+        "lightsail:GetInstanceSnapshot",
+        "lightsail:GetInstanceSnapshots",
+        "lightsail:GetInstanceState",
+        "lightsail:GetInstances",
+        "lightsail:GetOperations",
+        "lightsail:GetStaticIp",
+        "lightsail:GetStaticIps"
+      ],
+      "Resource": "*"
+    }
+  ]
+}

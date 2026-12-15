@@ -45,7 +45,7 @@ measurement words. Nothing is published unless the owner chooses to.
 
 ## Capabilities and Constraints
 
-- React + Vite single-page app talking to a Spring Boot `/api/v1` backend; runs locally only.
+- React + Vite single-page app talking to a Spring Boot `/api/v1` backend; runs locally for development and on AWS in production.
 - One optional finished-dish photo per recipe (served as WebP display ≤1600 px and thumbnail
   ≤400 px).
 - Classification is only Veg or Non-veg.

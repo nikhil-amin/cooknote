@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# A pretend curl for the release.sh tests: the status check fails while the running release's tag is
+# in FAKE_BAD_TAGS (space separated).
+set -euo pipefail
+running="$(cat "$FAKE_RELEASE_DIR/running" 2>/dev/null || true)"
+[[ " ${FAKE_BAD_TAGS:-} " != *" $running "* ]] || exit 22

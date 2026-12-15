@@ -83,7 +83,9 @@ public class SessionController {
             description = "Public. The username is matched ignoring case. Throttled after repeated failures.")
     public ResponseEntity<AccountResponse> login(
             @Valid @RequestBody LoginRequest body, HttpServletRequest request, HttpServletResponse response) {
-        // getRemoteAddr only: X-Forwarded-For can be forged and no proxy is in scope.
+        // getRemoteAddr only. In production Tomcat has already replaced it with the client address
+        // from X-Forwarded-For, but only when the request came through a trusted (private-address)
+        // proxy; a header sent by anyone else is ignored. See server.forward-headers-strategy.
         String client = request.getRemoteAddr();
         long wait = loginThrottle.secondsUntilAllowed(body.username(), client);
         if (wait > 0) {

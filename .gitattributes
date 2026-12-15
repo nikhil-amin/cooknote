@@ -11,3 +11,7 @@
 *.ico binary
 *.woff binary
 *.woff2 binary
+
+# Deploy scripts must keep LF endings on Windows checkouts
+*.sh text eol=lf
+deploy/test/fake-* text eol=lf

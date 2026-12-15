@@ -7,11 +7,16 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Where photo files live (local storage behind an abstraction, so production storage can
- * replace it). Files are grouped by owner and recipe, and every name is made of server-generated
- * UUIDs. Nothing outside that layout is ever read or removed.
+ * Where photo files live, behind an abstraction with two implementations: {@link LocalPhotoStorage}
+ * (a folder on disk, for development and tests) and {@link S3PhotoStorage} (the private bucket, in
+ * production), chosen by {@code cooknote.photos.storage}. Files are grouped by owner and recipe,
+ * and every name is made of server-generated UUIDs. Nothing outside that layout is ever read or
+ * removed.
  */
 interface PhotoStorage {
+
+    /** A lower-case UUID, the form of every owner, recipe and photo segment in the layout. */
+    String UUID_TEXT = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 
     /** The two stored versions of a photo. */
     enum Variant {

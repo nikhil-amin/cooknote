@@ -32,6 +32,10 @@ const server = createServer((request, response) => {
   });
 });
 
-server.listen(port, '127.0.0.1', () => {
-  console.log(`CookNote simulator on http://127.0.0.1:${String(port)}/v1 (test only)`);
+// Only this machine by default. The CI run sets COOKNOTE_E2E_PROVIDER_HOST=0.0.0.0 so the backend
+// container can reach it through host.docker.internal.
+const host = process.env.COOKNOTE_E2E_PROVIDER_HOST ?? '127.0.0.1';
+
+server.listen(port, host, () => {
+  console.log(`CookNote simulator on http://${host}:${String(port)}/v1 (test only)`);
 });

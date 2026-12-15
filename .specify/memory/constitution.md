@@ -1,9 +1,11 @@
 <!--
 Sync Impact Report
-- Version change: 3.0.0 → 3.0.1 (PATCH: document paths only; no principle changes meaning)
-- Product requirements moved to docs/product.md and decisions (ADRs) to the Decisions table in
-  docs/architecture.md, keeping their numbers; specs/ folders of finished features removed.
-  Needs the project owner's approval at review of the cleanup branch.
+- Version change: 3.0.1 → 3.1.0 (MINOR: deployment and CI brought into scope by accepted decisions)
+- Infrastructure: hosting is limited to accepted decisions 0020 to 0022 (AWS Lightsail, S3,
+  GitHub Actions, GitHub Container Registry) instead of being out of scope.
+- "Deferred decisions" replaced by "CI/CD and license": CI is brought in (0022, built in
+  feature 015) and the license is chosen (0023, COOKNOTE LICENSE with MIT terms). Decision 0010 is replaced.
+- Approved by the project owner on 2026-12-15.
 -->
 
 # CookNote Constitution
@@ -122,8 +124,8 @@ Rationale: bookmarks, privacy and deletion rules are only true if the database e
   environment variables documented in a committed example file.
 - Every build and test MUST run through non-interactive, committed commands so CI can be
   added later without build changes.
-- Deployment, hosting and cloud infrastructure are out of scope until an accepted ADR brings
-  them in.
+- Deployment, hosting and cloud infrastructure are limited to what accepted decisions bring
+  in (0020 to 0022: one AWS Lightsail server, S3, GitHub Actions and GitHub Container Registry).
 
 Rationale: reproducible local builds are the foundation for every later stage.
 
@@ -187,9 +189,9 @@ review; nothing is merged automatically.
 - Documentation, decisions and the example configuration updated where behaviour or setup changed.
 - Owner has reviewed the change.
 
-**Deferred decisions.** CI/CD is deferred (ADR-0010); the repository MUST remain CI-ready.
-A license MUST be selected by the owner before any public release; no license may be
-assumed or added without that decision.
+**CI/CD and license.** GitHub Actions runs the checks and deploys (decision 0022); builds MUST
+stay non-interactive so CI and local runs use the same commands. The license is the owner's
+choice recorded in decision 0023 and MUST NOT be changed without the owner.
 
 ## Governance
 
@@ -206,4 +208,4 @@ assumed or added without that decision.
 - Runtime working guidance for AI assistants lives in `CLAUDE.md` and MUST NOT contradict
   this constitution.
 
-**Version**: 3.0.1 | **Ratified**: 2026-12-07 | **Last Amended**: 2026-12-14
+**Version**: 3.1.0 | **Ratified**: 2026-12-07 | **Last Amended**: 2026-12-15

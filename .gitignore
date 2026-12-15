@@ -29,3 +29,6 @@ logs/
 # OS files
 Thumbs.db
 .DS_Store
+
+# Deployment: local settings for deploy/ scripts (only settings.example.env is committed)
+deploy/settings.env

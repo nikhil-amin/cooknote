@@ -1,0 +1,44 @@
+# End-to-end override for deploy/server/compose.prod.yml: the same production images, run on a
+# runner or a developer machine instead of the server. Used by the CI "e2e" job and by the local run
+# in docs/testing.md:
+#
+#   docker compose --env-file e2e.env -f deploy/server/compose.prod.yml -f deploy/ci/compose.e2e.yml up -d --wait
+#
+# Differences from production: no Caddy (the frontend is published on localhost:8080), photos on a
+# volume instead of S3, the simulated AI provider on the host instead of a real one, and a
+# throwaway administrator from the environment. Nothing here reaches AWS or a live AI service.
+services:
+  caddy:
+    profiles: ["not-in-e2e"]
+
+  frontend:
+    ports:
+      - "8080:80"
+
+  backend:
+    environment:
+      COOKNOTE_PHOTO_STORAGE: local
+      COOKNOTE_PHOTO_STORAGE_DIR: /app/data/photos
+      # The session cookie stays Secure: Chromium treats http://localhost as a secure context.
+      COOKNOTE_SESSION_COOKIE_SECURE: "true"
+      COOKNOTE_ADMIN_BOOTSTRAP_ENABLED: "true"
+      COOKNOTE_ADMIN_BOOTSTRAP_USERNAME: ${COOKNOTE_E2E_ADMIN_USERNAME:?Set COOKNOTE_E2E_ADMIN_USERNAME}
+      COOKNOTE_ADMIN_BOOTSTRAP_PASSWORD: ${COOKNOTE_E2E_ADMIN_PASSWORD:?Set COOKNOTE_E2E_ADMIN_PASSWORD}
+      # The simulated provider (npm run e2e:provider) runs on the host; the end-to-end global setup
+      # refuses to run unless the app reports this provider name.
+      COOKNOTE_ANALYZER: openai
+      COOKNOTE_AI_BASE_URL: http://host.docker.internal:${COOKNOTE_E2E_PROVIDER_PORT:-8091}/v1
+      COOKNOTE_AI_MODEL: simulated
+      COOKNOTE_AI_API_KEY: simulated
+      COOKNOTE_AI_LOCAL: "false"
+      COOKNOTE_AI_PROVIDER_NAME: CookNote simulator
+      COOKNOTE_AI_INPUT_PRICE_PER_MTOK: "0"
+      COOKNOTE_AI_OUTPUT_PRICE_PER_MTOK: "0"
+      COOKNOTE_AI_DAILY_ATTEMPTS_PER_USER: "1000"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - e2e-photos:/app/data/photos
+
+volumes:
+  e2e-photos:

@@ -74,7 +74,15 @@ public class StartupDiagnostics {
                 format(sessionProperties.absoluteTimeout()));
         logAnalysis();
         // The absolute path is not a secret, and shows where a relative setting points.
-        log.info("Photo storage: {}", photoProperties.root());
+        if (photoProperties.isS3()) {
+            // The bucket name and Region only; never the access key.
+            log.info(
+                    "Photo storage: s3, bucket={}, region={}",
+                    photoProperties.s3().bucket(),
+                    photoProperties.s3().region());
+        } else {
+            log.info("Photo storage: local, {}", photoProperties.root());
+        }
         log.info("Admin bootstrap: {}", bootstrapProperties.enabled() ? "enabled" : "disabled");
     }
 
