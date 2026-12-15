@@ -38,7 +38,6 @@ import org.springframework.stereotype.Component;
 @ConditionalOnProperty(name = "cooknote.photos.storage", havingValue = "local", matchIfMissing = true)
 class LocalPhotoStorage implements PhotoStorage {
 
-    private static final String UUID_TEXT = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
     private static final Pattern FOLDER = Pattern.compile(UUID_TEXT);
     private static final Pattern FILE = Pattern.compile("(" + UUID_TEXT + ")-(display|thumbnail)\\.webp(\\.tmp)?");
     private static final String TEMPORARY = ".tmp";

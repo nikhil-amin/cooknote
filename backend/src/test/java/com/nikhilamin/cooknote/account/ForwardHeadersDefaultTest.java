@@ -3,6 +3,7 @@ package com.nikhilamin.cooknote.account;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.env.YamlPropertySourceLoader;
 import org.springframework.core.env.MapPropertySource;
@@ -20,16 +21,15 @@ class ForwardHeadersDefaultTest {
 
     @Test
     void forwardingHeadersAreNotTrustedByDefault() throws IOException {
-        assertThat(resolve(java.util.Map.of())).isEqualTo("none");
+        assertThat(resolve(Map.of())).isEqualTo("none");
     }
 
     @Test
     void theEnvironmentVariableSwitchesItOn() throws IOException {
-        assertThat(resolve(java.util.Map.of("SERVER_FORWARD_HEADERS_STRATEGY", "native")))
-                .isEqualTo("native");
+        assertThat(resolve(Map.of("SERVER_FORWARD_HEADERS_STRATEGY", "native"))).isEqualTo("native");
     }
 
-    private static String resolve(java.util.Map<String, Object> environmentVariables) throws IOException {
+    private static String resolve(Map<String, Object> environmentVariables) throws IOException {
         StandardEnvironment environment = new StandardEnvironment();
         environment.getPropertySources().addFirst(new MapPropertySource("variables", environmentVariables));
         for (PropertySource<?> source :

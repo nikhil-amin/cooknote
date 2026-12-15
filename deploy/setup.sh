@@ -25,8 +25,6 @@ FRESH=0
 CREATED_SERVER=""   # "fresh" or "snapshot" when this run made the server
 SERVER_IP=""
 
-usage() { sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
-
 parse_common_flags "$@"
 set -- ${REST_ARGS[@]+"${REST_ARGS[@]}"}
 while (($#)); do
@@ -175,13 +173,6 @@ ensure_static_ip() {
     SERVER_IP="$(aws_read lightsail get-static-ip --static-ip-name "$STATIC_IP" | jq -r .staticIp.ipAddress)"
   fi
   ok "Server address: $SERVER_IP"
-}
-
-# Cloudflare's API, with the token sent from a file descriptor so it never shows in the process list.
-cloudflare() {
-  local path="$1"; shift
-  curl -fsS -H @<(printf 'Authorization: Bearer %s\n' "$CLOUDFLARE_API_TOKEN") \
-    -H 'Content-Type: application/json' "$@" "https://api.cloudflare.com/client/v4/$path"
 }
 
 ensure_dns() {

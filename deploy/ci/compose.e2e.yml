@@ -1,6 +1,6 @@
 # End-to-end override for deploy/server/compose.prod.yml: the same production images, run on a
-# runner or a developer machine instead of the server (research R10). Used by the CI "e2e" job and
-# by quickstart.md part C:
+# runner or a developer machine instead of the server. Used by the CI "e2e" job and by the local run
+# in docs/testing.md:
 #
 #   docker compose --env-file e2e.env -f deploy/server/compose.prod.yml -f deploy/ci/compose.e2e.yml up -d --wait
 #

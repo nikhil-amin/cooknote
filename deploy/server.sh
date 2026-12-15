@@ -37,8 +37,6 @@ ADMIN_NAME=""
 CHANGED=0
 SSH_BIN="${SSH_BIN:-ssh}"
 
-usage() { sed -n '2,30p' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
-
 parse_common_flags "$@"
 set -- ${REST_ARGS[@]+"${REST_ARGS[@]}"}
 while (($#)); do

@@ -1,9 +1,11 @@
 package com.nikhilamin.cooknote.photo;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.BiConsumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -38,7 +40,6 @@ import software.amazon.awssdk.services.s3.model.S3Object;
 class S3PhotoStorage implements PhotoStorage {
 
     private static final String PREFIX = "photos/";
-    private static final String UUID_TEXT = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
     private static final Pattern KEY = Pattern.compile(
             "photos/(" + UUID_TEXT + ")/(" + UUID_TEXT + ")/(" + UUID_TEXT + ")-(display|thumbnail)\\.webp");
     private static final int MAX_DELETE_BATCH = 1000;
@@ -50,11 +51,6 @@ class S3PhotoStorage implements PhotoStorage {
     S3PhotoStorage(S3Client client, PhotoStorageProperties properties) {
         this.client = client;
         this.bucket = properties.s3().bucket();
-    }
-
-    /** The bucket name, for startup diagnostics. */
-    String bucket() {
-        return bucket;
     }
 
     @Override
@@ -105,23 +101,15 @@ class S3PhotoStorage implements PhotoStorage {
     @Override
     public List<StoredFile> files() {
         List<StoredFile> files = new ArrayList<>();
-        client.listObjectsV2Paginator(ListObjectsV2Request.builder()
-                        .bucket(bucket)
-                        .prefix(PREFIX)
-                        .build())
-                .contents()
-                .forEach(object -> {
-                    Matcher matcher = KEY.matcher(object.key());
-                    if (matcher.matches()) {
-                        files.add(new StoredFile(
-                                UUID.fromString(matcher.group(1)),
-                                UUID.fromString(matcher.group(2)),
-                                UUID.fromString(matcher.group(3)),
-                                Variant.fromPathValue(matcher.group(4)).orElseThrow(),
-                                false,
-                                object.lastModified()));
-                    }
-                });
+        forEachMatching(
+                PREFIX,
+                (object, matcher) -> files.add(new StoredFile(
+                        UUID.fromString(matcher.group(1)),
+                        UUID.fromString(matcher.group(2)),
+                        UUID.fromString(matcher.group(3)),
+                        Variant.fromPathValue(matcher.group(4)).orElseThrow(),
+                        false,
+                        object.lastModified())));
         return files;
     }
 
@@ -132,7 +120,7 @@ class S3PhotoStorage implements PhotoStorage {
 
     /** S3 has no folders, so there is nothing to remove. */
     @Override
-    public int deleteEmptyFolders(java.time.Instant before) {
+    public int deleteEmptyFolders(Instant before) {
         return 0;
     }
 
@@ -142,19 +130,25 @@ class S3PhotoStorage implements PhotoStorage {
         return PREFIX + ownerId + "/" + recipeId + "/" + photoId + "-" + variant.pathValue() + ".webp";
     }
 
-    /** Keys under a prefix that match the layout; anything else in the bucket is left alone. */
+    /** Keys under a prefix that match the layout. */
     private List<String> keysUnder(String prefix) {
         List<String> keys = new ArrayList<>();
+        forEachMatching(prefix, (object, matcher) -> keys.add(object.key()));
+        return keys;
+    }
+
+    /** Every object under a prefix whose key matches the layout, across all pages; others are skipped. */
+    private void forEachMatching(String prefix, BiConsumer<S3Object, Matcher> action) {
         for (S3Object object : client.listObjectsV2Paginator(ListObjectsV2Request.builder()
                         .bucket(bucket)
                         .prefix(prefix)
                         .build())
                 .contents()) {
-            if (KEY.matcher(object.key()).matches()) {
-                keys.add(object.key());
+            Matcher matcher = KEY.matcher(object.key());
+            if (matcher.matches()) {
+                action.accept(object, matcher);
             }
         }
-        return keys;
     }
 
     private void deleteKeys(List<String> keys) {

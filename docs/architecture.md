@@ -27,7 +27,7 @@ API uses DTOs (`dto/` packages), never JPA entities.
 
 | Path | What it does |
 |---|---|
-| `deploy/*.sh`, `deploy/lib.sh` | Owner-run Bash scripts that set up, pause, check and give access to the AWS setup (adapted from FoodExploria); `server.sh` prepares the server over SSH |
+| `deploy/*.sh`, `deploy/lib.sh` | Owner-run Bash scripts that set up, pause, check and give access to the AWS setup; `server.sh` prepares the server over SSH |
 | `deploy/aws/` | The bucket lifecycle and IAM policies the scripts apply |
 | `deploy/server/` | What ends up on the server: `compose.prod.yml`, `Caddyfile`, `backup-db.sh`, `release.sh`, `install.sh`, `.env.example` |
 | `deploy/ci/compose.e2e.yml` | Runs the production images for the end-to-end tests |

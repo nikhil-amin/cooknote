@@ -24,8 +24,6 @@ EVERYTHING=0
 SNAPSHOT=1
 SNAPSHOT_NAME=""
 
-usage() { sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
-
 parse_common_flags "$@"
 set -- ${REST_ARGS[@]+"${REST_ARGS[@]}"}
 while (($#)); do
@@ -76,12 +74,6 @@ static_ip_down() {
   fi
   aws_write lightsail release-static-ip --static-ip-name "$STATIC_IP" >/dev/null
   ok "Released (an unattached static IP is billed, so it doesn't stay around)"
-}
-
-cloudflare() {
-  local path="$1"; shift
-  curl -fsS -H @<(printf 'Authorization: Bearer %s\n' "$CLOUDFLARE_API_TOKEN") \
-    -H 'Content-Type: application/json' "$@" "https://api.cloudflare.com/client/v4/$path"
 }
 
 dns_down() {

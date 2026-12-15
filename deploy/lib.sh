@@ -1,6 +1,4 @@
 # shellcheck shell=bash disable=SC2034  # the settings here are used by the scripts that source it
-# Source: adapted from FoodExploria (github.com/nikhil-amin/FoodExploria), branch infra/aws-scripts at commit 972272e
-# (the commit named in the plan, 3528e78, is not in the local clone). Reused under research R1.
 # Shared settings and helpers for the scripts in deploy/. Not meant to be run on its own.
 #
 # Every setting below can be changed in two ways:
@@ -81,6 +79,16 @@ ok()   { printf '    %s%s%s\n' "$GREEN" "$*" "$RESET"; }
 note() { printf '    %s\n' "$*"; }
 warn() { printf '%sWarning:%s %s\n' "$RED" "$RESET" "$*" >&2; }
 die()  { printf '%sError:%s %s\n' "$RED" "$RESET" "$*" >&2; exit 1; }
+
+# Prints the running script's header comment (its help text) and exits with the given code.
+usage() { awk 'NR == 1 { next } /^#/ { sub(/^# ?/, ""); print; next } { exit }' "$0"; exit "${1:-0}"; }
+
+# Cloudflare's API, with the token sent from a file descriptor so it never shows in the process list.
+cloudflare() {
+  local path="$1"; shift
+  curl -fsS -H @<(printf 'Authorization: Bearer %s\n' "$CLOUDFLARE_API_TOKEN") \
+    -H 'Content-Type: application/json' "$@" "https://api.cloudflare.com/client/v4/$path"
+}
 
 # The AWS CLI, always in the project's Region and with JSON output.
 awscli() { "${AWS_BIN:-aws}" --region "$REGION" --output json "$@"; }

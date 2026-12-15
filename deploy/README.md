@@ -2,8 +2,7 @@
 
 Everything to do with the live site is in this folder, and this page is the one guide for it. The
 whole setup is made by one command, `./setup.sh`, and every script asks before anything that costs
-money or deletes data. The scripts are adapted from the ones that run FoodExploria, the owner's other
-site.
+money or deletes data.
 
 ```
 browser ──https──▶ Lightsail server (Ubuntu, Docker)
@@ -300,4 +299,3 @@ AWS.
 - [Lightsail actions, resources and condition keys](https://docs.aws.amazon.com/service-authorization/latest/reference/list_amazonlightsail.html)
 - [Amazon S3 versioning](https://docs.aws.amazon.com/AmazonS3/latest/userguide/Versioning.html) and [lifecycle rules](https://docs.aws.amazon.com/AmazonS3/latest/userguide/lifecycle-configuration-examples.html) (restoring earlier copies, expiring them)
 - [GitHub: scheduled workflows are disabled after 60 days without activity](https://docs.github.com/en/actions/managing-workflow-runs-and-deployments/managing-workflow-runs/disabling-and-enabling-a-workflow)
-- Adapted from FoodExploria's `deploy/` folder, `github.com/nikhil-amin/FoodExploria` (branch `infra/aws-scripts`)

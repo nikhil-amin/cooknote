@@ -39,6 +39,8 @@ public record PhotoStorageProperties(
      */
     public record S3(String bucket, String region, String endpoint) {
 
+        static final S3 NONE = new S3(null, null, null);
+
         public boolean hasEndpoint() {
             return endpoint != null && !endpoint.isBlank();
         }
@@ -51,7 +53,7 @@ public record PhotoStorageProperties(
             throw new IllegalArgumentException(STORAGE_SETTING + " must be local or s3, not \"" + storage + "\".");
         }
         if (s3 == null) {
-            s3 = new S3(null, null, null);
+            s3 = S3.NONE;
         }
         if (LOCAL.equals(storage) && (storageDir == null || storageDir.isBlank())) {
             throw new IllegalArgumentException(STORAGE_DIR_SETTING + " must name a folder for recipe photos.");
@@ -70,7 +72,7 @@ public record PhotoStorageProperties(
 
     /** Local storage in the given folder (development and tests). */
     public PhotoStorageProperties(String storageDir, boolean sweepEnabled) {
-        this(LOCAL, storageDir, new S3(null, null, null), sweepEnabled);
+        this(LOCAL, storageDir, S3.NONE, sweepEnabled);
     }
 
     public boolean isLocal() {
