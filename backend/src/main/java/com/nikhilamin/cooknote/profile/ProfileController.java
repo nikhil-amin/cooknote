@@ -43,7 +43,7 @@ public class ProfileController {
     @Operation(
             summary = "List a user's published recipes",
             description =
-                    "No sign-in needed. Newest published first; pass nextCursor back as cursor for the" + " next page.")
+                    "No sign-in needed. Newest published first; pass nextCursor back as cursor for the next page.")
     public ResponseEntity<ProfileRecipesPage> recipes(
             @PathVariable("username") String username,
             @RequestParam(name = "cursor", required = false) @Nullable String cursor,

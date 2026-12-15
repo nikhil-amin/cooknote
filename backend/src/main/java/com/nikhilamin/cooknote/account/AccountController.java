@@ -94,8 +94,7 @@ public class AccountController {
     @PostMapping(path = "/deletion", consumes = MediaType.APPLICATION_JSON_VALUE)
     @Operation(
             summary = "Delete the account permanently",
-            description =
-                    "Removes the account and all its sessions in one transaction; the session cookie is" + " cleared.")
+            description = "Removes the account and all its sessions in one transaction; the session cookie is cleared.")
     public ResponseEntity<Void> delete(
             @Valid @RequestBody AccountDeletionRequest body,
             @Parameter(hidden = true) @AuthenticationPrincipal AccountPrincipal principal,

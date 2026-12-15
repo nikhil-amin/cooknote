@@ -5,6 +5,7 @@ import com.nikhilamin.cooknote.photo.ProcessedPhoto;
 import com.nikhilamin.cooknote.recipe.RecipeContentRules;
 import com.nikhilamin.cooknote.recipe.dto.RecipePhoto;
 import com.nikhilamin.cooknote.shared.web.FieldError;
+import com.nikhilamin.cooknote.shared.web.PageSize;
 import com.nikhilamin.cooknote.shared.web.ValidationFailedException;
 import com.nikhilamin.cooknote.submission.SubmissionErrors.AnalysisNotConfiguredException;
 import com.nikhilamin.cooknote.submission.SubmissionErrors.AnalysisPausedException;
@@ -38,8 +39,6 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Service
 public class SubmissionService {
-
-    public static final int PAGE_SIZE_MAX = 50;
 
     private final SubmissionRepository submissions;
     private final PhotoService photoService;
@@ -100,10 +99,7 @@ public class SubmissionService {
         if (page < 0) {
             errors.add(new FieldError("page", RecipeContentRules.OUT_OF_RANGE, "Use a page number of 0 or more."));
         }
-        if (size < 1 || size > PAGE_SIZE_MAX) {
-            errors.add(new FieldError(
-                    "size", RecipeContentRules.OUT_OF_RANGE, "Use a page size from 1 to " + PAGE_SIZE_MAX + "."));
-        }
+        PageSize.check(size, errors);
         if (!errors.isEmpty()) {
             throw new ValidationFailedException(errors);
         }

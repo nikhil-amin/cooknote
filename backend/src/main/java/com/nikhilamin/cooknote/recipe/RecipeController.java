@@ -64,7 +64,7 @@ public class RecipeController {
             produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(
             summary = "Edit a recipe",
-            description = "Replaces the content. Refused with 409 if the recipe changed since it was loaded" + ".")
+            description = "Replaces the content. Refused with 409 if the recipe changed since it was loaded.")
     public ResponseEntity<RecipeResponse> update(
             @PathVariable("id") String id,
             @RequestBody RecipeUpdateRequest body,
