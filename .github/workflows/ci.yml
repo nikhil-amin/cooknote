@@ -67,7 +67,6 @@ jobs:
     needs: [backend, frontend]
     runs-on: ubuntu-latest
     env:
-      COMPOSE: docker compose --env-file ${{ runner.temp }}/e2e.env -f deploy/server/compose.prod.yml -f deploy/ci/compose.e2e.yml
       COOKNOTE_E2E_BASE_URL: http://localhost:8080
       COOKNOTE_E2E_PROVIDER_PORT: '8091'
     steps:
@@ -95,6 +94,7 @@ jobs:
             echo "COOKNOTE_E2E_ADMIN_USERNAME=ci_admin"
             echo "COOKNOTE_E2E_ADMIN_PASSWORD=$admin_password"
           } > "$RUNNER_TEMP/e2e.env"
+          echo "COMPOSE=docker compose --env-file $RUNNER_TEMP/e2e.env -f deploy/server/compose.prod.yml -f deploy/ci/compose.e2e.yml" >> "$GITHUB_ENV"
           echo "COOKNOTE_E2E_ADMIN_USERNAME=ci_admin" >> "$GITHUB_ENV"
           echo "COOKNOTE_E2E_ADMIN_PASSWORD=$admin_password" >> "$GITHUB_ENV"
       - uses: docker/setup-buildx-action@v3
