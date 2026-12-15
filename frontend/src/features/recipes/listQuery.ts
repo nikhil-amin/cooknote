@@ -1,7 +1,7 @@
 import type { Classification } from '../submissions/submissionsApi';
 import type { RecipeListParams, RecipeSort } from './recipesApi';
 
-/** The My Recipes query as it appears in the URL: `?q=…&type=veg&sort=name` (FR-006). */
+/** The My Recipes query as it appears in the URL: `?q=…&type=veg&sort=name`. */
 
 export const SEARCH_MAX = 200;
 

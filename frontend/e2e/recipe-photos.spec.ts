@@ -13,7 +13,7 @@ import {
   uniqueUsername,
 } from './helpers';
 
-// Feature 008: recipe photos (SC-001, SC-003, SC-005).
+// recipe photos.
 const FIXTURES = path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtures');
 const DISH = path.join(FIXTURES, 'dish.jpg');
 const DISH_ROTATED = path.join(FIXTURES, 'dish-rotated.jpg');
@@ -55,9 +55,7 @@ async function choosePhotoOnDetails(
   await (await chooser).setFiles(file);
 }
 
-test('a recipe added with a photo shows it on details and My Recipes (US1, SC-001)', async ({
-  page,
-}) => {
+test('a recipe added with a photo shows it on details and My Recipes', async ({ page }) => {
   test.setTimeout(90_000);
   await registerViaUi(page, uniqueUsername('PhotoDraft'));
   const name = 'Photographed paneer';
@@ -86,7 +84,7 @@ test('a recipe added with a photo shows it on details and My Recipes (US1, SC-00
   });
   await expect(page.getByRole('alert').filter({ hasText: 'larger than 5 MB' })).toBeVisible();
 
-  // SC-001: after choosing the file, two actions (choose, Add).
+  // After choosing the file, two actions (choose, Add).
   const chooser = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: 'Choose photo' }).click();
   await (await chooser).setFiles(DISH);
@@ -102,9 +100,7 @@ test('a recipe added with a photo shows it on details and My Recipes (US1, SC-00
   await thumbnailOnMyRecipes(page, name);
 });
 
-test('the owner adds, replaces and removes a photo from recipe details (US2, SC-001)', async ({
-  page,
-}) => {
+test('the owner adds, replaces and removes a photo from recipe details', async ({ page }) => {
   test.setTimeout(90_000);
   await registerViaUi(page, uniqueUsername('PhotoManage'));
   const name = 'Managed dal';
@@ -144,10 +140,7 @@ test('the owner adds, replaces and removes a photo from recipe details (US2, SC-
   await expect(page.getByRole('button', { name: 'Add photo' })).toBeFocused();
 });
 
-test('a photo is as private as its recipe at every request (US4, SC-005)', async ({
-  page,
-  browser,
-}) => {
+test('a photo is as private as its recipe at every request', async ({ page, browser }) => {
   test.setTimeout(90_000);
   await registerViaUi(page, uniqueUsername('PhotoPrivacy'));
   const name = 'Private photo soup';
@@ -173,7 +166,7 @@ test('a photo is as private as its recipe at every request (US4, SC-005)', async
   await visitor.context().close();
 });
 
-test('Explore and Saved show thumbnails, never the display version (US3, SC-003), and deletion removes the photo (US5)', async ({
+test('Explore and Saved show thumbnails, never the display version, and deletion removes the photo', async ({
   page,
   browser,
 }) => {
@@ -213,7 +206,7 @@ test('Explore and Saved show thumbnails, never the display version (US3, SC-003)
   const thumbnail = (await savedCard.locator('img').getAttribute('src')) ?? '';
   expect(requested.filter((pathname) => pathname.endsWith('/display'))).toEqual([]);
 
-  // US5: deleting the recipe removes its photo.
+  // Deleting the recipe removes its photo.
   await openMyRecipeViaUi(page, name);
   await page.getByRole('button', { name: 'Delete', exact: true }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Delete recipe' }).click();

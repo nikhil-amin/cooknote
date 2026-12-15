@@ -7,7 +7,7 @@ import org.springframework.context.annotation.Configuration;
 
 /**
  * New photo IDs: random version-4 UUIDs, a new one for every upload, so addresses cannot be guessed
- * and a replaced photo's address stops working (research R10). A bean so tests can replace it.
+ * and a replaced photo's address stops working. A bean so tests can replace it.
  */
 @Configuration(proxyBeanMethods = false)
 class PhotoIdConfig {

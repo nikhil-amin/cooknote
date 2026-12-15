@@ -11,7 +11,7 @@ import org.springframework.boot.context.properties.bind.BindException;
 import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.boot.context.properties.source.MapConfigurationPropertySource;
 
-/** contracts/configuration.md: binding, defaults and startup rules. */
+/** Binding, defaults and startup rules. */
 class SubmissionPropertiesTest {
 
     private static Map<String, String> defaults() {

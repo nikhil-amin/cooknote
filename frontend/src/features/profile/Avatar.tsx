@@ -2,7 +2,7 @@ import { avatarColours } from './avatarColours';
 import './profile.css';
 
 /**
- * The username's first character on a colour of its own (007 FR-002). Decorative: the username is
+ * The username's first character on a colour of its own. Decorative: the username is
  * always given in text beside it.
  */
 export function Avatar({ username }: { username: string }) {

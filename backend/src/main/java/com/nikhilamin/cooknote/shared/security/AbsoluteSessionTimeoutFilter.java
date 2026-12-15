@@ -19,13 +19,12 @@ import org.springframework.security.core.context.SecurityContextHolderStrategy;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
- * Ends a session once the absolute timeout has passed since sign-in, however active it is (FR-019,
- * research R4). Runs inside the security filter chain before authorization, so the request then
+ * Ends a session once the absolute timeout has passed since sign-in, however active it is. Runs inside the security filter chain before authorization, so the request then
  * continues as anonymous and a protected endpoint answers 401.
  */
 public class AbsoluteSessionTimeoutFilter extends OncePerRequestFilter {
 
-    /** Session attribute holding the {@link Instant} of sign-in (data-model.md). */
+    /** Session attribute holding the {@link Instant} of sign-in. */
     public static final String AUTHENTICATED_AT = "cooknote.authenticatedAt";
 
     private final Clock clock;

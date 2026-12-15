@@ -39,7 +39,7 @@ type Load =
 
 type Loaded = Extract<Load, { state: 'loaded' }>;
 
-/** A user's public profile, as everyone sees it (007 FR-002 to FR-008). */
+/** A user's public profile, as everyone sees it. */
 export function ProfileView(props: Props) {
   // Another username starts afresh.
   return <Profile key={props.username} {...props} />;

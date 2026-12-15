@@ -2,7 +2,7 @@ package com.nikhilamin.cooknote.account.dto;
 
 import jakarta.validation.constraints.NotBlank;
 
-/** Body of POST /api/v1/account/deletion: the password is re-entered to confirm (FR-016). */
+/** Body of POST /api/v1/account/deletion: the password is re-entered to confirm. */
 public record AccountDeletionRequest(@NotBlank String password) {
 
     @Override

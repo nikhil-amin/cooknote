@@ -16,8 +16,7 @@ import tools.jackson.databind.node.ObjectNode;
 /**
  * What the simulated provider answers to a chat completion request when no answer is scripted: a
  * recipe built only from the submitted texts, or the failure a {@code #sim:} line asks for. The
- * rules are in specs/014-remove-fake-analyzer/contracts/simulated-provider.md, which the end-to-end
- * simulator follows too.
+ * rules are in docs/testing.md; the end-to-end simulator follows them too.
  */
 public final class SimulatedRecipeAnswers {
 

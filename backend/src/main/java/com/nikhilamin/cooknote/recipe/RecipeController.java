@@ -24,8 +24,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * The signed-in user's saved recipes (contracts/recipes-api.md). Every endpoint acts on the
- * caller's own recipes only; others' and unknown IDs are 404 (FR-017).
+ * The signed-in user's saved recipes. Every endpoint acts on the
+ * caller's own recipes only; others' and unknown IDs are 404.
  */
 @RestController
 @RequestMapping("/api/v1/recipes")
@@ -39,9 +39,7 @@ public class RecipeController {
     }
 
     @GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
-    @Operation(
-            summary = "My Recipes",
-            description = "Search by name, filter by classification, sort and page (FR-001–FR-006).")
+    @Operation(summary = "My Recipes", description = "Search by name, filter by classification, sort and page.")
     public ResponseEntity<RecipePage> list(
             @RequestParam(name = "q", required = false) @Nullable String q,
             @RequestParam(name = "classification", required = false) @Nullable String classification,
@@ -53,7 +51,7 @@ public class RecipeController {
     }
 
     @GetMapping(path = "/{id}", produces = MediaType.APPLICATION_JSON_VALUE)
-    @Operation(summary = "Get one recipe", description = "Every field, in saved order (FR-007, FR-008).")
+    @Operation(summary = "Get one recipe", description = "Every field, in saved order.")
     public ResponseEntity<RecipeResponse> get(
             @PathVariable("id") String id,
             @Parameter(hidden = true) @AuthenticationPrincipal AccountPrincipal principal) {
@@ -66,8 +64,7 @@ public class RecipeController {
             produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(
             summary = "Edit a recipe",
-            description = "Replaces the content. Refused with 409 if the recipe changed since it was loaded"
-                    + " (FR-009–FR-012).")
+            description = "Replaces the content. Refused with 409 if the recipe changed since it was loaded.")
     public ResponseEntity<RecipeResponse> update(
             @PathVariable("id") String id,
             @RequestBody RecipeUpdateRequest body,
@@ -82,7 +79,7 @@ public class RecipeController {
     @Operation(
             summary = "Make a recipe public or private",
             description = "A public recipe appears in Explore and anyone with its link can see it. This is not"
-                    + " an edit: the version and updated time stay (005 FR-002–FR-006).")
+                    + " an edit: the version and updated time stay.")
     public ResponseEntity<RecipeVisibilityResponse> changeVisibility(
             @PathVariable("id") String id,
             @RequestBody RecipeVisibilityRequest body,
@@ -93,7 +90,7 @@ public class RecipeController {
     @DeleteMapping(path = "/{id}")
     @Operation(
             summary = "Delete a recipe",
-            description = "Permanently deletes the recipe and the submission it came from (FR-013–FR-015).")
+            description = "Permanently deletes the recipe and the submission it came from.")
     public ResponseEntity<Void> delete(
             @PathVariable("id") String id,
             @Parameter(hidden = true) @AuthenticationPrincipal AccountPrincipal principal) {

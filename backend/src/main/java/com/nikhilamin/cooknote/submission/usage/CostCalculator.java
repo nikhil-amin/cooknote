@@ -3,12 +3,12 @@ package com.nikhilamin.cooknote.submission.usage;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 
-/** The estimated cost of one attempt in US dollars (012 research R9). */
+/** The estimated cost of one attempt in US dollars. */
 public final class CostCalculator {
 
     private CostCalculator() {}
 
-    /** Input tokens assumed when the provider never said: characters over 3, rounded up (R6). */
+    /** Input tokens assumed when the provider never said: characters over 3, rounded up. */
     public static int estimatedInputTokens(int characters) {
         return Math.ceilDiv(characters, 3);
     }

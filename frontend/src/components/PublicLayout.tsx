@@ -5,9 +5,9 @@ import { skipToContent } from './skipToContent';
 import './PublicLayout.css';
 
 /**
- * The frame of the open screens for a visitor (005 FR-025): skip link, a top bar with Explore,
+ * The frame of the open screens for a visitor: skip link, a top bar with Explore,
  * Log in and Register, then the page. Logging in brings the visitor back here. A signed-in
- * administrator gets the same frame with "Admin area" and "Log out" instead (009 research R4).
+ * administrator gets the same frame with "Admin area" and "Log out" instead.
  */
 export function PublicLayout() {
   const { pathname, search } = useLocation();

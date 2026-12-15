@@ -5,8 +5,7 @@ import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
 /**
- * Removes every bookmark to a recipe its owner made private, in that same transaction (006 FR-011,
- * BR-04). Deleting a recipe or an account needs no listener: the database cascades.
+ * Removes every bookmark to a recipe its owner made private, in that same transaction. Deleting a recipe or an account needs no listener: the database cascades.
  */
 @Component
 class BookmarkCleanup {

@@ -47,7 +47,7 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.transaction.PlatformTransactionManager;
 
 /**
- * The monthly budget (012 FR-013, FR-013a, research R8), set to a fraction of a cent. Each test
+ * The monthly budget, set to a fraction of a cent. Each test
  * moves the clock to a month of its own, years ahead, so only its own spending counts.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)

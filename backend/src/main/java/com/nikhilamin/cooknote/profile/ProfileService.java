@@ -12,7 +12,7 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** What anyone may read about a user (FR-001 to FR-007). */
+/** What anyone may read about a user. */
 @Service
 public class ProfileService {
 
@@ -45,7 +45,7 @@ public class ProfileService {
         return new ProfileRecipesPage(page.stream().map(ProfileRecipeRow::card).toList(), nextCursor);
     }
 
-    /** A value no username could be is not looked up (research R3). */
+    /** A value no username could be is not looked up. */
     private ProfileRow find(String username) {
         if (!usernames.isValid(username)) {
             throw new ProfileNotFoundException();

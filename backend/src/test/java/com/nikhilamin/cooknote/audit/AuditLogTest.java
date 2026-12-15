@@ -12,7 +12,7 @@ import java.util.UUID;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
 
-/** The API of the audit log cannot carry user content (FR-019). */
+/** The API of the audit log cannot carry user content. */
 class AuditLogTest {
 
     private final AuditRepository repository = mock(AuditRepository.class);

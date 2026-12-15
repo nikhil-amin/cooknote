@@ -23,7 +23,6 @@ import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
-/** Spec US5 scenarios 1–5, FR-016, FR-023, SC-009. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Import({PostgresTestcontainer.class, AccountDeletionIT.DeletedEvents.class})
 class AccountDeletionIT {
@@ -100,7 +99,7 @@ class AccountDeletionIT {
         }
     }
 
-    /** SC-009, FR-029: submissions, attempts and recipes go with the account, in the same transaction. */
+    /** Submissions, attempts and recipes go with the account, in the same transaction. */
     @Test
     void deletionRemovesEverySubmissionAttemptAndRecipe() {
         worker.runOnce();
@@ -140,7 +139,7 @@ class AccountDeletionIT {
         }
     }
 
-    /** 005 FR-009: a deleted account's public recipes leave Explore and their links stop working. */
+    /** A deleted account's public recipes leave Explore and their links stop working. */
     @Test
     void deletionRemovesPublicRecipesFromExploreAndTheirLinks() {
         String marker = "Dq" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
@@ -162,7 +161,7 @@ class AccountDeletionIT {
         }
     }
 
-    /** 006 FR-013: the account's own bookmarks go, and so do others' bookmarks to its recipes. */
+    /** The account's own bookmarks go, and so do others' bookmarks to its recipes. */
     @Test
     void deletionRemovesBookmarksInBothDirections() {
         try (ApiClient client = signedIn();
@@ -188,7 +187,7 @@ class AccountDeletionIT {
         }
     }
 
-    /** 007 FR-012, SC-004: the profile is gone, and looks like one that never existed. */
+    /** The profile is gone, and looks like one that never existed. */
     @Test
     void deletionRemovesThePublicProfile() {
         try (ApiClient client = signedIn();
@@ -235,7 +234,7 @@ class AccountDeletionIT {
                         owner));
     }
 
-    /** 008 FR-017: photo files of the account are removed after this event's transaction commits. */
+    /** Photo files of the account are removed after this event's transaction commits. */
     @Test
     void accountDeletedIsPublishedOnceInsideTheDeletion() {
         try (ApiClient client = signedIn()) {

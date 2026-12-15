@@ -12,7 +12,7 @@ export const ADDED_MESSAGE =
 
 const EMPTY: RecipeEntry = { title: '', ingredients: '', method: '' };
 
-/** Add Recipe (010 FR-001 to FR-005; contracts/ui-screens.md). */
+/** Add Recipe. */
 export function AddRecipePage() {
   const navigate = useNavigate();
   const [entry, setEntry] = useState<RecipeEntry>(EMPTY);

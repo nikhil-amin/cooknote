@@ -26,7 +26,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-/** The core access rule of {@code GET /api/v1/photos/…} (contracts/photos-api.md, FR-013). */
+/** The core access rule of {@code GET /api/v1/photos/…}. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Import({PostgresTestcontainer.class, MutableTestClock.class})
 class PhotoServeIT {

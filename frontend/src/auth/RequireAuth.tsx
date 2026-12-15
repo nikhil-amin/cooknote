@@ -3,9 +3,8 @@ import { Navigate, useLocation } from 'react-router';
 import { useAuth } from './useAuth';
 
 /**
- * Shows its children only when signed in; otherwise goes to Login with a return path (FR-030). A
- * visitor at the home address goes to Explore instead, unless their session just ended (005
- * FR-025).
+ * Shows its children only when signed in; otherwise goes to Login with a return path. A
+ * visitor at the home address goes to Explore instead, unless their session just ended.
  */
 export function RequireAuth({ children }: { children: ReactNode }) {
   const auth = useAuth();
@@ -25,7 +24,7 @@ export function RequireAuth({ children }: { children: ReactNode }) {
     params.set('returnTo', location.pathname);
     return <Navigate to={`/login?${params.toString()}`} replace />;
   }
-  // An administrator has no user screens (009 research R4).
+  // An administrator has no user screens.
   if (auth.role === 'ADMIN') {
     return <Navigate to="/admin" replace />;
   }

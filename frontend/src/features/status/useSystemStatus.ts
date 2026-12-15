@@ -3,7 +3,7 @@ import { getJson } from '../../api/client';
 
 export type ComponentState = 'UP' | 'DOWN';
 
-/** Body of GET /api/v1/status (contracts/status-api.md). */
+/** Body of GET /api/v1/status. */
 export interface SystemStatus {
   status: 'UP' | 'DEGRADED';
   components: { backend: ComponentState; database: ComponentState };
@@ -13,8 +13,8 @@ export interface SystemStatus {
 export type StatusState =
   { kind: 'loading' } | { kind: 'reported'; status: SystemStatus } | { kind: 'unreachable' };
 
-export const STATUS_PATH = '/api/v1/status';
-export const POLL_INTERVAL_MS = 10_000;
+const STATUS_PATH = '/api/v1/status';
+const POLL_INTERVAL_MS = 10_000;
 
 /** Polls the status endpoint every 10 s while the page is visible. */
 export function useSystemStatus(): StatusState {

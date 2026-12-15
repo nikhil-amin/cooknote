@@ -1,9 +1,9 @@
 package com.nikhilamin.cooknote.photo;
 
-/** An image to send and how browsers may keep it (contracts/photos-api.md, research R10). */
+/** An image to send and how browsers may keep it. */
 record ServedPhoto(byte[] bytes, String cacheControl) {
 
-    /** A public recipe's photo: browsers only, for at most 5 minutes (FR-023). */
+    /** A public recipe's photo: browsers only, for at most 5 minutes. */
     static final String PUBLIC_CACHE = "private, max-age=300";
 
     /** A private recipe's photo, served to its owner only: never stored. */

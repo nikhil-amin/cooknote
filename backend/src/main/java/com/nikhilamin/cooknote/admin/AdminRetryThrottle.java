@@ -11,8 +11,7 @@ import java.util.UUID;
 import org.springframework.stereotype.Component;
 
 /**
- * Limits how many analysis retries one administrator may request in any one minute (FR-016,
- * NFR-SEC-05, research R6). Held in memory, like the login throttle: losing the counts on restart
+ * Limits how many analysis retries one administrator may request in any one minute. Held in memory, like the login throttle: losing the counts on restart
  * is acceptable for the single-process MVP.
  */
 @Component

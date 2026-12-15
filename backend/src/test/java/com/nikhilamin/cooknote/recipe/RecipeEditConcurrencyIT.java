@@ -23,7 +23,7 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 
-/** SC-005: of two simultaneous edits from the same version, exactly one wins. */
+/** Of two simultaneous edits from the same version, exactly one wins. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Import(PostgresTestcontainer.class)
 class RecipeEditConcurrencyIT {

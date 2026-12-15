@@ -26,8 +26,8 @@ import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
- * SC-002: a profile answers in under a second with 1,000 public recipes for one user among 100,000
- * recipes, and its list uses its index (research R6).
+ * A profile answers in under a second with 1,000 public recipes for one user among 100,000
+ * recipes, and its list uses its index.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Import(PostgresTestcontainer.class)

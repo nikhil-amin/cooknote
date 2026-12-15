@@ -9,10 +9,10 @@ import com.nikhilamin.cooknote.audit.AuditAction;
 import com.nikhilamin.cooknote.audit.AuditActorKind;
 import com.nikhilamin.cooknote.audit.AuditLog;
 import com.nikhilamin.cooknote.audit.AuditTargetType;
-import com.nikhilamin.cooknote.recipe.RecipeContentRules;
 import com.nikhilamin.cooknote.shared.web.ApiProblemException;
 import com.nikhilamin.cooknote.shared.web.FieldError;
 import com.nikhilamin.cooknote.shared.web.KeysetCursor;
+import com.nikhilamin.cooknote.shared.web.PageSize;
 import com.nikhilamin.cooknote.shared.web.ValidationFailedException;
 import com.nikhilamin.cooknote.submission.SubmissionErrors.SubmissionNotFoundException;
 import com.nikhilamin.cooknote.submission.SubmissionEventLog;
@@ -30,15 +30,12 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * An administrator's work on unfinished submissions (FR-011–FR-016). Each action and its audit
- * entry share one transaction, so neither exists without the other (FR-020); a refusal rolls that
+ * An administrator's work on unfinished submissions. Each action and its audit
+ * entry share one transaction, so neither exists without the other; a refusal rolls that
  * transaction back and is then recorded on its own.
  */
 @Service
 public class AdminSubmissionService {
-
-    static final int SIZE_DEFAULT = 20;
-    static final int SIZE_MAX = 50;
 
     private static final String NOT_FOUND = "SUBMISSION_NOT_FOUND";
 
@@ -65,7 +62,7 @@ public class AdminSubmissionService {
     }
 
     /**
-     * One page of the submissions in one status (FR-011). Absent parameters are {@code null}.
+     * One page of the submissions in one status. Absent parameters are {@code null}.
      * Listing changes nothing and is not audited.
      *
      * @throws ValidationFailedException naming every invalid parameter
@@ -77,7 +74,7 @@ public class AdminSubmissionService {
             errors.add(FieldError.required("status"));
         } else {
             for (SubmissionStatus candidate : SubmissionStatus.values()) {
-                // Saved submissions are private to their owner: not a choice (FR-012).
+                // Saved submissions are private to their owner: not a choice.
                 if (candidate != SubmissionStatus.SAVED && candidate.name().equals(status)) {
                     wanted = candidate;
                 }
@@ -87,11 +84,7 @@ public class AdminSubmissionService {
             }
         }
         KeysetCursor after = cursor == null ? null : KeysetCursor.decode(cursor, errors);
-        int pageSize = size == null ? SIZE_DEFAULT : size;
-        if (pageSize < 1 || pageSize > SIZE_MAX) {
-            errors.add(new FieldError(
-                    "size", RecipeContentRules.OUT_OF_RANGE, "The page size must be from 1 to " + SIZE_MAX + "."));
-        }
+        int pageSize = PageSize.check(size, errors);
         if (!errors.isEmpty() || wanted == null) {
             throw new ValidationFailedException(errors);
         }

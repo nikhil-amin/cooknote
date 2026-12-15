@@ -36,7 +36,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import tools.jackson.databind.JsonNode;
 
-/** {@code PUT} and {@code DELETE /api/v1/recipes/{id}/photo} (spec US2, FR-003 to FR-005, research R9). */
+/** {@code PUT} and {@code DELETE /api/v1/recipes/{id}/photo}. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Import({PostgresTestcontainer.class, MutableTestClock.class})
 class RecipePhotoApiIT {

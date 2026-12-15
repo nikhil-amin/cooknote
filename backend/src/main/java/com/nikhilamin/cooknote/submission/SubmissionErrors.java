@@ -11,15 +11,14 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 
 /**
- * Submission errors and their API codes (contracts/submissions-api.md, "Error codes added by this
- * feature"). Rendered as RFC 9457 problem details by the shared {@code ApiExceptionHandler}.
+ * Submission errors and their API codes. Rendered as RFC 9457 problem details by the shared {@code ApiExceptionHandler}.
  * {@code VALIDATION_FAILED} uses the shared {@code ValidationFailedException}.
  */
 public final class SubmissionErrors {
 
     private SubmissionErrors() {}
 
-    /** 404: unknown, malformed or another user's ID; all look the same (FR-026, SC-008). */
+    /** 404: unknown, malformed or another user's ID; all look the same. */
     public static final class SubmissionNotFoundException extends ApiProblemException {
         public SubmissionNotFoundException() {
             super(HttpStatus.NOT_FOUND, "SUBMISSION_NOT_FOUND", "This submission could not be found.");
@@ -44,7 +43,7 @@ public final class SubmissionErrors {
         }
     }
 
-    /** 429: the retry cooldown is still running (FR-016), with Retry-After. */
+    /** 429: the retry cooldown is still running, with Retry-After. */
     public static final class RetryNotYetAvailableException extends ApiProblemException {
         private final long retryAfterSeconds;
 
@@ -73,7 +72,7 @@ public final class SubmissionErrors {
         }
     }
 
-    /** 503: no analyzer is configured (014 FR-005). No Retry-After: nobody knows when one will be. */
+    /** 503: no analyzer is configured. No Retry-After: nobody knows when one will be. */
     public static final class AnalysisNotConfiguredException extends ApiProblemException {
         public AnalysisNotConfiguredException() {
             super(
@@ -83,7 +82,7 @@ public final class SubmissionErrors {
         }
     }
 
-    /** 503: the month's AI budget is used up (012 FR-013a), with Retry-After. */
+    /** 503: the month's AI budget is used up, with Retry-After. */
     public static final class AnalysisPausedException extends ApiProblemException {
         private static final DateTimeFormatter DAY =
                 DateTimeFormatter.ofPattern("d MMMM", Locale.ENGLISH).withZone(ZoneOffset.UTC);
@@ -112,7 +111,7 @@ public final class SubmissionErrors {
         }
     }
 
-    /** 429: the owner has used today's analyses (012 FR-012), with Retry-After. */
+    /** 429: the owner has used today's analyses, with Retry-After. */
     public static final class DailyAnalysisLimitReachedException extends ApiProblemException {
         private static final DateTimeFormatter TIME =
                 DateTimeFormatter.ofPattern("HH:mm", Locale.ENGLISH).withZone(ZoneOffset.UTC);
@@ -147,7 +146,7 @@ public final class SubmissionErrors {
         return headers;
     }
 
-    /** 409: every owner retry has been used (FR-017). */
+    /** 409: every owner retry has been used. */
     public static final class RetryLimitReachedException extends ApiProblemException {
         public RetryLimitReachedException() {
             super(

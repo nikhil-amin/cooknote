@@ -216,7 +216,7 @@ public final class PhotoTestSupport {
     }
 
     /**
-     * Asserts a response item's {@code photo} member (data-model.md "RecipePhoto"): null without a
+     * Asserts a response item's {@code photo} member: null without a
      * photo, otherwise the two addresses and the display size of a photo from {@link #insertPhoto}.
      */
     public static void assertPhotoMember(tools.jackson.databind.JsonNode item, @Nullable UUID photoId) {

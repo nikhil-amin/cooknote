@@ -5,7 +5,7 @@ import io.swagger.v3.oas.models.info.Info;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-/** OpenAPI document metadata, served at /v3/api-docs and browsable at /swagger-ui.html (FR-017). */
+/** OpenAPI document metadata, served at /v3/api-docs and browsable at /swagger-ui.html. */
 @Configuration(proxyBeanMethods = false)
 public class OpenApiConfig {
 

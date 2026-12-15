@@ -7,7 +7,6 @@ import com.nikhilamin.cooknote.shared.web.FieldError;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** 010 contracts/submissions-api.md "Entry fields"; data-model.md "EntryTexts". */
 class EntryRulesTest {
 
     private static final String EMOJI = "🍅";

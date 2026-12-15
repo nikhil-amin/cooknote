@@ -30,7 +30,6 @@ import org.mockito.InOrder;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
-/** Spec US3, FR-013, FR-020, data-model.md Concurrency. */
 class AccountServicePasswordTest {
 
     private static final String SESSION_ID = "current-session";

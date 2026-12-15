@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.math.BigDecimal;
 import org.junit.jupiter.api.Test;
 
-/** 012 research R9, data-model.md analysis_usage.estimated_cost_usd. */
 class CostCalculatorTest {
 
     private static BigDecimal cost(int input, int output, String inputPrice, String outputPrice) {

@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.security.SecureRandom;
 import org.junit.jupiter.api.Test;
 
-/** OD-05, research R6. */
 class WeakPasswordListTest {
 
     private final WeakPasswordList list = new WeakPasswordList();

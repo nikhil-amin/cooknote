@@ -2,14 +2,14 @@ import { type ApiResult, getJson, postJson, problemOf } from '../../api/client';
 import { type FormFailure, toFailure } from '../account/accountApi';
 import type { SubmissionStatus } from '../submissions/submissionsApi';
 
-/** The statuses an administrator can see: saved submissions are never shown (009 FR-012). */
+/** The statuses an administrator can see: saved submissions are never shown. */
 export type AdminStatus = Exclude<SubmissionStatus, 'SAVED'>;
 
 export type AttemptTrigger = 'SUBMISSION' | 'OWNER_RETRY' | 'RECOVERY' | 'ADMIN_RETRY';
 
 export type AttemptOutcome = 'IN_PROGRESS' | 'SUCCEEDED' | 'FAILED' | 'INTERRUPTED';
 
-/** contracts/admin-api.md, the attempt of a submission. */
+/** One analysis attempt of a submission. */
 export interface AdminAttempt {
   number: number;
   trigger: AttemptTrigger;
@@ -21,14 +21,14 @@ export interface AdminAttempt {
   failureDetail: string | null;
 }
 
-/** contracts/admin-api.md, submission details. There is never a draft or recipe. */
+/** Submission details. There is never a draft or recipe. */
 export interface AdminSubmission {
   id: string;
   status: AdminStatus;
   ownerUsername: string;
   submittedAt: string;
   statusChangedAt: string;
-  /** Null, like ingredients, only for an entry created before feature 010. */
+  /** Null, like ingredients, only for an entry created before the three-field entry form (V12). */
   title: string | null;
   ingredients: string | null;
   method: string;
@@ -78,7 +78,7 @@ export async function getSubmission(id: string): Promise<AdminOutcome<AdminSubmi
   return { ok: false, failure: toAdminFailure(result) };
 }
 
-/** contracts/admin-api.md, where a submission stands: no content. */
+/** Where a submission stands: no content. */
 export interface AdminSubmissionState {
   id: string;
   status: AdminStatus;
@@ -87,7 +87,7 @@ export interface AdminSubmissionState {
 
 /**
  * GET /api/v1/admin/submissions/{id}/status: for polling. Not audited, so the details page reads
- * the audited details again only when this changes (FR-018).
+ * the audited details again only when this changes.
  */
 export async function getSubmissionState(id: string): Promise<AdminOutcome<AdminSubmissionState>> {
   const result = await getJson<AdminSubmissionState>(
@@ -105,7 +105,7 @@ export async function getSubmissionState(id: string): Promise<AdminOutcome<Admin
   return { ok: false, failure: toAdminFailure(result) };
 }
 
-/** POST /api/v1/admin/submissions/{id}/retry (FR-015, FR-016). */
+/** POST /api/v1/admin/submissions/{id}/retry. */
 export async function retrySubmission(id: string): Promise<RetryOutcome> {
   const result = await postJson<AdminSubmission>(`${SUBMISSIONS}/${encodeURIComponent(id)}/retry`);
   if (result.kind === 'response' && result.ok && isSubmission(result.body)) {
@@ -114,7 +114,7 @@ export async function retrySubmission(id: string): Promise<RetryOutcome> {
   return { ok: false, failure: toAdminFailure(result) };
 }
 
-/** contracts/admin-api.md, one row of a status list. */
+/** One row of a status list. */
 export interface AdminSummary {
   id: string;
   status: AdminStatus;
@@ -131,7 +131,7 @@ export interface AdminSummaryPage {
   nextCursor: string | null;
 }
 
-/** GET /api/v1/admin/submissions: one status, newest status change first (FR-011). */
+/** GET /api/v1/admin/submissions: one status, newest status change first. */
 export async function listSubmissions(
   status: AdminStatus,
   cursor: string | null,
@@ -151,15 +151,15 @@ export async function listSubmissions(
   return { ok: false, failure: toAdminFailure(result) };
 }
 
-/** contracts/admin-api.md, the dashboard figures. */
+/** The dashboard figures. */
 export interface AdminFigures {
   totalUsers: number;
   totalRecipes: number;
   pendingSubmissions: number;
   failedSubmissions: number;
-  /** This month's AI use (012 FR-017); amounts are US dollars with two decimals. */
+  /** This month's AI use; amounts are US dollars with two decimals. */
   ai: {
-    /** Whether AI analysis is set up (014 FR-010). */
+    /** Whether AI analysis is set up. */
     configured: boolean;
     monthSpendUsd: string;
     monthBudgetUsd: string;
@@ -168,7 +168,7 @@ export interface AdminFigures {
   };
 }
 
-/** GET /api/v1/admin/dashboard (FR-010). */
+/** GET /api/v1/admin/dashboard. */
 export async function getDashboard(): Promise<AdminOutcome<AdminFigures>> {
   const result = await getJson<AdminFigures>('/api/v1/admin/dashboard');
   if (

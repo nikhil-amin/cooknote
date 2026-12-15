@@ -24,9 +24,9 @@ function Destination({
 }
 
 /**
- * The signed-in navigation (FR-NAV-01/02; research R8): a bottom tab bar on phones with Add Recipe
+ * The signed-in navigation: a bottom tab bar on phones with Add Recipe
  * as the raised centre action (not a destination), and a sticky top bar from 48 rem with the
- * wordmark, the four destinations and an Add Recipe button. Profile (007 FR-014) also stands for
+ * wordmark, the four destinations and an Add Recipe button. Profile also stands for
  * the account screens reached from it.
  */
 export function AppNav() {

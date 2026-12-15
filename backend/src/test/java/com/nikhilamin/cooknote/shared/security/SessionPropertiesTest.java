@@ -10,7 +10,6 @@ import org.springframework.boot.context.properties.bind.BindException;
 import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.boot.context.properties.source.MapConfigurationPropertySource;
 
-/** FR-019, OD-04, contracts/configuration.md Rules. */
 class SessionPropertiesTest {
 
     @Test

@@ -8,7 +8,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 
 /**
- * Account errors and their API codes (contracts/accounts-api.md). Each is rendered as RFC 9457
+ * Account errors and their API codes. Each is rendered as RFC 9457
  * problem details by the shared {@code ApiExceptionHandler}. Details never contain user input.
  */
 public final class AccountErrors {
@@ -23,7 +23,7 @@ public final class AccountErrors {
         }
     }
 
-    /** 409: taken in any case, or reserved. Both look the same to the user (spec US1). */
+    /** 409: taken in any case, or reserved. Both look the same to the user. */
     public static final class UsernameUnavailableException extends ApiProblemException {
         public UsernameUnavailableException() {
             super(HttpStatus.CONFLICT, "USERNAME_UNAVAILABLE", "This username is not available.");
@@ -42,14 +42,14 @@ public final class AccountErrors {
         }
     }
 
-    /** 401: wrong password or unknown username, indistinguishable (FR-015). */
+    /** 401: wrong password or unknown username, indistinguishable. */
     public static final class InvalidCredentialsException extends ApiProblemException {
         public InvalidCredentialsException() {
             super(HttpStatus.UNAUTHORIZED, "INVALID_CREDENTIALS", "The username or password is incorrect.");
         }
     }
 
-    /** 429: login throttled (FR-014), with Retry-After. */
+    /** 429: login throttled, with Retry-After. */
     public static final class LoginThrottledException extends ApiProblemException {
         private final long retryAfterSeconds;
 

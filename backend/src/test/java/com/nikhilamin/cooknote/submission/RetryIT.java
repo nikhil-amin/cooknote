@@ -34,7 +34,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import tools.jackson.databind.JsonNode;
 
-/** Owner retry (FR-015–FR-018, SC-004; spec US2 scenarios 3–8). Defaults: 60 s cooldown, 5 retries. */
+/** Owner retry. Defaults: 60 s cooldown, 5 retries. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Import({PostgresTestcontainer.class, MutableTestClock.class})
 class RetryIT {

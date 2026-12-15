@@ -164,7 +164,7 @@ describe('deleteEntry', () => {
   });
 });
 
-// 012: the form's settings, and the two new refusals of Retry.
+// The form's settings, and the two new refusals of Retry.
 describe('getSubmissionSettings', () => {
   it('reads the settings', async () => {
     const value = {

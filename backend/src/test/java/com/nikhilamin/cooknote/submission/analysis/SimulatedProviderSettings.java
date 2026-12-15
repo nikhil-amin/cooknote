@@ -8,7 +8,7 @@ import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.core.env.MapPropertySource;
 
 /**
- * Test only (014 research R7): with {@code cooknote.test.simulated-provider=true}, which the {@code
+ * Test only: with {@code cooknote.test.simulated-provider=true}, which the {@code
  * test} profile sets, the analyzer is the real live one pointed at one simulated provider for the
  * whole test JVM. These values come first, so nothing in the developer's environment can send a test
  * to a real service. Listed in {@code src/test/resources/META-INF/spring.factories}.

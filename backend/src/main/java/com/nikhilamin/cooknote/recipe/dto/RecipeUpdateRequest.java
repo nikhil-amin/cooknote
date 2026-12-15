@@ -9,7 +9,7 @@ import tools.jackson.databind.JsonNode;
 
 /**
  * Body of {@code PUT /api/v1/recipes/{id}}: the full recipe content plus the version that was
- * loaded (contracts/recipes-api.md). Unknown members are ignored. Minutes are read as JSON so
+ * loaded. Unknown members are ignored. Minutes are read as JSON so
  * that a non-whole number is reported as a field error, not a parse error.
  */
 public record RecipeUpdateRequest(
@@ -47,6 +47,6 @@ public record RecipeUpdateRequest(
 
     @Override
     public String toString() {
-        return "RecipeUpdateRequest[]"; // never recipe contents (FR-019)
+        return "RecipeUpdateRequest[]"; // never recipe contents
     }
 }

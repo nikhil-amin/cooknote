@@ -42,12 +42,12 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Runs analyses (ADR-0007, research R4, R5): claim in a short transaction, analyse outside any
+ * Runs analyses: claim in a short transaction, analyse outside any
  * transaction on a virtual thread with the configured timeout, validate, then complete in a short
  * transaction fenced by the attempt number. Every outcome ends the {@code PROCESSING} state except
  * a crash, which {@link AnalysisRecovery} handles. Each claim also records a usage row, finished
- * with what the answer used (012 research R7). When AI analysis is not set up there is no analyzer
- * and nothing is claimed, so entries wait (014 research R2).
+ * with what the answer used. When AI analysis is not set up there is no analyzer
+ * and nothing is claimed, so entries wait.
  */
 @Component
 public class AnalysisWorker implements DisposableBean {
@@ -109,7 +109,7 @@ public class AnalysisWorker implements DisposableBean {
 
     /**
      * Claims and analyses pending submissions in the calling thread until none is left. Used by
-     * tests, which run with the poller disabled (research R3).
+     * tests, which run with the poller disabled.
      *
      * @return the number of submissions processed
      */
@@ -127,7 +127,7 @@ public class AnalysisWorker implements DisposableBean {
     /**
      * Claims up to {@code limit} pending submissions and records their attempts, in one
      * transaction. An attempt the budget or the owner's daily limit stops is finished here, without
-     * any call, and comes back marked as blocked (012 research R8).
+     * any call, and comes back marked as blocked.
      */
     public List<Claimed> claim(int limit) {
         if (analyzer == null) {
@@ -221,7 +221,7 @@ public class AnalysisWorker implements DisposableBean {
                 }
             }
         } catch (RuntimeException ex) {
-            // Our own code failed after (or around) the analyzer call (research R5).
+            // Our own code failed after (or around) the analyzer call.
             log.error("Unexpected error while completing an analysis [submissionId={}]", claimed.id(), ex);
             try {
                 completeFailed(
@@ -270,7 +270,7 @@ public class AnalysisWorker implements DisposableBean {
         }
     }
 
-    /** What a call that never answered may have cost (research R6). */
+    /** What a call that never answered may have cost. */
     private Usage estimate(Claimed claimed) {
         var info = configuredAnalyzer().info();
         int characters = characters(claimed.title()) + characters(claimed.ingredients()) + characters(claimed.method());
@@ -292,7 +292,7 @@ public class AnalysisWorker implements DisposableBean {
     }
 
     /**
-     * Saves a valid result as a private recipe at once (research R3, Constitution V): one
+     * Saves a valid result as a private recipe at once: one
      * transaction, fenced by the attempt number, moves the entry to SAVED, creates the recipe under
      * the reserved ID and moves its photo. A result that does not make a saveable recipe fails.
      */

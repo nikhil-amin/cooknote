@@ -28,7 +28,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
-/** Spec US1, FR-003, SC-006: registration rules, race translation and events. */
+/** Registration rules, race translation and events. */
 class AccountServiceRegisterTest {
 
     private static final Instant NOW = Instant.parse("2026-12-10T10:00:00Z");

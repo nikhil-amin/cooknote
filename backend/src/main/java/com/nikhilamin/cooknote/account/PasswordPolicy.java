@@ -6,7 +6,7 @@ import java.util.function.Predicate;
 import org.springframework.stereotype.Component;
 
 /**
- * Password rules (FR-010, FR-011, data-model.md Validation). Length is counted in Unicode code
+ * Password rules. Length is counted in Unicode code
  * points; the password is used exactly as typed (spaces are kept). At most one problem is
  * reported per field, in rule order.
  */

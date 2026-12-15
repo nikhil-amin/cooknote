@@ -5,7 +5,7 @@ import java.time.Instant;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
-/** A recipe's visibility after a change (005 contracts/recipes-api.md). */
+/** A recipe's visibility after a change. */
 public record RecipeVisibilityResponse(
         UUID id, RecipeVisibility visibility, @Nullable Instant publishedAt) {
 

@@ -5,8 +5,7 @@ import java.util.Arrays;
 import java.util.Optional;
 
 /**
- * Reads what the checks need from an image's own header bytes, without any decoder (research R3,
- * R4): the format from its signature, the pixel size, whether it is animated and its EXIF
+ * Reads what the checks need from an image's own header bytes, without any decoder: the format from its signature, the pixel size, whether it is animated and its EXIF
  * orientation. Every read is bounds-checked; malformed input gives an empty result, never an
  * exception.
  */
@@ -14,7 +13,7 @@ final class ImageHeaders {
 
     private ImageHeaders() {}
 
-    /** The three accepted formats and their declared types (FR-006). */
+    /** The three accepted formats and their declared types. */
     enum Format {
         JPEG("image/jpeg"),
         PNG("image/png"),
@@ -46,7 +45,7 @@ final class ImageHeaders {
     private static final byte[] EXIF_PREFIX = {'E', 'x', 'i', 'f', 0, 0};
     private static final int EXIF_ORIENTATION_TAG = 0x0112;
 
-    /** The format the content's signature shows, whatever was declared (research R3 step 3). */
+    /** The format the content's signature shows, whatever was declared. */
     static Optional<Format> sniff(byte[] bytes) {
         if (bytes.length >= 3 && u8(bytes, 0) == 0xFF && u8(bytes, 1) == 0xD8 && u8(bytes, 2) == 0xFF) {
             return Optional.of(Format.JPEG);

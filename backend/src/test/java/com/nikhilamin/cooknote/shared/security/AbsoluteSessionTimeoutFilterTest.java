@@ -25,7 +25,6 @@ import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 
-/** FR-019, research R4. */
 class AbsoluteSessionTimeoutFilterTest {
 
     private static final Instant NOW = Instant.parse("2026-12-24T12:00:00Z");

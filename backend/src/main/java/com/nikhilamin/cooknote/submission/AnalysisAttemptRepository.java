@@ -9,9 +9,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
 /**
- * SQL for {@code analysis_attempt}, the history of every analysis run (FR-018, data-model.md
- * analysis_attempt.*). Failure details are built from rule names and field paths only (research
- * R7, R17). Transactions are the caller's.
+ * SQL for {@code analysis_attempt}, the history of every analysis run. Failure details are built from rule names and field paths only. Transactions are the caller's.
  */
 @Repository
 public class AnalysisAttemptRepository {
@@ -71,7 +69,7 @@ public class AnalysisAttemptRepository {
                 .update();
     }
 
-    /** Marks an attempt whose lease expired as interrupted (FR-019). */
+    /** Marks an attempt whose lease expired as interrupted. */
     public int interrupt(UUID submissionId, int attemptNo, Instant now) {
         return finish(
                 submissionId, attemptNo, AttemptOutcome.INTERRUPTED, FailureCategory.INTERRUPTED, "lease expired", now);

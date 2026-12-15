@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Public profiles (007 contracts/profiles-api.md). No sign-in is needed, and the caller is never
+ * Public profiles. No sign-in is needed, and the caller is never
  * looked at: everyone, the profile's owner included, gets the same answer. Nothing may be cached,
  * so a recipe made private leaves the profile at once.
  */
@@ -34,7 +34,7 @@ public class ProfileController {
     @Operation(
             summary = "View a user's profile",
             description = "No sign-in needed. The username, in any letter case, and the number of published"
-                    + " recipes. Unknown, deleted and malformed addresses are all 404 (007 FR-001–FR-007).")
+                    + " recipes. Unknown, deleted and malformed addresses are all 404.")
     public ResponseEntity<ProfileSummary> summary(@PathVariable("username") String username) {
         return noStore(service.summary(username));
     }
@@ -42,8 +42,8 @@ public class ProfileController {
     @GetMapping(path = "/{username}/recipes", produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(
             summary = "List a user's published recipes",
-            description = "No sign-in needed. Newest published first; pass nextCursor back as cursor for the"
-                    + " next page (007 FR-004, FR-005).")
+            description =
+                    "No sign-in needed. Newest published first; pass nextCursor back as cursor for the next page.")
     public ResponseEntity<ProfileRecipesPage> recipes(
             @PathVariable("username") String username,
             @RequestParam(name = "cursor", required = false) @Nullable String cursor,

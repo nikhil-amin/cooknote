@@ -1,5 +1,5 @@
 // The design system first, so each feature's own stylesheet (imported by its components) comes
-// after it and can add layout on top (ADR-0016).
+// after it and can add layout on top.
 import './styles/fonts.css';
 import './styles/tokens.css';
 import './styles/global.css';

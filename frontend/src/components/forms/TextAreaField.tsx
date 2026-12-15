@@ -27,7 +27,7 @@ const NUMBER = new Intl.NumberFormat('en');
 /**
  * Multi-line input with a visible label, an optional hint, an error linked for assistive
  * technology and an optional character count, announced politely only within 10% of the limit
- * (contracts/ui-screens.md "New shared components").
+ *.
  */
 export function TextAreaField({
   id,

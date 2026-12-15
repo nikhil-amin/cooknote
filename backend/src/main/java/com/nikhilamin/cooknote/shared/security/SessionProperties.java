@@ -4,7 +4,7 @@ import java.time.Duration;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
- * Session timeouts (FR-019, OD-04, research R4). {@code idleTimeout} is bound from
+ * Session timeouts. {@code idleTimeout} is bound from
  * {@code server.servlet.session.timeout} through application.yaml, so Spring Session and this
  * class always agree on it. Startup fails if the absolute timeout is shorter than the idle one.
  */

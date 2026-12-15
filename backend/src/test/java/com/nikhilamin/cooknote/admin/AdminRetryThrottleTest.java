@@ -7,7 +7,7 @@ import java.time.Duration;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
-/** The sliding minute per administrator (FR-016, research R6). */
+/** The sliding minute per administrator. */
 class AdminRetryThrottleTest {
 
     private final MutableClock clock = new MutableClock();

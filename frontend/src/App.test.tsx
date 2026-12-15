@@ -15,7 +15,7 @@ function Path() {
   return <output data-testid="path">{useLocation().pathname}</output>;
 }
 
-describe('App redirects from the addresses before feature 010', () => {
+describe('App redirects from the addresses before the three-field entry form', () => {
   it.each([
     ['/submissions', '/'],
     ['/submissions/abc', '/in-review/abc'],

@@ -37,7 +37,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import tools.jackson.databind.JsonNode;
 
-/** Making a recipe public and private (005 FR-002–FR-006; contracts/recipes-api.md). */
+/** Making a recipe public and private. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Import({PostgresTestcontainer.class, MutableTestClock.class})
 @ExtendWith(OutputCaptureExtension.class)
@@ -114,7 +114,7 @@ class RecipeVisibilityIT {
         }
     }
 
-    /** FR-004, spec Q3: a visibility change is not an edit. */
+    /** A visibility change is not an edit. */
     @Test
     void aVisibilityChangeLeavesContentVersionAndUpdatedTimeAlone() {
         try (User user = newUser(port, jdbc, "NotAnEdit")) {
@@ -169,7 +169,7 @@ class RecipeVisibilityIT {
         }
     }
 
-    /** SC-006: only the owner can change visibility. */
+    /** Only the owner can change visibility. */
     @Test
     void anotherUsersUnknownAndMalformedIdsAreNotFound() {
         try (User owner = newUser(port, jdbc, "Owner");
@@ -218,7 +218,7 @@ class RecipeVisibilityIT {
         }
     }
 
-    /** Spec Q1, US3 scenario 6: republishing is a new publication, at the top of Explore. */
+    /** Republishing is a new publication, at the top of Explore. */
     @Test
     void republishingGetsANewTimeAndTheTopOfExplore() {
         // Other tests publish with a later clock; they must not outrank this one.
@@ -307,7 +307,7 @@ class RecipeVisibilityIT {
         }
     }
 
-    /** 006 FR-011: making a recipe private removes its bookmarks; the answer is as before. */
+    /** Making a recipe private removes its bookmarks; the answer is as before. */
     @Test
     void makingPrivateRemovesTheBookmarks() {
         try (User owner = newUser(port, jdbc, "Saved");

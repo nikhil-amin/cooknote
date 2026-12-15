@@ -6,7 +6,7 @@ import { PublicLayout } from './PublicLayout';
 import { SignedInLayout } from './SignedInLayout';
 
 /**
- * The frame of the screens open to everyone: it depends on who is looking (005 research R11). A
+ * The frame of the screens open to everyone: it depends on who is looking. A
  * user whose session ends here is sent to Login, as on every other screen.
  */
 export function OpenLayout() {
@@ -20,7 +20,7 @@ export function OpenLayout() {
   if (auth.status === 'loading') {
     return <LoadingSession />;
   }
-  // An administrator gets the public frame, with a way to their own area (009 research R4).
+  // An administrator gets the public frame, with a way to their own area.
   if (auth.status === 'signed-in') {
     return auth.role === 'ADMIN' ? <PublicLayout /> : <SignedInLayout />;
   }

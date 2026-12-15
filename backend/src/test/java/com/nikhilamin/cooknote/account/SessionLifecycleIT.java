@@ -19,7 +19,7 @@ import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.TestPropertySource;
 
-/** FR-019 (idle and absolute timeouts), FR-021 (sessions survive a restart), SC-004. */
+/** Idle and absolute session timeouts, and sessions surviving a restart. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Import({PostgresTestcontainer.class, MutableTestClock.class})
 class SessionLifecycleIT {

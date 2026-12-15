@@ -25,7 +25,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import tools.jackson.databind.JsonNode;
 
-/** Add, get and list (010 contracts/submissions-api.md; FR-001 to FR-006, FR-020). */
+/** Add, get and list. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Import({PostgresTestcontainer.class, MutableTestClock.class})
 class SubmissionApiIT {
@@ -141,7 +141,7 @@ class SubmissionApiIT {
                     "entry:TOO_LONG");
             assertNoSubmissions(client);
 
-            // Each field at its own limit, within the total of 12,000 (012 FR-009).
+            // Each field at its own limit, within the total of 12,000.
             submit(client, EMOJI.repeat(200), EMOJI.repeat(5_000), EMOJI.repeat(6_800));
             UUID id = submit(client, EMOJI.repeat(200), EMOJI.repeat(1_800), EMOJI.repeat(10_000));
             assertThat(method(jdbc, id)).isEqualTo(EMOJI.repeat(10_000));
@@ -192,7 +192,7 @@ class SubmissionApiIT {
         }
     }
 
-    // --- List (FR-020) ----------------------------------------------------------------------
+    // --- List ----------------------------------------------------------------------
 
     @Test
     void listShowsOnlyTheOwnersUnfinishedEntriesNewestFirst() {
@@ -281,7 +281,7 @@ class SubmissionApiIT {
         return Map.of("title", title, "ingredients", ingredients, "method", method);
     }
 
-    /** An entry from before feature 010, with one text, submitted {@code minutesAgo}. */
+    /** An entry from before the three-field entry form (V12), with one text, submitted {@code minutesAgo}. */
     private void insertOldEntry(ApiClient client, String text, int minutesAgo) {
         UUID existing = submit(client, RECIPE);
         jdbc.update("""

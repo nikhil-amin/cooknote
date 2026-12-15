@@ -13,13 +13,12 @@ interface Props {
 }
 
 /**
- * Saves another user's public recipe, or removes it from Saved (006 FR-005; contracts/ui-screens.md
- * "Public recipe view"). A visitor is asked to log in first.
+ * Saves another user's public recipe, or removes it from Saved. A visitor is asked to log in first.
  */
 export function SaveRecipeButton(props: Props) {
   const auth = useAuth();
 
-  // Saving belongs to users; an administrator is offered nothing (009 research R4).
+  // Saving belongs to users; an administrator is offered nothing.
   if (auth.role === 'ADMIN') {
     return null;
   }

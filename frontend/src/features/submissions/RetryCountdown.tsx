@@ -11,7 +11,7 @@ export interface RetryCountdownProps {
 
 /**
  * "You can retry in N s", counted down each second. Screen readers hear it only when it starts and
- * when retrying becomes possible, not every second (contracts/ui-screens.md). Give it a new `key`
+ * when retrying becomes possible, not every second. Give it a new `key`
  * to start again.
  */
 export function RetryCountdown({ seconds, onElapsed, quiet = false }: RetryCountdownProps) {

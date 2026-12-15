@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-/** A validated Explore request (data-model.md ExploreQuery). */
+/** A validated Explore request. */
 class ExploreQueryTest {
 
     private static void assertRefused(Runnable query, String field, String code) {
@@ -98,7 +98,7 @@ class ExploreQueryTest {
         assertRefused(() -> ExploreQuery.of(null, classification, null, null), "classification", "INVALID");
     }
 
-    /** Every character of the search matches itself (research R8). */
+    /** Every character of the search matches itself. */
     @Test
     void escapesTheLikeWildcards() {
         assertThat(search("50%_off\\").likePattern()).isEqualTo("%50\\%\\_off\\\\%");

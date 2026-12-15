@@ -23,7 +23,7 @@ type FocusTarget = { to: 'card'; id: string } | { to: 'empty' | 'more' | 'end' }
 
 const recipes = (count: number) => (count === 1 ? 'recipe' : 'recipes');
 
-/** The user's saved recipes, newest saved first (006 FR-006–FR-009). */
+/** The user's saved recipes, newest saved first. */
 export function SavedPage() {
   const [load, setLoad] = useState<Load>({ state: 'loading' });
   const [attempt, setAttempt] = useState(0);

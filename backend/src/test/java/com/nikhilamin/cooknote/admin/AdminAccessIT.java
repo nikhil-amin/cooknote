@@ -19,7 +19,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
-/** Every admin capability refuses anonymous and {@code USER} callers (SC-001, FR-004). */
+/** Every admin capability refuses anonymous and {@code USER} callers. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Import(PostgresTestcontainer.class)
 class AdminAccessIT {

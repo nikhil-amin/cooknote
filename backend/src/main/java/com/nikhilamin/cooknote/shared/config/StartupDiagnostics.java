@@ -20,10 +20,9 @@ import org.springframework.stereotype.Component;
 
 /**
  * Logs where the application is running against once it is ready: active profiles, database
- * host, port and name, the current schema version, the session timeouts (FR-019) and the
- * analysis settings (003 contracts/configuration.md, 014 research R6), the photo folder (008
- * research R6) and whether the admin bootstrap is enabled (009). Never logs usernames or passwords
- * (FR-014), and names removed settings without their values.
+ * host, port and name, the current schema version, the session timeouts and the
+ * analysis settings, the photo folder and whether the admin bootstrap is enabled. Never logs usernames or passwords
+ *, and names removed settings without their values.
  */
 @Component
 public class StartupDiagnostics {

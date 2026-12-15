@@ -17,11 +17,11 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Recovers analyses whose lease expired (FR-019, research R8): every 30 seconds and once when the
+ * Recovers analyses whose lease expired: every 30 seconds and once when the
  * application is ready. Within {@code maxRecoveries} the submission goes back to
  * {@code PENDING_ANALYSIS}; beyond it, {@code FAILED} with {@code INTERRUPTED}. Rows whose lease
  * has not expired are never touched, so a restart never steals another instance's work. While no
- * analyzer is configured an entry always goes back to waiting and never fails (014 research R3).
+ * analyzer is configured an entry always goes back to waiting and never fails.
  */
 @Component
 public class AnalysisRecovery {

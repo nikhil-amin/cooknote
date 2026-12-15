@@ -22,7 +22,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 
 /**
  * An administrator account is for administration only, and the admin area is for administrators
- * only (FR-004, FR-007; contracts/admin-api.md "Access rules").
+ * only.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Import(PostgresTestcontainer.class)

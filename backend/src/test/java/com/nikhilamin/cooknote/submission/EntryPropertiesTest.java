@@ -10,7 +10,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.boot.context.properties.source.MapConfigurationPropertySource;
 
-/** 012 contracts/configuration.md: the total character limit of an entry. */
+/** The total character limit of an entry. */
 class EntryPropertiesTest {
 
     private static EntryProperties bind(int max) {

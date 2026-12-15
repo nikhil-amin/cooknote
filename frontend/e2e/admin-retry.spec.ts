@@ -11,7 +11,7 @@ import {
   uniqueOnce,
 } from './helpers';
 
-// Journey §7.8 (009 SC-002, SC-003): an administrator finds a failed analysis from the dashboard
+// Journey: an administrator finds a failed analysis from the dashboard
 // and retries it; the owner then has the recipe, saved and private. Needs
 // the app running against the simulated provider and an existing administrator.
 test('an administrator retries a failed analysis and the owner gets the recipe', async ({
@@ -39,7 +39,7 @@ test('an administrator retries a failed analysis and the owner gets the recipe',
   const admin = await openAnonymousPage(browser);
   await loginAsAdmin(admin);
 
-  // Three presses from the dashboard: the figure, the submission, Retry (SC-002 allows four).
+  // Three presses from the dashboard: the figure, the submission, Retry (four are allowed).
   await admin.getByRole('link', { name: 'View failed submissions' }).click();
   await admin.getByRole('link', { name: new RegExp(`^${marker}`) }).click();
   await admin.getByRole('button', { name: 'Retry analysis' }).click();
@@ -49,7 +49,7 @@ test('an administrator retries a failed analysis and the owner gets the recipe',
     admin.getByRole('heading', { level: 1, name: 'This submission no longer exists' }),
   ).toBeVisible({ timeout: 20_000 });
 
-  // An administrator has no user screens and saves nothing (FR-007).
+  // An administrator has no user screens and saves nothing.
   await admin.goto('/');
   await expect(admin).toHaveURL(/\/admin$/);
   await admin.goto('/explore');

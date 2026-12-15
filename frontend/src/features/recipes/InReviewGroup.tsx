@@ -4,7 +4,7 @@ import { usePolling } from '../submissions/usePolling';
 import { EntryCard } from './EntryCard';
 import './recipes.css';
 
-/** The longest wait between two looks while something is being reviewed (research R11). */
+/** The longest wait between two looks while something is being reviewed. */
 const MAX_POLL_DELAY_MS = 5_000;
 
 interface Entries {
@@ -15,7 +15,7 @@ interface Entries {
 }
 
 /**
- * The owner's unfinished entries above My Recipes (010 FR-010, contracts/ui-screens.md). It keeps
+ * The owner's unfinished entries above My Recipes. It keeps
  * watching while hidden, so a finished recipe still appears in a filtered list.
  */
 export function InReviewGroup({

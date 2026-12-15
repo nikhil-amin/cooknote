@@ -17,8 +17,7 @@ import org.springframework.ai.model.tool.StructuredOutputChatOptions;
 import org.springframework.core.io.ClassPathResource;
 
 /**
- * Asks any Spring AI chat model to structure one recipe (013 research R3 to R7, ADR-0018,
- * contracts/analyzer-contract.md). Only the three texts are sent. The answer is returned as it came;
+ * Asks any Spring AI chat model to structure one recipe. Only the three texts are sent. The answer is returned as it came;
  * {@link DraftValidator} decides whether it is usable. No provider type appears here.
  */
 public class ChatModelRecipeAnalyzer implements RecipeAnalyzer {

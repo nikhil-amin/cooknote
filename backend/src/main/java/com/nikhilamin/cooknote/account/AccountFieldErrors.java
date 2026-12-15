@@ -2,7 +2,7 @@ package com.nikhilamin.cooknote.account;
 
 import com.nikhilamin.cooknote.shared.web.FieldError;
 
-/** Field error codes and user-facing messages from contracts/accounts-api.md. */
+/** Account field error codes and their user-facing messages. */
 final class AccountFieldErrors {
 
     static final String USERNAME_INVALID = "USERNAME_INVALID";

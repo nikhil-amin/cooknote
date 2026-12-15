@@ -7,10 +7,9 @@ import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 
 /**
- * Removes photo files only once the database change that frees them is final (data-model.md
- * "Events", research R11, ADR-0011): after commit for replaced, removed and deleted photos, after
+ * Removes photo files only once the database change that frees them is final: after commit for replaced, removed and deleted photos, after
  * rollback for files written by a change that did not happen. A failure is logged and never reaches
- * the caller; the hourly sweep removes what is left (research R12).
+ * the caller; the hourly sweep removes what is left.
  */
 @Component
 class PhotoFileCleanup {
@@ -41,7 +40,7 @@ class PhotoFileCleanup {
         }
     }
 
-    /** The row went with the recipe by cascade (FR-016). */
+    /** The row went with the recipe by cascade. */
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     void on(RecipeDeleted deleted) {
         try {
@@ -51,7 +50,7 @@ class PhotoFileCleanup {
         }
     }
 
-    /** The rows went with the account's recipes by cascade (FR-017). */
+    /** The rows went with the account's recipes by cascade. */
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     void on(AccountDeleted deleted) {
         try {

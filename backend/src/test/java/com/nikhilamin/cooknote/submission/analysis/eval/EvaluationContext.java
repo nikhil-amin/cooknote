@@ -16,7 +16,7 @@ import org.springframework.context.annotation.Import;
 
 /**
  * Only the live analyzer, set up as the app sets it up: the same {@code application.yaml}, settings
- * and Spring AI auto-configuration, with no database and no web server (013 research R11).
+ * and Spring AI auto-configuration, with no database and no web server.
  */
 public final class EvaluationContext {
 

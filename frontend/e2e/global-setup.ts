@@ -1,6 +1,6 @@
 /**
  * Stops the run unless the app under test uses the simulated provider, so no journey can ever send
- * a recipe to a real one (014 FR-013, research R9). It registers a throwaway account and reads the
+ * a recipe to a real one. It registers a throwaway account and reads the
  * entry settings; it submits nothing.
  */
 import { type FullConfig, request } from '@playwright/test';

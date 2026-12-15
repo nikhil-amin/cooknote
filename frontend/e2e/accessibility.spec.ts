@@ -18,8 +18,8 @@ import {
   uniqueOnce,
 } from './helpers';
 
-// SC-008 (WCAG 2.2 AA), FR-031 (no horizontal scrolling, primary action visible), FR-032 (44 px).
-// 011 SC-004: also the narrowest supported phone, 320 px (WCAG 1.4.10 reflow).
+// WCAG 2.2 AA, no horizontal scrolling, primary action visible, 44 px touch targets.
+// Also the narrowest supported phone, 320 px (WCAG 1.4.10 reflow).
 const VIEWPORTS = [
   { name: 'narrow', width: 320, height: 640 },
   { name: 'mobile', width: 390, height: 844 },
@@ -49,7 +49,7 @@ const SIGNED_IN: Screen[] = [
   { path: '/account/delete', primary: 'Delete my account', errorState: true },
 ];
 
-// The recipe screen that needs no data (SC-011).
+// The recipe screen that needs no data.
 const RECIPE_SCREENS: Screen[] = [
   { path: '/recipes/new', primary: 'Add recipe', errorState: true },
 ];
@@ -108,7 +108,7 @@ for (const viewport of VIEWPORTS) {
   });
 }
 
-// SC-011: Add Recipe and every state of a recipe in review. Needs the backend to run with
+// Add Recipe and every state of a recipe in review. Needs the backend to run with
 // the app running against the simulated provider.
 for (const viewport of VIEWPORTS) {
   test.describe(`AI recipe screens, ${viewport.name}`, () => {
@@ -119,7 +119,7 @@ for (const viewport of VIEWPORTS) {
       await registerViaUi(page, uniqueUsername('AxeCook'));
       const label = (name: string) => `${name} (${viewport.name})`;
 
-      // 012 SC-007: scan the form as it is with the live analyzer on. The settings are answered by
+      // Scan the form as it is with the live analyzer on. The settings are answered by
       // the test, so no provider is involved.
       await page.route(
         (url) => url.pathname === '/api/v1/submissions/settings',
@@ -136,7 +136,7 @@ for (const viewport of VIEWPORTS) {
         await expect(notice).toBeVisible();
       }
 
-      // 013 SC-004: the other notice, for a model on this server.
+      // The other notice, for a model on this server.
       const hosted = '**/api/v1/submissions/settings';
       await page.route(hosted, (route) =>
         route.fulfill({ json: { maxEntryCharacters: 12000, aiProvider: null, aiLocal: true } }),
@@ -191,7 +191,7 @@ for (const viewport of VIEWPORTS) {
   });
 }
 
-// 005 SC-009: visibility on the details screen, the make-private dialog, Explore in each of its
+// Visibility on the details screen, the make-private dialog, Explore in each of its
 // states and the public view.
 for (const viewport of VIEWPORTS) {
   test.describe(`publishing and Explore screens, ${viewport.name}`, () => {
@@ -218,7 +218,7 @@ for (const viewport of VIEWPORTS) {
       await expect(dialog).toBeVisible();
       await expectAccessible(page, label('make-private dialog'));
       // axe reports text in its own background colour as "incomplete", not as a violation.
-      // 011: the destructive action is outlined in the error colour until it is focused.
+      // The destructive action is outlined in the error colour until it is focused.
       await expect(dialog.getByRole('button', { name: 'Make private' })).toHaveCSS(
         'color',
         'rgb(138, 42, 31)',
@@ -270,7 +270,7 @@ for (const viewport of VIEWPORTS) {
   });
 }
 
-// 007 SC-007: a profile with recipes, an empty one, not found and the personal profile.
+// A profile with recipes, an empty one, not found and the personal profile.
 for (const viewport of VIEWPORTS) {
   test.describe(`profile screens, ${viewport.name}`, () => {
     const size = { width: viewport.width, height: viewport.height };
@@ -316,7 +316,7 @@ for (const viewport of VIEWPORTS) {
   });
 }
 
-// 004 SC-010: My Recipes, details, the delete dialog and Edit, including the phone bottom bar.
+// My Recipes, details, the delete dialog and Edit, including the phone bottom bar.
 for (const viewport of VIEWPORTS) {
   test.describe(`recipe management screens, ${viewport.name}`, () => {
     test.use({ viewport: { width: viewport.width, height: viewport.height } });
@@ -371,7 +371,7 @@ for (const viewport of VIEWPORTS) {
   });
 }
 
-// 006 SC-008: the save control in both states, and Saved with cards and empty.
+// The save control in both states, and Saved with cards and empty.
 for (const viewport of VIEWPORTS) {
   test.describe(`saved recipes screens, ${viewport.name}`, () => {
     const size = { width: viewport.width, height: viewport.height };
@@ -412,7 +412,7 @@ for (const viewport of VIEWPORTS) {
   });
 }
 
-// 008 FR-022: the photo picker (empty, attached, refused), recipe details with and without a photo,
+// The photo picker (empty, attached, refused), recipe details with and without a photo,
 // the remove dialog, and cards with a thumbnail.
 for (const viewport of VIEWPORTS) {
   test.describe(`recipe photo screens, ${viewport.name}`, () => {
@@ -469,7 +469,7 @@ for (const viewport of VIEWPORTS) {
   });
 }
 
-// 009 SC-009: the administration screens, and what a user sees at their address.
+// The administration screens, and what a user sees at their address.
 for (const viewport of VIEWPORTS) {
   test.describe(`admin screens, ${viewport.name}`, () => {
     test.use({ viewport: { width: viewport.width, height: viewport.height } });

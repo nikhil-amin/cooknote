@@ -6,8 +6,7 @@ import { SignedInLayout } from '../../components/SignedInLayout';
 import { NoAccessPage } from './NoAccessPage';
 
 /**
- * Shows the admin area to administrators only (009 FR-004, FR-007; contracts/ui-screens.md
- * "Guards and redirects"). This is convenience: the server refuses everyone else whatever the
+ * Shows the admin area to administrators only. This is convenience: the server refuses everyone else whatever the
  * browser shows. The area's own pages are not even rendered for others, so they request nothing.
  */
 export function RequireAdmin({ children }: { children: ReactNode }) {

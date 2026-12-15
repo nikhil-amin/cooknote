@@ -17,7 +17,7 @@ import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.context.ConfigurableApplicationContext;
 
 /**
- * The real background path with the poller on (FR-006, SC-002). The application is started and
+ * The real background path with the poller on. The application is started and
  * closed by this test, outside the cached test contexts, so its poller never runs during other
  * test classes. (A {@code @DirtiesContext} context would stop the shared container on close.)
  */

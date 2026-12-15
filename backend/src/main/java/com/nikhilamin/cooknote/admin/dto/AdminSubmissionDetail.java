@@ -7,9 +7,9 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
 /**
- * An unfinished submission as an administrator sees it (contracts/admin-api.md). There is
- * deliberately no recipe or photo member (FR-014). Title and ingredients are null only for
- * entries created before feature 010.
+ * An unfinished submission as an administrator sees it. There is
+ * deliberately no recipe or photo member. Title and ingredients are null only for
+ * entries created before the three-field entry form (V12).
  */
 public record AdminSubmissionDetail(
         UUID id,

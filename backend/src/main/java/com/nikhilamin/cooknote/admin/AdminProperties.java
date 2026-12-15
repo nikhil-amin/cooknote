@@ -4,9 +4,9 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 
 /**
- * Admin area settings (contracts/configuration.md).
+ * Admin area settings.
  *
- * @param retryLimitPerMinute analysis retries one administrator may request per minute (FR-016)
+ * @param retryLimitPerMinute analysis retries one administrator may request per minute
  */
 @ConfigurationProperties("cooknote.admin")
 public record AdminProperties(@DefaultValue("30") int retryLimitPerMinute) {

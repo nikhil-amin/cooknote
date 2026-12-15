@@ -24,8 +24,8 @@ import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
- * SC-003: Explore answers in under a second with 10,000 public recipes from 100 users and 10,000
- * private ones, and uses its indexes (research R8).
+ * Explore answers in under a second with 10,000 public recipes from 100 users and 10,000
+ * private ones, and uses its indexes.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Import(PostgresTestcontainer.class)

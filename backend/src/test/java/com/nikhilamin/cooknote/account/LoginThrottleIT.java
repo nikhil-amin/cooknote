@@ -11,7 +11,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.context.TestPropertySource;
 
 /**
- * SC-005, FR-014. Uses its own context with the default per-username limit (5) and a per-client
+ * Login throttling. Uses its own context with the default per-username limit (5) and a per-client
  * limit high enough that failures here never affect other test classes.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)

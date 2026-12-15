@@ -10,8 +10,7 @@ import org.springframework.security.web.csrf.CsrfException;
 import org.springframework.stereotype.Component;
 
 /**
- * 403 as problem JSON. A missing or wrong CSRF token gives {@code CSRF_TOKEN_INVALID} (research
- * R11); the request is refused before it reaches a controller, so nothing changes.
+ * 403 as problem JSON. A missing or wrong CSRF token gives {@code CSRF_TOKEN_INVALID}; the request is refused before it reaches a controller, so nothing changes.
  */
 @Component
 public class ProblemDetailAccessDeniedHandler implements AccessDeniedHandler {

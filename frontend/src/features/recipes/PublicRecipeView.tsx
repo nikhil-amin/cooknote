@@ -14,15 +14,15 @@ import { RecipeUnavailable } from './RecipeUnavailable';
 import { ShareRecipe } from './ShareRecipe';
 import './recipes.css';
 
-/** The Explore query the visitor came from, kept in the navigation state (005 FR-019). */
+/** The Explore query the visitor came from, kept in the navigation state. */
 function exploreSearchOf(state: unknown): string {
   const value = (state as { exploreSearch?: unknown } | null)?.exploreSearch;
   return typeof value === 'string' && value.startsWith('?') ? value : '';
 }
 
 /**
- * A public recipe, read-only (005 FR-008; contracts/ui-screens.md "Public recipe view"), which
- * others can save (006 FR-005).
+ * A public recipe, read-only, which
+ * others can save.
  */
 export function PublicRecipeView({ recipe }: { recipe: PublicRecipe }) {
   const state: unknown = useLocation().state;

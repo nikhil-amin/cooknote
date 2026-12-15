@@ -14,7 +14,7 @@ public interface RecipeRepository extends JpaRepository<Recipe, UUID> {
 
     boolean existsByIdAndOwnerId(UUID id, UUID ownerId);
 
-    /** Locks the row until the transaction ends, so deletes are serialised (ADR-0011). */
+    /** Locks the row until the transaction ends, so deletes are serialised. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select r from Recipe r where r.id = :id and r.ownerId = :ownerId")
     Optional<Recipe> findByIdAndOwnerIdForUpdate(@Param("id") UUID id, @Param("ownerId") UUID ownerId);

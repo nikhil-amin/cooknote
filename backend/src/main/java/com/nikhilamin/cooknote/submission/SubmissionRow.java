@@ -6,8 +6,8 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
 /**
- * One {@code submission} row as read by its owner (data-model.md submission.*). {@code title} and
- * {@code ingredients} are null only for entries created before feature 010.
+ * One {@code submission} row as read by its owner. {@code title} and
+ * {@code ingredients} are null only for entries created before the three-field entry form (V12).
  */
 public record SubmissionRow(
         UUID id,
@@ -30,7 +30,7 @@ public record SubmissionRow(
 
     @Override
     public String toString() {
-        // Never the texts (FR-021).
+        // Never the texts.
         return "SubmissionRow[id=" + id + ", status=" + status + ", attemptCount=" + attemptCount + "]";
     }
 }

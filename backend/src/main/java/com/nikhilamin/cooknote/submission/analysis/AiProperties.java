@@ -8,7 +8,7 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
- * The AI settings (013 contracts/configuration.md, research R8). Startup fails with a message naming
+ * The AI settings. Startup fails with a message naming
  * the setting if a value is wrong or missing; the key itself is never part of a message.
  *
  * @param provider a Spring AI chat model ID, or {@code none} (default) when AI analysis is not set
@@ -178,7 +178,7 @@ public record AiProperties(
         return name.length() <= 50 ? name : name.substring(0, 50);
     }
 
-    /** Whether a model is set up to analyse recipes. Without one, entries wait (014 FR-003). */
+    /** Whether a model is set up to analyse recipes. Without one, entries wait. */
     public boolean configured() {
         return !AnalyzerDefaults.NOT_CONFIGURED.equals(provider);
     }

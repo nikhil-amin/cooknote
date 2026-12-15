@@ -24,7 +24,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * The live analyzer against both included provider kinds, each built by Spring AI's own
- * auto-configuration from {@code .env}-style settings only (013 research R3 to R7). No test calls a
+ * auto-configuration from {@code .env}-style settings only. No test calls a
  * real API.
  */
 @ExtendWith(OutputCaptureExtension.class)

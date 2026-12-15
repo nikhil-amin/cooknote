@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { type Answer, createSimulator } from './rules.ts';
 
-/** 014 contracts/simulated-provider.md: the shared examples (as in the Java test) and every mode. */
+/** The shared examples (as in the Java test) and every mode. */
 function request(title: string, ingredients: string, method: string): string {
   const content =
     `<title>${title}</title>\n<ingredients>${ingredients}</ingredients>\n` +

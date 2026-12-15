@@ -1,27 +1,9 @@
 <!--
 Sync Impact Report
-- Version change: 2.1.0 → 3.0.0 (MAJOR: a rule is removed)
-- Modified principles: V. Trustworthy AI Processing. The deterministic fake analyzer is no longer
-  the default or the test analyzer: recipes are analysed only by a configured live analyzer,
-  without one entries wait, and automated tests use simulated provider servers. "fake or real" is
-  now "real or simulated". Technology table row "AI" updated. Approved by the project owner with
-  the feature 014 spec on 2026-12-14.
-- Added sections: none. Removed sections: none.
-- Templates requiring updates: .specify/templates/*.md ✅ no references to the changed wording.
-- Follow-up: requirements.md (FR-AI-19, FR-AI-20, FR-AI-27, FR-ADM-03, NFR-DEV-01), ADR-0019,
-  notes on ADR-0004, ADR-0005 and ADR-0018, and CLAUDE.md, in feature 014
-  (specs/014-remove-fake-analyzer).
-- Previous:
-- Version change: 2.0.1 → 2.1.0 (MINOR: Principle V's live-AI condition generalised)
-- Modified principles: V. Trustworthy AI Processing, last bullet. A live AI call now needs an
-  accepted ADR that sets the rules for choosing the provider, the model and the cost limits
-  (ADR-0018), instead of an ADR naming one provider and model. Technology table row "AI" updated.
-  Approved by the project owner with the feature 013 spec on 2026-12-14.
-- Added sections: none. Removed sections: none.
-- Templates requiring updates: .specify/templates/*.md ✅ no references to the changed wording.
-- Follow-up: requirements.md (FR-AI-19, FR-AI-20, FR-AI-25, FR-AI-26, FR-ADM-03, NFR-DEV-01, §9,
-  OD-01 note), ADR-0005 note and CLAUDE.md, in feature 013 (specs/013-provider-agnostic-ai).
-- Previous: 2.0.0 → 2.0.1 (PATCH, technology table wording, feature 012, 2026-12-13).
+- Version change: 3.0.0 → 3.0.1 (PATCH: document paths only; no principle changes meaning)
+- Product requirements moved to docs/product.md and decisions (ADRs) to the Decisions table in
+  docs/architecture.md, keeping their numbers; specs/ folders of finished features removed.
+  Needs the project owner's approval at review of the cleanup branch.
 -->
 
 # CookNote Constitution
@@ -45,7 +27,7 @@ feature cohesive and avoid dependency cycles between artificial modules.
 
 ### II. Simplicity and Scope Discipline
 
-- Every feature MUST trace to a requirement in `docs/product/requirements.md`.
+- Every feature MUST trace to the product description in `docs/product.md`.
 - Features listed as MVP exclusions MUST NOT be built, partially built, hidden behind
   flags, or anticipated with unused tables, columns or endpoints.
 - New dependencies, abstractions, modules or infrastructure MUST be justified in the
@@ -65,7 +47,8 @@ actively defended.
 - Persistence, transactions, locking and API behaviour MUST have integration tests against
   real PostgreSQL via Testcontainers; in-memory database substitutes MUST NOT be used.
 - Frontend components with behaviour MUST have component tests; the critical user journeys
-  in the requirements MUST be covered by end-to-end tests before the MVP is declared done.
+  (register and add a recipe, publish, save, edit, make private, delete, owner and admin retry,
+  account deletion) MUST be covered by end-to-end tests before the MVP is declared done.
 - Tests for a change SHOULD be written before or alongside the implementation, and MUST
   fail without it.
 - Tests MUST NOT be reported as passing unless they were actually executed; failures are
@@ -146,7 +129,8 @@ Rationale: reproducible local builds are the foundation for every later stage.
 
 ### VIII. Explicit Decisions and Approval Gates
 
-- Significant architecture or technology decisions MUST be recorded as ADRs in `docs/adr/`;
+- Significant architecture or technology decisions MUST be recorded as numbered decisions (ADRs)
+  in `docs/architecture.md`;
   a decision is binding only once the project owner accepts it.
 - Product requirements MUST NOT be changed, and product decisions MUST NOT be made, without
   the project owner's approval.
@@ -170,7 +154,7 @@ the owner decides.
 | Authentication | Server-side sessions (Spring Security; Spring Session JDBC evaluated) | ADR-0006 |
 | AI | `RecipeAnalyzer` contract; one live analyzer over any Spring AI chat model, configured by the owner; simulated providers in tests | ADR-0005, ADR-0018, ADR-0019 |
 | Async processing | PostgreSQL-backed job state; no message broker | ADR-0007 |
-| API | REST under `/api/v1`, OpenAPI documentation, consistent error responses | Requirements NFR-DEV-04 |
+| API | REST under `/api/v1`, OpenAPI documentation, consistent error responses | `docs/product.md` |
 
 Changing any baseline requires an accepted ADR and, where a principle is affected, a
 constitution amendment.
@@ -180,8 +164,8 @@ constitution amendment.
 **Document hierarchy** (ADR-0001). Precedence when documents conflict:
 
 1. This constitution — permanent engineering principles.
-2. `docs/product/requirements.md` — product scope, rules and exclusions.
-3. Accepted ADRs in `docs/adr/` — architecture and technology decisions.
+2. `docs/product.md` — product scope, rules and exclusions.
+3. Accepted decisions in `docs/architecture.md` — architecture and technology.
 4. Spec Kit feature artifacts in `specs/###-feature/`.
 5. `CLAUDE.md` — repository working instructions.
 
@@ -197,10 +181,10 @@ review; nothing is merged automatically.
 
 **Definition of done** for a feature:
 
-- All tasks complete and traced to requirement IDs.
+- All tasks complete and traced to the product description.
 - All automated tests written for the feature pass when executed locally.
 - No secrets, credentials or debug leftovers in the change.
-- Documentation, ADRs and the example configuration updated where behaviour or setup changed.
+- Documentation, decisions and the example configuration updated where behaviour or setup changed.
 - Owner has reviewed the change.
 
 **Deferred decisions.** CI/CD is deferred (ADR-0010); the repository MUST remain CI-ready.
@@ -222,4 +206,4 @@ assumed or added without that decision.
 - Runtime working guidance for AI assistants lives in `CLAUDE.md` and MUST NOT contradict
   this constitution.
 
-**Version**: 3.0.0 | **Ratified**: 2026-12-07 | **Last Amended**: 2026-12-14
+**Version**: 3.0.1 | **Ratified**: 2026-12-07 | **Last Amended**: 2026-12-14

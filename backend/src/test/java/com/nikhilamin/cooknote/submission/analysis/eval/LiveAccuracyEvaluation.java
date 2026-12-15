@@ -21,7 +21,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.context.ConfigurableApplicationContext;
 
 /**
- * The owner's accuracy evaluation against the configured live model (013 research R11, FR-AI-25). It
+ * The owner's accuracy evaluation against the configured live model. It
  * sends the examples in {@code ai-eval/} to that provider and may cost money, so {@code verify} never
  * runs it: {@code ./mvnw -Pai-eval test}, with the {@code COOKNOTE_ANALYZER} and
  * {@code COOKNOTE_AI_*} settings in the environment or the root {@code .env}.

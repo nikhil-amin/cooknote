@@ -1,6 +1,6 @@
 import type { Role } from './authContext';
 
-/** Routes a user may be sent back to after login (002–007, 009 contracts/ui-screens.md). */
+/** Routes a user may be sent back to after login. */
 const ALLOWED = new Set([
   '/',
   '/account',
@@ -37,7 +37,7 @@ const ADMIN_ROUTE =
 
 /**
  * Returns `value` only if it is one of the app's own routes; anything else (other sites,
- * protocol-relative URLs, unknown paths) becomes `/`, which prevents open redirects (FR-030).
+ * protocol-relative URLs, unknown paths) becomes `/`, which prevents open redirects.
  */
 export function safeReturnTo(value: string | null | undefined): string {
   if (value === null || value === undefined) {
@@ -56,7 +56,7 @@ export function safeReturnTo(value: string | null | undefined): string {
 
 /**
  * Where a signed-in account goes after login. An administrator has only the administration area
- * (009 research R4); a user sent back to it is told there that they have no access.
+ *; a user sent back to it is told there that they have no access.
  */
 export function landingPath(role: Role | null, returnTo: string | null): string {
   const target = safeReturnTo(returnTo);

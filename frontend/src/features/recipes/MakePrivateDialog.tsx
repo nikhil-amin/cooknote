@@ -4,8 +4,8 @@ import { Icon, type IconName } from '../../components/icons/Icon';
 import { setVisibility, type VisibilityState } from './recipesApi';
 import './recipes.css';
 
-/** The FR-PUB-05 confirmation text, unchanged. */
-export const MAKE_PRIVATE_WARNING =
+/** The confirmation text. */
+const MAKE_PRIVATE_WARNING =
   'Making this recipe private will remove it from the Saved collections of everyone who ' +
   'bookmarked it.';
 
@@ -21,7 +21,7 @@ export interface MakePrivateTrigger {
 }
 
 /**
- * The Make private button and its confirmation (005 FR-005, research R13), built like the delete
+ * The Make private button and its confirmation, built like the delete
  * confirmation: a native modal dialog that keeps focus inside and the page behind it inert.
  */
 export function MakePrivateDialog({

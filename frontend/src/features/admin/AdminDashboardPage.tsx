@@ -9,7 +9,7 @@ import './admin.css';
 
 type Load = { state: 'loading' } | { state: 'error' } | { state: 'loaded'; figures: AdminFigures };
 
-/** The current figures (009 FR-010; contracts/ui-screens.md "Admin dashboard"). */
+/** The current figures. */
 export function AdminDashboardPage() {
   const [load, setLoad] = useState<Load>({ state: 'loading' });
   const [busy, setBusy] = useState(false);

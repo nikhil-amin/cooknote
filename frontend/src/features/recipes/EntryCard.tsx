@@ -5,7 +5,7 @@ import type { SubmissionSummary } from '../submissions/submissionsApi';
 
 /**
  * One unfinished entry as an "unsealed" packet: dashed while in review, solid with the error
- * colour when it needs attention, and its state always in words and an icon (FR-013). The whole
+ * colour when it needs attention, and its state always in words and an icon. The whole
  * packet is one link.
  */
 export function EntryCard({ entry }: { entry: SubmissionSummary }) {

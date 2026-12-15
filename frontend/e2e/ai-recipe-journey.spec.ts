@@ -9,8 +9,8 @@ import {
   uniqueUsername,
 } from './helpers';
 
-// Journey §7.1 (010 US1, US2): write a recipe, find it saved and private, then publish it from its
-// card (SC-001, SC-002).
+// Journey: write a recipe, find it saved and private, then publish it from its
+// card.
 test('add a recipe in your own words and find it saved in My Recipes', async ({ page }) => {
   const start = Date.now();
   await registerViaUi(page, uniqueUsername('Cook'));
@@ -30,13 +30,13 @@ test('add a recipe in your own words and find it saved in My Recipes', async ({ 
     page.getByText('Recipe added. It will appear in My Recipes, private', { exact: false }),
   ).toBeVisible();
 
-  // SC-002: the recipe is there within 10 s of Add recipe, with nothing to review.
+  // The recipe is there within 10 s of Add recipe, with nothing to review.
   const recipe = page.getByRole('link', { name: 'Paneer tomato curry', exact: true });
   await expect(recipe).toBeVisible({ timeout: 10_000 });
   expect(Date.now() - added).toBeLessThan(10_000);
   await expect(page.getByRole('heading', { name: /^In review/ })).toHaveCount(0);
 
-  // SC-004: nothing is published by the analysis itself.
+  // Nothing is published by the analysis itself.
   await page.goto('/explore?q=Paneer%20tomato%20curry');
   await expect(page.getByRole('heading', { level: 1, name: 'Explore' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Paneer tomato curry' })).toHaveCount(0);
@@ -61,6 +61,6 @@ test('add a recipe in your own words and find it saved in My Recipes', async ({ 
   await expect(page.getByRole('list', { name: 'Steps' }).getByRole('listitem')).toHaveCount(6);
   await expect(page.getByRole('img', { name: 'Photo of Paneer tomato curry' })).toBeVisible();
 
-  // SC-001: the whole journey takes under 2 minutes.
+  // The whole journey takes under 2 minutes.
   expect(Date.now() - start).toBeLessThan(120_000);
 });

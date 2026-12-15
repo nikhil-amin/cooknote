@@ -3,7 +3,7 @@ package com.nikhilamin.cooknote.submission.analysis;
 import org.jspecify.annotations.Nullable;
 
 /**
- * What an analyzer returns (012 contracts/analyzer-contract.md). The usage is present whenever the
+ * What an analyzer returns. The usage is present whenever the
  * provider answered.
  */
 public sealed interface AnalyzerResult {

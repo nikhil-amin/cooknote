@@ -2,20 +2,18 @@ package com.nikhilamin.cooknote.recipe;
 
 import com.nikhilamin.cooknote.shared.web.FieldError;
 import com.nikhilamin.cooknote.shared.web.KeysetCursor;
+import com.nikhilamin.cooknote.shared.web.PageSize;
 import com.nikhilamin.cooknote.shared.web.ValidationFailedException;
 import java.util.ArrayList;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 
-/** A validated Explore request (005 data-model.md ExploreQuery, research R8). */
+/** A validated Explore request. */
 public record ExploreQuery(
         @Nullable String q,
         @Nullable String classification,
         @Nullable KeysetCursor cursor,
         int size) {
-
-    public static final int SIZE_DEFAULT = 20;
-    public static final int SIZE_MAX = 50;
 
     /**
      * The query from request parameters; absent ones are {@code null}. Search text and
@@ -39,11 +37,7 @@ public record ExploreQuery(
             errors.add(new FieldError("classification", RecipeContentRules.INVALID, "Choose Veg or Non-veg."));
         }
         KeysetCursor after = cursor == null ? null : KeysetCursor.decode(cursor, errors);
-        int pageSize = size == null ? SIZE_DEFAULT : size;
-        if (pageSize < 1 || pageSize > SIZE_MAX) {
-            errors.add(new FieldError(
-                    "size", RecipeContentRules.OUT_OF_RANGE, "The page size must be from 1 to " + SIZE_MAX + "."));
-        }
+        int pageSize = PageSize.check(size, errors);
 
         if (!errors.isEmpty()) {
             throw new ValidationFailedException(errors);
@@ -62,7 +56,7 @@ public record ExploreQuery(
 
     @Override
     public String toString() {
-        // Search text must never reach a log (FR-023).
+        // Search text must never reach a log.
         return "ExploreQuery[classification=" + classification + ", size=" + size + "]";
     }
 }

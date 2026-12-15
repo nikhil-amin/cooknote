@@ -16,7 +16,7 @@ const heading = (page: Page, name: string) => page.getByRole('heading', { level:
 const creatorLink = (page: Page, username: string) =>
   page.getByRole('link', { name: `${username}, view profile` });
 
-// 007 SC-001, SC-006: find a creator's profile from their recipe, and keep it accurate.
+// Find a creator's profile from their recipe, and keep it accurate.
 test('reach a profile from a recipe, Explore and Saved, and follow a rename', async ({
   page,
   browser,
@@ -32,7 +32,7 @@ test('reach a profile from a recipe, Explore and Saved, and follow a rename', as
   const recipeUrl = await openMyRecipeViaUi(page, shared);
   await publishRecipeViaUi(page);
 
-  // SC-001: one action from the recipe to the profile and its recipes, in under 2 s.
+  // One action from the recipe to the profile and its recipes, in under 2 s.
   const visitor = await openAnonymousPage(browser);
   await visitor.goto(recipeUrl);
   await expect(creatorLink(visitor, cook)).toBeVisible();

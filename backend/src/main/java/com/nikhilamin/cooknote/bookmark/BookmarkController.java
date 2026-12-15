@@ -23,7 +23,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * The signed-in user's saved recipes (006 contracts/bookmarks-api.md). No endpoint takes a user ID:
+ * The signed-in user's saved recipes. No endpoint takes a user ID:
  * each acts on the caller's own bookmarks.
  */
 @RestController
@@ -41,7 +41,7 @@ public class BookmarkController {
     @Operation(
             summary = "Saved recipes",
             description = "Newest saved first, with each recipe's current values; pass nextCursor back as cursor"
-                    + " for the next page (006 FR-006–FR-008).")
+                    + " for the next page.")
     public ResponseEntity<SavedPage> list(
             @RequestParam(name = "cursor", required = false) @Nullable String cursor,
             @RequestParam(name = "size", required = false) @Nullable Integer size,
@@ -50,7 +50,7 @@ public class BookmarkController {
     }
 
     @GetMapping(path = "/{recipeId}", produces = MediaType.APPLICATION_JSON_VALUE)
-    @Operation(summary = "Whether a recipe is saved", description = "For the caller only (006 FR-005).")
+    @Operation(summary = "Whether a recipe is saved", description = "For the caller only.")
     public ResponseEntity<BookmarkState> state(
             @PathVariable("recipeId") String recipeId,
             @Parameter(hidden = true) @AuthenticationPrincipal AccountPrincipal principal) {
@@ -61,7 +61,7 @@ public class BookmarkController {
     @PutMapping(path = "/{recipeId}", produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(
             summary = "Save a recipe",
-            description = "Another user's public recipe only. Saving it again changes nothing (006 FR-001, FR-002).")
+            description = "Another user's public recipe only. Saving it again changes nothing.")
     public ResponseEntity<BookmarkState> save(
             @PathVariable("recipeId") String recipeId,
             @Parameter(hidden = true) @AuthenticationPrincipal AccountPrincipal principal) {
@@ -71,7 +71,7 @@ public class BookmarkController {
     @DeleteMapping(path = "/{recipeId}")
     @Operation(
             summary = "Remove a saved recipe",
-            description = "Succeeds whether or not the caller had saved it. The recipe is untouched (006 FR-004).")
+            description = "Succeeds whether or not the caller had saved it. The recipe is untouched.")
     public ResponseEntity<Void> remove(
             @PathVariable("recipeId") String recipeId,
             @Parameter(hidden = true) @AuthenticationPrincipal AccountPrincipal principal) {

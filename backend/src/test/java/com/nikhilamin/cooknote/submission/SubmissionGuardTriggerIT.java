@@ -20,7 +20,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
  * The database keeps the texts of an entry unchanged while it is being analysed or saved, and its
- * owner and reserved recipe ID always (010 research R1, data-model.md).
+ * owner and reserved recipe ID always.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Import(PostgresTestcontainer.class)

@@ -34,7 +34,7 @@ import org.springframework.test.context.TestPropertySource;
 
 /**
  * Runs every account action with known unique values and checks that no secret reaches the log,
- * while the security events do (FR-027, SC-007).
+ * while the security events do.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Import({PostgresTestcontainer.class, MutableTestClock.class})
@@ -122,7 +122,7 @@ class SensitiveLoggingIT {
                 .contains("event=ACCOUNT_DELETE outcome=SUCCESS");
     }
 
-    /** SC-010, FR-028, 010 FR-021: no title, ingredients, method or recipe content reaches the log. */
+    /** No title, ingredients, method or recipe content reaches the log. */
     @Test
     void submissionContentNeverReachesTheLog(CapturedOutput output) {
         String marker = "Zq" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
@@ -186,7 +186,7 @@ class SensitiveLoggingIT {
     }
 
     /**
-     * 009 FR-019, SC-008: what an administrator does puts no original text, failure detail, password
+     * What an administrator does puts no original text, failure detail, password
      * or session ID in the log, and no text in the audit log.
      */
     @Test
@@ -244,7 +244,7 @@ class SensitiveLoggingIT {
         }
     }
 
-    /** SC-009, FR-019: recipe names, contents and search text never reach the log; events do. */
+    /** Recipe names, contents and search text never reach the log; events do. */
     @Test
     void recipeContentAndSearchTextNeverReachTheLog(CapturedOutput output) {
         String marker = "Rq" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
@@ -277,7 +277,7 @@ class SensitiveLoggingIT {
                 .contains("event=SOURCE_SUBMISSION_DELETED submissionId=");
     }
 
-    /** 005 SC-008, FR-023: publishing and Explore log IDs only, never names or search text. */
+    /** Publishing and Explore log IDs only, never names or search text. */
     @Test
     void publishedContentAndExploreSearchTextNeverReachTheLog(CapturedOutput output) {
         String marker = "Pq" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
@@ -318,7 +318,7 @@ class SensitiveLoggingIT {
                 .contains("event=RECIPE_MADE_PRIVATE recipeId=" + recipe + " userId=");
     }
 
-    /** 006 SC-007, FR-017: saving, listing and removing bookmarks log IDs only. */
+    /** Saving, listing and removing bookmarks log IDs only. */
     @Test
     void savedRecipeContentNeverReachesTheLog(CapturedOutput output) {
         String marker = "Bq" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
@@ -350,7 +350,7 @@ class SensitiveLoggingIT {
                 .contains("event=BOOKMARKS_REMOVED_RECIPE_PRIVATE recipeId=" + recipe + " userId=");
     }
 
-    /** 007 FR-017: reading a profile logs no recipe content. */
+    /** Reading a profile logs no recipe content. */
     @Test
     void profileReadsNeverLogRecipeContent(CapturedOutput output) {
         String marker = "Fq" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
@@ -376,7 +376,7 @@ class SensitiveLoggingIT {
         client.csrfToken().ifPresent(secrets::add);
     }
 
-    /** 008 FR-015, research R16: photo events carry IDs, codes and sizes, never names, metadata or bytes. */
+    /** Photo events carry IDs, codes and sizes, never names, metadata or bytes. */
     @Test
     void photoUploadsNeverLogTheFileNameMetadataOrBytes(CapturedOutput output) {
         String marker = UUID.randomUUID().toString().replace("-", "").substring(0, 12);

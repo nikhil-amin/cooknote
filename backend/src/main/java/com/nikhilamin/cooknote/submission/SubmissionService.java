@@ -5,6 +5,7 @@ import com.nikhilamin.cooknote.photo.ProcessedPhoto;
 import com.nikhilamin.cooknote.recipe.RecipeContentRules;
 import com.nikhilamin.cooknote.recipe.dto.RecipePhoto;
 import com.nikhilamin.cooknote.shared.web.FieldError;
+import com.nikhilamin.cooknote.shared.web.PageSize;
 import com.nikhilamin.cooknote.shared.web.ValidationFailedException;
 import com.nikhilamin.cooknote.submission.SubmissionErrors.AnalysisNotConfiguredException;
 import com.nikhilamin.cooknote.submission.SubmissionErrors.AnalysisPausedException;
@@ -32,14 +33,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Entry use cases for the owner: add, read, list, edit, delete and retry (010 FR-001–FR-024). Every
+ * Entry use cases for the owner: add, read, list, edit, delete and retry. Every
  * operation is scoped to the signed-in owner; another user's entry is answered exactly like an
  * unknown one. An entry becomes a recipe only through {@link AnalysisWorker}.
  */
 @Service
 public class SubmissionService {
-
-    public static final int PAGE_SIZE_MAX = 50;
 
     private final SubmissionRepository submissions;
     private final PhotoService photoService;
@@ -71,8 +70,8 @@ public class SubmissionService {
 
     /**
      * Stores the texts exactly as sent, and the already checked photo, before any analysis, and
-     * queues the entry: all or nothing (FR-002, FR-003). The recipe ID is reserved now, so the
-     * photo files are written where they will stay (research R4).
+     * queues the entry: all or nothing. The recipe ID is reserved now, so the
+     * photo files are written where they will stay.
      */
     @Transactional
     public SubmissionResponse submit(UUID ownerId, EntryTexts texts, @Nullable ProcessedPhoto photo) {
@@ -100,10 +99,7 @@ public class SubmissionService {
         if (page < 0) {
             errors.add(new FieldError("page", RecipeContentRules.OUT_OF_RANGE, "Use a page number of 0 or more."));
         }
-        if (size < 1 || size > PAGE_SIZE_MAX) {
-            errors.add(new FieldError(
-                    "size", RecipeContentRules.OUT_OF_RANGE, "Use a page size from 1 to " + PAGE_SIZE_MAX + "."));
-        }
+        PageSize.check(size, errors);
         if (!errors.isEmpty()) {
             throw new ValidationFailedException(errors);
         }
@@ -125,7 +121,7 @@ public class SubmissionService {
 
     /**
      * Refuses, before a photo is processed, an edit that {@link #update} would refuse anyway, so
-     * nobody can make the server decode images for an entry they cannot change (008 FR-014).
+     * nobody can make the server decode images for an entry they cannot change.
      */
     @Transactional(readOnly = true)
     public void requireEditable(UUID ownerId, UUID id, int version) {
@@ -136,7 +132,7 @@ public class SubmissionService {
     }
 
     /**
-     * Changes the texts and the photo together (FR-013–FR-015, research R2, R7). The conditional
+     * Changes the texts and the photo together. The conditional
      * update decides, and locks the entry, so the analysis never starts in the middle of an edit.
      */
     @Transactional
@@ -158,8 +154,7 @@ public class SubmissionService {
     }
 
     /**
-     * Permanently removes a waiting or failed entry with its attempts and photo (FR-024, research
-     * R8). The photo files go after commit.
+     * Permanently removes a waiting or failed entry with its attempts and photo. The photo files go after commit.
      */
     @Transactional
     public void delete(UUID ownerId, UUID id) {
@@ -229,7 +224,7 @@ public class SubmissionService {
         }
     }
 
-    /** Refuses a retry that the analysis would only turn down again (012 FR-012, FR-013a). */
+    /** Refuses a retry that the analysis would only turn down again. */
     private void requireWithinLimits(UUID ownerId, UUID id, Instant now) {
         requireConfigured(ownerId, id);
         requireBudget(ownerId, id, now);
@@ -242,7 +237,7 @@ public class SubmissionService {
         }
     }
 
-    /** Refuses a retry while no analyzer could run it (014 FR-005). */
+    /** Refuses a retry while no analyzer could run it. */
     private void requireConfigured(UUID actorId, UUID id) {
         if (!ai.configured()) {
             events.record(Event.RETRY_REFUSED, id, actorId, null, null);
@@ -260,7 +255,7 @@ public class SubmissionService {
     }
 
     /**
-     * Administrator retry of anyone's failed submission (009 FR-015, FR-016, research R5). The
+     * Administrator retry of anyone's failed submission. The
      * owner's cooldown and limit do not apply. The row is locked before its status is read, so the
      * answer always matches the status the decision was made on.
      *
@@ -305,7 +300,7 @@ public class SubmissionService {
         };
     }
 
-    /** The API view of a row (contracts/submissions-api.md). */
+    /** The API view of a row. */
     private SubmissionResponse toResponse(UUID ownerId, SubmissionRow row) {
         SubmissionResponse.Failure failure = null;
         SubmissionResponse.Retry retry = null;

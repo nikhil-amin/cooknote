@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Stops what scripts\start-local.ps1 started: backend, frontend and database (NFR-DEV-01).
+    Stops what scripts\start-local.ps1 started: backend, frontend and database.
 
 .DESCRIPTION
     Ends every window that start-local.ps1 recorded (backend, frontend and, with -Simulated, the

@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { EmptyState } from '../../components/EmptyState';
 import { PageShell } from '../../components/PageShell';
 
-/** The one answer for every address without a profile (007 FR-007). */
+/** The one answer for every address without a profile. */
 export function ProfileNotFound({ children }: { children?: ReactNode }) {
   return (
     <PageShell title="Profile not found" wide>

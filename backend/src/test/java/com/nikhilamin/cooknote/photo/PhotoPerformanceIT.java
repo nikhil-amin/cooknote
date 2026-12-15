@@ -23,7 +23,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
- * SC-002: a phone photo of about 5 MB is ready to view within 5 seconds for 95% of uploads, measured
+ * A phone photo of about 5 MB is ready to view within 5 seconds for 95% of uploads, measured
  * from the start of the upload until its display version can be fetched.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)

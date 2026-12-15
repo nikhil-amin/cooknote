@@ -2,7 +2,7 @@ package com.nikhilamin.cooknote.submission.dto;
 
 import org.jspecify.annotations.Nullable;
 
-/** The {@code entry} part of {@code PUT /api/v1/submissions/{id}} (010 contracts/submissions-api.md). */
+/** The {@code entry} part of {@code PUT /api/v1/submissions/{id}}. */
 public record UpdateEntryRequest(
         @Nullable String title,
         @Nullable String ingredients,
@@ -12,6 +12,6 @@ public record UpdateEntryRequest(
 
     @Override
     public String toString() {
-        return "UpdateEntryRequest[version=" + version + "]"; // never the text (FR-021)
+        return "UpdateEntryRequest[version=" + version + "]"; // never the text
     }
 }

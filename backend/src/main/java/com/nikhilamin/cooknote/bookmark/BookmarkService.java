@@ -20,7 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * A user's saved recipes: references to other users' public recipes (006 FR-001–FR-008). Every
+ * A user's saved recipes: references to other users' public recipes. Every
  * method acts on the given user's bookmarks only.
  */
 @Service
@@ -47,7 +47,7 @@ public class BookmarkService {
     /**
      * Saves the recipe for the user; saving it again changes nothing. One transaction that locks
      * the recipe, so it cannot become private or be deleted between the check and the insert
-     * (ADR-0011, research R3).
+     *.
      */
     public BookmarkState save(UUID userId, UUID recipeId) {
         SaveOutcome outcome = transaction.execute(status -> applySave(userId, recipeId));
@@ -74,7 +74,7 @@ public class BookmarkService {
                 bookmarks.savedAt(userId, recipeId).orElseThrow());
     }
 
-    /** Removes the user's bookmark, if there is one, whatever the recipe's visibility (research R9). */
+    /** Removes the user's bookmark, if there is one, whatever the recipe's visibility. */
     public void remove(UUID userId, UUID recipeId) {
         boolean removed = transaction.execute(status -> bookmarks.delete(userId, recipeId));
         events.record(removed ? Event.BOOKMARK_REMOVED : Event.BOOKMARK_REMOVE_NOTHING, recipeId, userId);
@@ -86,7 +86,7 @@ public class BookmarkService {
         return new BookmarkState(recipeId.toString(), savedAt != null, savedAt);
     }
 
-    /** One page of Saved, newest saved first (FR-006, FR-008). */
+    /** One page of Saved, newest saved first. */
     @Transactional(readOnly = true)
     public SavedPage list(UUID userId, BookmarkListQuery query) {
         List<SavedRow> rows = bookmarks.page(userId, query.cursor(), query.size() + 1);

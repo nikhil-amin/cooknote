@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** The administrator's entry point (contracts/admin-api.md). */
+/** The administrator's entry point. */
 @RestController
 @RequestMapping("/api/v1/admin/dashboard")
 @Tag(name = "Admin", description = "Administrators only: dashboard and AI analysis management")
@@ -26,7 +26,7 @@ public class AdminDashboardController {
     @Operation(
             summary = "Dashboard figures",
             description = "Users (role USER), saved recipes, submissions waiting or in progress, and failed"
-                    + " submissions (FR-010).")
+                    + " submissions.")
     public ResponseEntity<AdminDashboard> dashboard() {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(service.dashboard());
     }

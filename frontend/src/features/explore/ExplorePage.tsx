@@ -38,7 +38,7 @@ type Load =
 
 const recipes = (count: number) => (count === 1 ? 'recipe' : 'recipes');
 
-/** Public recipes from everyone, newest published first (005 FR-012–FR-020). */
+/** Public recipes from everyone, newest published first. */
 export function ExplorePage() {
   const signedIn = useAuth().role === 'USER';
   const [searchParams, setSearchParams] = useSearchParams();

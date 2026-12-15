@@ -15,7 +15,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
-/** Spec FR-022; contracts/submissions-api.md "Save field errors"; research R12. */
 class RecipeContentRulesTest {
 
     private static final String EMOJI = "🍅";

@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import './recipes.css';
 
 /**
- * Share a public recipe (005 FR-011, research R13). Copy link is always offered, because desktop
+ * Share a public recipe. Copy link is always offered, because desktop
  * browsers also have a share sheet; where copying fails, the link is shown to copy by hand.
  */
 export function ShareRecipe({ recipeId, name }: { recipeId: string; name: string }) {

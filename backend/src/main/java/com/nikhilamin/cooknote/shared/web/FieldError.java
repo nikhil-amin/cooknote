@@ -1,8 +1,8 @@
 package com.nikhilamin.cooknote.shared.web;
 
 /**
- * One field problem inside a 400 {@code VALIDATION_FAILED} response ({@code errors[]} member,
- * ADR-0014 extension; 002 contracts/accounts-api.md).
+ * One field problem inside a 400 {@code VALIDATION_FAILED} response (the {@code errors[]}
+ * member).
  */
 public record FieldError(String field, String code, String message) {
 

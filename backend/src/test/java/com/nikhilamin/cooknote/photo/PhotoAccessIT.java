@@ -35,7 +35,7 @@ import tools.jackson.databind.node.ObjectNode;
 
 /**
  * Who may fetch a photo, as visibility changes over time, and what a served image carries
- * (contracts/photos-api.md {@code GET /photos/…}, spec US4, FR-013 to FR-015, SC-005, SC-007).
+ *.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Import({PostgresTestcontainer.class, MutableTestClock.class})

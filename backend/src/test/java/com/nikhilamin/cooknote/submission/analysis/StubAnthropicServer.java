@@ -23,7 +23,7 @@ import org.springframework.context.ConfigurableApplicationContext;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * A stand-in for the Anthropic Messages API on the loopback interface (012 research R12), so the
+ * A stand-in for the Anthropic Messages API on the loopback interface, so the
  * real SDK and Spring AI code paths run without a key or a paid call. Answers are queued; every
  * request body is recorded.
  */
@@ -114,7 +114,7 @@ public class StubAnthropicServer implements AutoCloseable {
         requests.clear();
     }
 
-    /** Settings as an {@code .env} from feature 012 gives them, with the selector the test profile sets. */
+    /** Settings as an older {@code .env} (Anthropic only) gives them, with the selector the test profile sets. */
     public List<String> settings() {
         return List.of(
                 "--spring.ai.model.chat=claude",
@@ -138,7 +138,7 @@ public class StubAnthropicServer implements AutoCloseable {
         ConnectionDetails db = PostgresTestcontainer.connectionDetails();
         List<String> arguments = new ArrayList<>(List.of(
                 "--server.port=0",
-                // The caller brings its own analyzer selector (014 research R7).
+                // The caller brings its own analyzer selector.
                 "--cooknote.test.simulated-provider=false",
                 "--spring.datasource.url=" + db.jdbcUrl(),
                 "--spring.datasource.username=" + db.username(),

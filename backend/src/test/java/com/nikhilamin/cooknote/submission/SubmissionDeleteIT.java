@@ -21,7 +21,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
-/** Deleting an unfinished entry (FR-017; 010 research R8). Its photo is in SubmissionPhotoIT. */
+/** Deleting an unfinished entry. Its photo is in SubmissionPhotoIT. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Import(PostgresTestcontainer.class)
 class SubmissionDeleteIT {

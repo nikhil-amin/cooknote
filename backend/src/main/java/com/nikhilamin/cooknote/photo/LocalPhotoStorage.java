@@ -18,7 +18,7 @@ import java.util.stream.Stream;
 import org.springframework.stereotype.Component;
 
 /**
- * Photo files on the local file system under {@code COOKNOTE_PHOTO_STORAGE_DIR} (research R6):
+ * Photo files on the local file system under {@code COOKNOTE_PHOTO_STORAGE_DIR}:
  *
  * <pre>
  * {root}/{ownerId}/{recipeId}/{photoId}-display.webp

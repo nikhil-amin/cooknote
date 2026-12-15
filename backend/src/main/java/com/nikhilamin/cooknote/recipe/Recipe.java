@@ -16,14 +16,14 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
 /**
- * A saved recipe (requirements §5, data-model.md recipe.*). It starts Private and only its owner
- * can publish it (005 FR-001, FR-002). Never serialized to the API.
+ * A saved recipe. It starts Private and only its owner
+ * can publish it. Never serialized to the API.
  */
 @Entity
 @Table(name = "recipe")
 public class Recipe {
 
-    /** Stable identifier for future URLs (BR-02). */
+    /** Stable identifier for future URLs. */
     @Id
     @Column(name = "id", nullable = false, updatable = false)
     private UUID id;
@@ -31,7 +31,7 @@ public class Recipe {
     @Column(name = "owner_id", nullable = false, updatable = false)
     private UUID ownerId;
 
-    /** One recipe per submission (SC-004). */
+    /** One recipe per submission. */
     @Column(name = "source_submission_id", nullable = false, updatable = false)
     private UUID sourceSubmissionId;
 
@@ -42,14 +42,14 @@ public class Recipe {
     @Column(name = "classification", nullable = false, length = 10)
     private String classification;
 
-    /** Null means "not specified" (BR-09, ADR-0009). */
+    /** Null means "not specified". */
     @Column(name = "prep_minutes")
     private @Nullable Integer prepMinutes;
 
     @Column(name = "cook_minutes")
     private @Nullable Integer cookMinutes;
 
-    /** Free text as written (OD-09). */
+    /** Free text as written. */
     @Column(name = "servings", length = 100)
     private @Nullable String servings;
 
@@ -72,16 +72,16 @@ public class Recipe {
 
     /**
      * PRIVATE or PUBLIC. Never written by an entity update, so an edit cannot revert a visibility
-     * change; {@link RecipeQueryRepository#setVisibility} is the only writer (005 research R3).
+     * change; {@link RecipeQueryRepository#setVisibility} is the only writer.
      */
     @Column(name = "visibility", nullable = false, updatable = false, length = 10)
     private String visibility;
 
-    /** When the recipe last became Public; null while Private (005 FR-003). */
+    /** When the recipe last became Public; null while Private. */
     @Column(name = "published_at", updatable = false)
     private @Nullable Instant publishedAt;
 
-    /** Optimistic lock (ADR-0011); null until first persisted, so Spring Data sees a new entity. */
+    /** Optimistic lock; null until first persisted, so Spring Data sees a new entity. */
     @Version
     @Column(name = "version", nullable = false)
     private Long version;
@@ -101,7 +101,7 @@ public class Recipe {
     }
 
     /**
-     * Replaces every editable value with validated and normalised content (FR-009). The ID, owner,
+     * Replaces every editable value with validated and normalised content. The ID, owner,
      * source and creation time never change.
      */
     void update(RecipeContent content, Instant now) {
@@ -117,7 +117,7 @@ public class Recipe {
         updatedAt = now;
     }
 
-    /** Derived, never stored (BR-09): the sum when both times are set, otherwise {@code null}. */
+    /** Derived, never stored: the sum when both times are set, otherwise {@code null}. */
     public @Nullable Integer totalMinutes() {
         return totalMinutes(prepMinutes, cookMinutes);
     }
@@ -188,7 +188,7 @@ public class Recipe {
 
     @Override
     public String toString() {
-        // No name or contents: entities can end up in log messages (FR-028).
+        // No name or contents: entities can end up in log messages.
         return "Recipe[id=" + id + "]";
     }
 }

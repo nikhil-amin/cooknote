@@ -52,7 +52,7 @@ describe('RecipePage', () => {
 
     expect(await screen.findByRole('link', { name: 'Edit' })).toBeVisible();
     expect(screen.getByRole('button', { name: 'Delete' })).toBeVisible();
-    // The owner is never offered Save (006 FR-005).
+    // The owner is never offered Save.
     expect(screen.queryByRole('button', { name: /^Save/ })).not.toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Visibility' })).toBeVisible();
     expect(asked()).toEqual([OWNER_PATH]);

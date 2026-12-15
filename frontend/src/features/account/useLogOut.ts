@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router';
 import { useAuth } from '../../auth/useAuth';
 import { logout } from './accountApi';
 
-/** Logging out, shared by Account settings and the personal profile (007 research R11). */
+/** Logging out, shared by Account settings and the personal profile. */
 export function useLogOut() {
   const { signedOut } = useAuth();
   const navigate = useNavigate();

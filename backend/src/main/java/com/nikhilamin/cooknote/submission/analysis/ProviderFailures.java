@@ -14,7 +14,7 @@ import org.springframework.http.HttpStatusCode;
 
 /**
  * Turns what any provider threw or reported into CookNote's failure categories, without naming a
- * provider type (013 research R6, R7). Details carry a status, a finish reason or a class name,
+ * provider type. Details carry a status, a finish reason or a class name,
  * never text, because an error body can quote the recipe.
  */
 final class ProviderFailures {
@@ -112,7 +112,7 @@ final class ProviderFailures {
         return cause.getClass().getPackageName().startsWith("com.fasterxml.jackson");
     }
 
-    /** The HTTP status an exception carries, found by the shape of its method (research R6). */
+    /** The HTTP status an exception carries, found by the shape of its method. */
     private static @Nullable Integer status(Throwable failure) {
         // The provider SDKs' exceptions have "int statusCode()", Spring's "getStatusCode()".
         for (String name : new String[] {"statusCode", "getStatusCode"}) {

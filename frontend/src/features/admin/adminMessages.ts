@@ -1,6 +1,6 @@
 import type { AdminStatus, AttemptOutcome, AttemptTrigger } from './adminApi';
 
-/** Every status is shown as words, never by colour alone (009 FR-021). */
+/** Every status is shown as words, never by colour alone. */
 export const STATUS_LABELS: Record<AdminStatus, string> = {
   PENDING_ANALYSIS: 'Waiting',
   PROCESSING: 'In progress',

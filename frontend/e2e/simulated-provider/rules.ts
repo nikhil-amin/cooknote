@@ -1,8 +1,8 @@
 /**
  * What the simulated provider answers to a chat completion request: a recipe built only from the
  * submitted texts, or the failure a `#sim:` line asks for. Test only, never part of the
- * application. The rules are in specs/014-remove-fake-analyzer/contracts/simulated-provider.md,
- * which the backend's `SimulatedRecipeAnswers` follows too.
+ * application. The rules are in docs/testing.md; the backend's
+ * `SimulatedRecipeAnswers` follows them too.
  */
 
 /** One answer of the simulated provider. */

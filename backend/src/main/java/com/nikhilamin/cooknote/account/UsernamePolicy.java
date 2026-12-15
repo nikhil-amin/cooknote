@@ -8,7 +8,7 @@ import java.util.regex.Pattern;
 import org.springframework.stereotype.Component;
 
 /**
- * Username rules (FR-005, FR-009, research R7). ASCII letters, digits and underscores only, which
+ * Username rules. ASCII letters, digits and underscores only, which
  * rules out look-alike characters. Input is never trimmed. A reserved name is not a field error:
  * it is reported as 409 USERNAME_UNAVAILABLE, the same as a taken name.
  */

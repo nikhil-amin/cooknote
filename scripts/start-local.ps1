@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Starts CookNote locally: database, backend and frontend (NFR-DEV-01).
+    Starts CookNote locally: database, backend and frontend.
 
 .DESCRIPTION
     1. Checks that the root .env exists and Docker is running.

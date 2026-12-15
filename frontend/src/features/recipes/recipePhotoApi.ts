@@ -3,7 +3,7 @@ import type { RecipePhoto } from '../../components/photo/types';
 import { toSubmissionFailure } from '../submissions/submissionsApi';
 import { type RecipeOutcome, recipeOutcome } from './recipesApi';
 
-/** What a photo change answers (008 contracts/photos-api.md `PUT /recipes/{id}/photo`). */
+/** What a photo change answers. */
 export interface PhotoChange {
   photo: RecipePhoto;
   /** The recipe's new updated time; its version does not change. */
@@ -12,7 +12,7 @@ export interface PhotoChange {
 
 const path = (id: string) => `/api/v1/recipes/${encodeURIComponent(id)}/photo`;
 
-/** PUT /api/v1/recipes/{id}/photo: adds or replaces the photo at once (FR-003). */
+/** PUT /api/v1/recipes/{id}/photo: adds or replaces the photo at once. */
 export async function setRecipePhoto(id: string, file: File): Promise<RecipeOutcome<PhotoChange>> {
   const form = new FormData();
   form.append('photo', file);

@@ -9,7 +9,7 @@ import org.springframework.boot.context.properties.bind.BindException;
 import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.boot.context.properties.source.MapConfigurationPropertySource;
 
-/** contracts/admin-api.md "Settings": the retry limit. */
+/** The retry limit. */
 class AdminPropertiesTest {
 
     private static AdminProperties bind(Map<String, String> values) {

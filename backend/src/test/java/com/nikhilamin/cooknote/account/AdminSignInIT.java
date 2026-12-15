@@ -18,7 +18,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
-/** Administrator sign-in, sign-out and password change, and their audit entries (FR-008, FR-018). */
+/** Administrator sign-in, sign-out and password change, and their audit entries. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Import(PostgresTestcontainer.class)
 class AdminSignInIT {

@@ -20,8 +20,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 /**
- * SC-006: with 10,000 users and 100,000 submissions, the dashboard and the status lists answer in
- * under two seconds, and a list uses its index (research R8).
+ * With 10,000 users and 100,000 submissions, the dashboard and the status lists answer in
+ * under two seconds, and a list uses its index.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Import(PostgresTestcontainer.class)

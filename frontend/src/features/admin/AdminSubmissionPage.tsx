@@ -45,8 +45,7 @@ function cameFrom(state: unknown): AdminStatus | null {
 }
 
 /**
- * One unfinished submission with its attempt history, and Retry for a failed one (009 FR-013,
- * FR-015, FR-017; contracts/ui-screens.md "Submission details").
+ * One unfinished submission with its attempt history, and Retry for a failed one.
  */
 export function AdminSubmissionPage() {
   const { id = '' } = useParams();
@@ -94,7 +93,7 @@ export function AdminSubmissionPage() {
 
   /**
    * Polls the unaudited status and reads the audited details again only when it has changed, so
-   * an open page does not add an audit entry on every poll (FR-018).
+   * an open page does not add an audit entry on every poll.
    */
   const follow = useCallback(async () => {
     const outcome = await getSubmissionState(id);
@@ -194,7 +193,7 @@ export function AdminSubmissionPage() {
       <div className="stack">
         {back}
         {load.state === 'loading' && <p className="loading-line">Loading submission…</p>}
-        {/* One polite live region for every result (FR-017, NFR-A11Y-01). */}
+        {/* One polite live region for every result. */}
         <p role="status" className={notice === null ? 'visually-hidden' : 'notice'}>
           {notice?.text}
         </p>

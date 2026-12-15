@@ -4,7 +4,7 @@ import java.time.Instant;
 
 /**
  * Body of {@code GET /api/v1/status}. The shape is identical for healthy (200) and degraded (503)
- * responses. It deliberately carries no versions, hostnames, messages or timings (FR-008).
+ * responses. It deliberately carries no versions, hostnames, messages or timings.
  */
 public record SystemStatusResponse(OverallStatus status, Components components, Instant checkedAt) {
 

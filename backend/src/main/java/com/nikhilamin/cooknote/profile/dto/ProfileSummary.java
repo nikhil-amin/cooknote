@@ -1,4 +1,4 @@
 package com.nikhilamin.cooknote.profile.dto;
 
-/** What a profile says about its user, and nothing more (contracts/profiles-api.md). */
+/** What a profile says about its user, and nothing more. */
 public record ProfileSummary(String username, long publishedRecipeCount) {}

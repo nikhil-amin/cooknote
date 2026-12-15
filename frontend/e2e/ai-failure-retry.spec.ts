@@ -9,8 +9,8 @@ import {
   uniqueOnce,
 } from './helpers';
 
-// Journey §7.7 (010 US3): a failed analysis keeps everything written, and the owner retries after
-// the cooldown (SC-005). Needs the app running against the simulated provider; waits
+// Journey: a failed analysis keeps everything written, and the owner retries after
+// the cooldown. Needs the app running against the simulated provider; waits
 // out the real 60 s cooldown.
 test('a failed analysis keeps the recipe and can be retried after the cooldown', async ({
   page,

@@ -24,7 +24,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import tools.jackson.databind.JsonNode;
 
 /**
- * The administrator's lists by status (FR-011, FR-012; research R8). The rows of this test are
+ * The administrator's lists by status. The rows of this test are
  * dated far in the future, so they head every list whatever other tests left behind.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)

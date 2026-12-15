@@ -1,5 +1,5 @@
 /*
- * Form fields (research R9; design-system §3 Fields). Page frame, buttons and notices are in
+ * Form fields. Page frame, buttons and notices are in
  * styles/components.css. `.form-summary` and `.field__toggle` are kept: tests use them.
  */
 
@@ -120,7 +120,7 @@ input[type='search'].field__input::-webkit-search-cancel-button {
   appearance: none;
 }
 
-/* Text areas start at their row count and grow with their content, capped (R9). */
+/* Text areas start at their row count and grow with their content, capped. */
 .field__textarea {
   min-height: auto;
   max-height: 60svh;

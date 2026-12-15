@@ -9,7 +9,7 @@ import { RecipeDetailsPage } from './RecipeDetailsPage';
 import { RecipeUnavailable } from './RecipeUnavailable';
 
 /**
- * The one address of a recipe (BR-02, 005 research R10). Its owner gets the details screen;
+ * The one address of a recipe. Its owner gets the details screen;
  * everyone else gets the public view, if the recipe is public.
  */
 export function RecipePage() {

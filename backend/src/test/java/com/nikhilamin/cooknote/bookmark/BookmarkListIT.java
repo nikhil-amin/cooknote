@@ -34,7 +34,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import tools.jackson.databind.JsonNode;
 
-/** The Saved list: order, paging and live values (006 FR-006–FR-008). */
+/** The Saved list: order, paging and live values. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Import({PostgresTestcontainer.class, MutableTestClock.class})
 class BookmarkListIT {
@@ -113,7 +113,7 @@ class BookmarkListIT {
         }
     }
 
-    /** 008 FR-011: saved cards carry the photo member; order and paging are unchanged by photos. */
+    /** Saved cards carry the photo member; order and paging are unchanged by photos. */
     @Test
     void cardsCarryThePhotoMemberAndPagingIsUnchanged() {
         try (User owner = newUser(port, jdbc, "PhotoCook");
@@ -191,7 +191,7 @@ class BookmarkListIT {
         }
     }
 
-    /** Spec edge case: removing cards between pages neither skips nor repeats a bookmark. */
+    /** Removing cards between pages neither skips nor repeats a bookmark. */
     @Test
     void removingBetweenPagesSkipsAndRepeatsNothing() {
         try (User owner = newUser(port, jdbc, "Cook");
@@ -228,7 +228,7 @@ class BookmarkListIT {
         }
     }
 
-    /** FR-006: even a stray row cannot show a private recipe. */
+    /** Even a stray row cannot show a private recipe. */
     @Test
     void neverListsAPrivateRecipe() {
         try (User owner = newUser(port, jdbc, "Cook");
@@ -239,7 +239,7 @@ class BookmarkListIT {
         }
     }
 
-    /** FR-007, FR-PRF-04: a bookmark is a reference, so the card shows what is true now. */
+    /** A bookmark is a reference, so the card shows what is true now. */
     @Test
     void showsTheCurrentNameDetailsAndUsername() {
         try (User owner = newUser(port, jdbc, "Cook");

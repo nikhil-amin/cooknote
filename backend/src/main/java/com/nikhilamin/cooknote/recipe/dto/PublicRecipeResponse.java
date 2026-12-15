@@ -6,8 +6,8 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
 /**
- * A public recipe as anyone sees it (005 contracts/public-recipes-api.md). It has no place for the
- * owner ID, version, edit times or source submission, so they cannot leak (FR-009).
+ * A public recipe as anyone sees it. It has no place for the
+ * owner ID, version, edit times or source submission, so they cannot leak.
  */
 public record PublicRecipeResponse(
         UUID id,

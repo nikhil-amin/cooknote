@@ -26,7 +26,7 @@ import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 
-/** Usage rows outlive what they were for and hold no text (012 FR-016, research R7, R9). */
+/** Usage rows outlive what they were for and hold no text. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Import(PostgresTestcontainer.class)
 @ExtendWith(OutputCaptureExtension.class)

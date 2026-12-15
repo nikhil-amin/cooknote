@@ -1,12 +1,12 @@
-/** What a photo may be, and what the user is told when it is not (008 contracts/photos-api.md). */
+/** What a photo may be, and what the user is told when it is not. */
 
 /** The types the file chooser offers and the browser accepts. */
-export const ACCEPTED_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
+const ACCEPTED_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
 
 export const ACCEPT_ATTRIBUTE = ACCEPTED_TYPES.join(',');
 
-/** 5 MiB, the server's limit (FR-006). */
-export const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+/** 5 MiB, the server's limit. */
+const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 
 export const PHOTO_LABEL = 'Finished-dish photo (optional)';
 
@@ -23,7 +23,7 @@ export const PHOTO_MESSAGES = {
 
 export type PhotoErrorCode = keyof typeof PHOTO_MESSAGES;
 
-/** Network or server failure while uploading (contracts/ui-screens.md). */
+/** Network or server failure while uploading. */
 export const PHOTO_UPLOAD_FAILED =
   'Your photo could not be uploaded. Check your connection and try again.';
 
@@ -37,13 +37,8 @@ export function isPhotoErrorCode(code: string | undefined): code is PhotoErrorCo
   return code !== undefined && code in PHOTO_MESSAGES;
 }
 
-/** The message for a photo error code from the server. */
-export function photoMessage(code: PhotoErrorCode): string {
-  return PHOTO_MESSAGES[code];
-}
-
 /**
- * The browser's own check of a chosen file (spec US1 scenario 4): the message to show, or null when
+ * The browser's own check of a chosen file: the message to show, or null when
  * the file may be sent. The server checks again, including the content.
  */
 export function checkPhotoFile(file: File): string | null {

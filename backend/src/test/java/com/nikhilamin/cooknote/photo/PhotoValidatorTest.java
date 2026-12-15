@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-/** One test per rule of research R3, in its order (FR-006 to FR-008). */
+/** One test per rule of {@link PhotoValidator}, in its order. */
 class PhotoValidatorTest {
 
     private final PhotoValidator validator = new PhotoValidator();

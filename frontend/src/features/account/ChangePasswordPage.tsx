@@ -12,13 +12,13 @@ const CHANGED = 'Password changed. Other devices have been signed out.';
 
 interface Props {
   /**
-   * Where the administration area sends the administrator back to (009 research R14). Without it
+   * Where the administration area sends the administrator back to. Without it
    * the page stays put after the change, and Cancel leads to Account settings.
    */
   returnTo?: string;
 }
 
-/** Change password (FR-013, FR-020; contracts/ui-screens.md). */
+/** Change password. */
 export function ChangePasswordPage({ returnTo }: Props) {
   const navigate = useNavigate();
   const [currentPassword, setCurrentPassword] = useState('');

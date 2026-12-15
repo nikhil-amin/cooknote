@@ -9,7 +9,7 @@ import org.springframework.stereotype.Repository;
 
 /**
  * Inserts audit entries. There is deliberately no update, delete or read: the log is append-only,
- * the database enforces it, and the MVP has no viewer (009 research R11).
+ * the database enforces it, and the MVP has no viewer.
  */
 @Repository
 public class AuditRepository {

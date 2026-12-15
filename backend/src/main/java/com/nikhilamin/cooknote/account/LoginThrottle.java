@@ -11,7 +11,7 @@ import java.util.Map;
 import org.springframework.stereotype.Component;
 
 /**
- * In-memory login throttle (FR-014, research R13). Failures are counted per (lowercase username,
+ * In-memory login throttle. Failures are counted per (lowercase username,
  * client address) and per client address within a window; reaching a limit blocks that key for
  * the block duration. Accounts are never locked, so nobody can lock another user out. Counters
  * are lost on restart, which is acceptable for the single-process MVP.

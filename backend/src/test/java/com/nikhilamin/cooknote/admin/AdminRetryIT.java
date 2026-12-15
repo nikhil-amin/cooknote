@@ -40,7 +40,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 /**
- * Administrator retry (FR-015, FR-016, SC-008; research R5). The owner limits are the defaults:
+ * Administrator retry. The owner limits are the defaults:
  * 60 s cooldown, 5 retries.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
@@ -362,7 +362,7 @@ class AdminRetryIT {
                     .containsExactly(
                             entry(adminId, id, "SUCCESS", null),
                             entry(adminId, id, "SUCCESS", null),
-                            // Analysed, so saved: administrators no longer see it (010).
+                            // Analysed, so saved: administrators no longer see it.
                             entry(adminId, id, "REFUSED", "SUBMISSION_NOT_FOUND"),
                             entry(adminId, unknown, "REFUSED", "SUBMISSION_NOT_FOUND"));
         }

@@ -26,7 +26,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/** The signed-in account. Every endpoint acts on the caller's own account only (FR-025). */
+/** The signed-in account. Every endpoint acts on the caller's own account only. */
 @RestController
 @RequestMapping("/api/v1/account")
 @Tag(name = "Accounts", description = "Registration and the signed-in account")
@@ -51,7 +51,7 @@ public class AccountController {
     @GetMapping(path = "/username-availability", produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(
             summary = "Check whether a username is available",
-            description = "Advisory only; the change re-checks. The caller's own name is available (FR-008).")
+            description = "Advisory only; the change re-checks. The caller's own name is available.")
     public ResponseEntity<UsernameAvailabilityResponse> usernameAvailability(
             @RequestParam("username") String candidate,
             @Parameter(hidden = true) @AuthenticationPrincipal AccountPrincipal principal) {
@@ -63,9 +63,7 @@ public class AccountController {
             path = "/username",
             consumes = MediaType.APPLICATION_JSON_VALUE,
             produces = MediaType.APPLICATION_JSON_VALUE)
-    @Operation(
-            summary = "Change the username",
-            description = "The account ID and the session stay the same (FR-008, FR-024).")
+    @Operation(summary = "Change the username", description = "The account ID and the session stay the same.")
     public ResponseEntity<AccountResponse> changeUsername(
             @Valid @RequestBody UsernameChangeRequest body,
             @Parameter(hidden = true) @AuthenticationPrincipal AccountPrincipal principal) {
@@ -76,7 +74,7 @@ public class AccountController {
     @PutMapping(path = "/password", consumes = MediaType.APPLICATION_JSON_VALUE)
     @Operation(
             summary = "Change the password",
-            description = "Ends every other session; this session gets a new ID and CSRF token (FR-013, FR-020).")
+            description = "Ends every other session; this session gets a new ID and CSRF token.")
     public ResponseEntity<Void> changePassword(
             @Valid @RequestBody PasswordChangeRequest body,
             @Parameter(hidden = true) @AuthenticationPrincipal AccountPrincipal principal,
@@ -96,8 +94,7 @@ public class AccountController {
     @PostMapping(path = "/deletion", consumes = MediaType.APPLICATION_JSON_VALUE)
     @Operation(
             summary = "Delete the account permanently",
-            description = "Removes the account and all its sessions in one transaction; the session cookie is"
-                    + " cleared (FR-016, FR-023).")
+            description = "Removes the account and all its sessions in one transaction; the session cookie is cleared.")
     public ResponseEntity<Void> delete(
             @Valid @RequestBody AccountDeletionRequest body,
             @Parameter(hidden = true) @AuthenticationPrincipal AccountPrincipal principal,

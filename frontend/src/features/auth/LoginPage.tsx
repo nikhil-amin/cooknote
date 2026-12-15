@@ -12,7 +12,7 @@ import { summaryItems } from './formHelpers';
 
 const FIELD_ORDER = ['username', 'password'];
 
-/** Login (FR-007, FR-014, FR-015, FR-030; contracts/ui-screens.md). */
+/** Login. */
 export function LoginPage() {
   const auth = useAuth();
   const navigate = useNavigate();

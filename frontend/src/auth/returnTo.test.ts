@@ -65,7 +65,7 @@ describe('safeReturnTo', () => {
   });
 });
 
-describe('safeReturnTo for the admin area (009)', () => {
+describe('safeReturnTo for the admin area', () => {
   it.each([
     '/admin',
     '/admin/password',

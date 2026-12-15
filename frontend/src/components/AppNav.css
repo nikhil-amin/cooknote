@@ -1,5 +1,5 @@
 /*
- * Signed-in frame and navigation (research R8; design-system §4): a bottom tab bar on phones, a
+ * Signed-in frame and navigation: a bottom tab bar on phones, a
  * sticky top bar from 48 rem. The current page has an underline and aria-current, never colour
  * alone.
  */

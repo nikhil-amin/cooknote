@@ -3,7 +3,7 @@ package com.nikhilamin.cooknote.recipe.dto;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
-/** One card of Explore (005 contracts/public-recipes-api.md). */
+/** One card of Explore. */
 public record PublicRecipeSummary(
         UUID id,
         String name,

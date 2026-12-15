@@ -18,7 +18,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** The storage layout, atomic writes, layout-only removal and the startup check (research R6). */
+/** The storage layout, atomic writes, layout-only removal and the startup check. */
 class LocalPhotoStorageTest {
 
     @TempDir

@@ -119,7 +119,7 @@ describe('ChangePasswordPage', () => {
   });
 });
 
-describe('ChangePasswordPage in the admin area (009)', () => {
+describe('ChangePasswordPage in the admin area', () => {
   afterEach(() => {
     mockedPut.mockReset();
   });

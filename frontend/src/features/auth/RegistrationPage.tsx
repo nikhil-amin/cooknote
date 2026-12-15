@@ -14,7 +14,7 @@ const NO_RECOVERY_NOTICE =
 
 const FIELD_ORDER = ['username', 'password', 'passwordConfirmation'];
 
-/** Registration (FR-001, FR-002; contracts/ui-screens.md). */
+/** Registration. */
 export function RegistrationPage() {
   const auth = useAuth();
   const navigate = useNavigate();

@@ -14,7 +14,6 @@ import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
-/** FR-012, SC-007, research R7, contracts/analyzer-contract.md "Validation outcome". */
 class DraftValidatorTest {
 
     private static final JsonMapper JSON = JsonMapper.builder().build();

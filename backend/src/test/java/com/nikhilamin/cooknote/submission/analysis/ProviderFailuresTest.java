@@ -32,8 +32,7 @@ import org.springframework.ai.retry.TransientAiException;
 import org.springframework.web.client.RestClientResponseException;
 
 /**
- * What a provider CookNote has never heard of can do, through the common Spring AI types only (013
- * research R6, R7). Public, so that the exception below is reachable as a provider's would be.
+ * What a provider CookNote has never heard of can do, through the common Spring AI types only. Public, so that the exception below is reachable as a provider's would be.
  */
 public class ProviderFailuresTest {
 

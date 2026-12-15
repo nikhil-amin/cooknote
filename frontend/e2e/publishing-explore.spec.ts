@@ -9,7 +9,7 @@ import {
   uniqueUsername,
 } from './helpers';
 
-// Critical journey 2 (005 SC-001, SC-002, SC-007): publish, share, discover, withdraw.
+// Critical journey 2: publish, share, discover, withdraw.
 test('publish a recipe, share it, find it in Explore, and make it private again', async ({
   page,
   context,
@@ -23,7 +23,7 @@ test('publish a recipe, share it, find it in Explore, and make it private again'
   await saveRecipeViaUi(page, name, 'Veg');
   const recipeUrl = await openMyRecipeViaUi(page, name);
 
-  // SC-001: from the details screen to a copied link in under 10 s.
+  // From the details screen to a copied link in under 10 s.
   const start = Date.now();
   await publishRecipeViaUi(page);
   await page.getByRole('button', { name: 'Copy link' }).click();
@@ -32,7 +32,7 @@ test('publish a recipe, share it, find it in Explore, and make it private again'
   const link = await page.evaluate(() => navigator.clipboard.readText());
   expect(link).toBe(recipeUrl);
 
-  // SC-002: someone with no account opens the link and sees the whole recipe.
+  // Someone with no account opens the link and sees the whole recipe.
   const visitor = await openAnonymousPage(browser);
   await visitor.goto(link);
   await expect(visitor.getByRole('heading', { level: 1, name })).toBeVisible();
@@ -73,7 +73,7 @@ test('publish a recipe, share it, find it in Explore, and make it private again'
   await dialog.getByRole('button', { name: 'Make private' }).click();
   await expect(page.getByText('This recipe is now private.')).toBeVisible();
 
-  // SC-007: the link stops working and Explore leaves the recipe out.
+  // The link stops working and Explore leaves the recipe out.
   await visitor.goto(link);
   await expect(
     visitor.getByRole('heading', { level: 1, name: 'Recipe not available' }),
@@ -91,7 +91,7 @@ test('publish a recipe, share it, find it in Explore, and make it private again'
   await navLink(page, 'My Recipes').click();
   await expect(page.getByRole('link', { name })).toBeVisible();
 
-  // 010 SC-005: publish and withdraw from the My Recipes card, without opening the recipe.
+  // Publish and withdraw from the My Recipes card, without opening the recipe.
   await page.getByRole('button', { name: `Private: ${name}` }).click();
   await expect(page.getByRole('button', { name: `Public: ${name}` })).toBeVisible();
   await visitor.goto(link);

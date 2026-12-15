@@ -179,12 +179,12 @@ describe('MyRecipesPage', () => {
       PANEER.updatedAt,
     );
     expect(within(second).getByText('Non-veg')).toBeVisible();
-    // 011: a missing total reads "Not given" in the card strip (owner-approved copy, research R10).
+    // A missing total reads "Not given" in the card strip.
     expect(stripValue(second, 'Total')).toHaveTextContent('Not given');
     expect(screen.getByText('2 recipes shown')).toHaveAttribute('role', 'status');
   });
 
-  it('shows each card thumbnail or the placeholder (008)', async () => {
+  it('shows each card thumbnail or the placeholder', async () => {
     mockedGet.mockResolvedValue(okResult(page([{ ...PANEER, photo: photo() }, CHICKEN])));
     show();
     await screen.findByRole('link', { name: PANEER.name });

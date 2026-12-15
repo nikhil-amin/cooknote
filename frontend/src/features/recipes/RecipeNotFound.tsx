@@ -1,7 +1,7 @@
 import { Link } from 'react-router';
 import { EmptyState } from '../../components/EmptyState';
 
-/** RECIPE_NOT_FOUND: unknown, deleted or someone else's recipe (FR-017). */
+/** RECIPE_NOT_FOUND: unknown, deleted or someone else's recipe. */
 export function RecipeNotFound({
   message = 'This recipe could not be found.',
 }: {

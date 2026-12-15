@@ -52,7 +52,7 @@ function resultCount(count: number): string {
   return `${String(count)} ${count === 1 ? 'recipe' : 'recipes'} shown`;
 }
 
-/** My Recipes, the home screen (004 FR-001–FR-006; contracts/ui-screens.md). */
+/** My Recipes, the home screen. */
 export function MyRecipesPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const query = fromSearchParams(searchParams);

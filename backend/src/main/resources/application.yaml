@@ -15,22 +15,22 @@ spring:
       enabled: true
   servlet:
     multipart:
-      # Recipe photos (008 research R13): 5 MB means 5 MiB, so exactly 5,242,880 bytes is accepted;
+      # Recipe photos: 5 MB means 5 MiB, so exactly 5,242,880 bytes is accepted;
       # the request may carry the draft JSON beside the photo.
       max-file-size: 5MB
       max-request-size: 6MB
   jpa:
-    # Flyway owns the schema; Hibernate only checks that the entities match it (002 research R9).
+    # Flyway owns the schema; Hibernate only checks that the entities match it.
     hibernate:
       ddl-auto: validate
     open-in-view: false
   session:
     jdbc:
-      # Session tables come from Flyway migration V3 (002 research R2).
+      # Session tables come from Flyway migration V3.
       initialize-schema: never
   ai:
     model:
-      # Features 013 and 014 (contracts/configuration.md): empty (AI analysis not set up, so recipes
+      # AI provider: empty (AI analysis not set up, so recipes
       # wait), or the Spring AI chat model that receives recipe text. AnalyzerDefaults passes
       # COOKNOTE_AI_MODEL, _BASE_URL and _API_KEY to it.
       chat: ${COOKNOTE_ANALYZER:}
@@ -51,30 +51,29 @@ cooknote:
   database:
     password: ${COOKNOTE_DB_PASSWORD:}
   session:
-    # Same value Spring Session uses, so the two can be validated together (002 research R4).
+    # Same value Spring Session uses, so the two can be validated together.
     idle-timeout: ${server.servlet.session.timeout}
     # Measured from sign-in, regardless of activity.
     absolute-timeout: ${COOKNOTE_SESSION_ABSOLUTE_TIMEOUT:14d}
   login-throttle:
-    # 002 research R13.
     max-failures-per-username: ${COOKNOTE_LOGIN_MAX_FAILURES_PER_USERNAME:5}
     max-failures-per-client: ${COOKNOTE_LOGIN_MAX_FAILURES_PER_CLIENT:20}
     failure-window: ${COOKNOTE_LOGIN_FAILURE_WINDOW:15m}
     block-duration: ${COOKNOTE_LOGIN_BLOCK_DURATION:15m}
   analysis:
-    # Feature 003 (contracts/configuration.md, research R3, R8, R9, R11).
+    # AI recipe creation.
     retry-cooldown: ${COOKNOTE_SUBMISSION_RETRY_COOLDOWN:60s}
     max-retries: ${COOKNOTE_SUBMISSION_MAX_RETRIES:5}
     timeout: ${COOKNOTE_ANALYSIS_TIMEOUT:30s}
     lease: ${COOKNOTE_ANALYSIS_LEASE:2m}
     max-recoveries: ${COOKNOTE_ANALYSIS_MAX_RECOVERIES:3}
-    # Test-only switch: integration tests drive the worker step by step (research R3). Not in .env.
+    # Test-only switch: integration tests drive the worker step by step. Not in .env.
     poller-enabled: true
   entry:
-    # Feature 012 (contracts/configuration.md, research R10): title, ingredients and method together.
+    # Live AI analysis: title, ingredients and method together.
     max-characters: ${COOKNOTE_ENTRY_MAX_CHARACTERS:12000}
   ai:
-    # Features 012 to 014 (contracts/configuration.md). Anything but "none" sends recipe text to a model.
+    # Live AI analysis. Anything but "none" sends recipe text to a model.
     provider: ${spring.ai.model.chat}
     provider-name: ${COOKNOTE_AI_PROVIDER_NAME:}
     local: ${COOKNOTE_AI_LOCAL:}
@@ -86,15 +85,15 @@ cooknote:
     monthly-budget-usd: ${COOKNOTE_AI_MONTHLY_BUDGET_USD:5.00}
     daily-attempts-per-user: ${COOKNOTE_AI_DAILY_ATTEMPTS_PER_USER:20}
   photos:
-    # Feature 008 (contracts/photos-api.md "Configuration added", research R6).
+    # Recipe photos.
     storage-dir: ${COOKNOTE_PHOTO_STORAGE_DIR:../data/photos}
-    # Test-only switch: integration tests call the sweep with an explicit time (research R12). Not in .env.
+    # Test-only switch: integration tests call the sweep with an explicit time. Not in .env.
     sweep-enabled: true
   admin:
-    # Feature 009 (contracts/admin-api.md "Settings", research R6, R12).
+    # Admin area.
     retry-limit-per-minute: ${COOKNOTE_ADMIN_RETRY_LIMIT_PER_MINUTE:30}
     bootstrap:
-      # First-administrator bootstrap (ADR-0012): off unless enabled for one start.
+      # First-administrator bootstrap: off unless enabled for one start.
       enabled: ${COOKNOTE_ADMIN_BOOTSTRAP_ENABLED:false}
       username: ${COOKNOTE_ADMIN_BOOTSTRAP_USERNAME:}
       password: ${COOKNOTE_ADMIN_BOOTSTRAP_PASSWORD:}
@@ -110,14 +109,13 @@ server:
   port: ${COOKNOTE_BACKEND_PORT:8080}
   tomcat:
     # Reads the rest of a slightly too large upload, so the client gets the 413 problem instead of a
-    # reset connection (008 research R13).
+    # reset connection.
     max-swallow-size: 8MB
   servlet:
     session:
-      # Idle timeout; Spring Session uses it as the maximum inactive interval (002 research R4).
+      # Idle timeout; Spring Session uses it as the maximum inactive interval.
       timeout: ${COOKNOTE_SESSION_IDLE_TIMEOUT:24h}
       cookie:
-        # 002 research R12.
         name: COOKNOTE_SESSION
         http-only: true
         same-site: strict

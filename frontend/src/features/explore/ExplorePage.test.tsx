@@ -115,7 +115,7 @@ describe('ExplorePage', () => {
     expect(second).toHaveTextContent('by ravi');
   });
 
-  it('shows each card thumbnail or the placeholder (008)', async () => {
+  it('shows each card thumbnail or the placeholder', async () => {
     mockedGet.mockResolvedValue(okResult(explorePage([{ ...PANEER, photo: photo() }, CHICKEN])));
     show();
     await screen.findByRole('link', { name: PANEER.name });

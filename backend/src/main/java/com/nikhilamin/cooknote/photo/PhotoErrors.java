@@ -4,14 +4,14 @@ import com.nikhilamin.cooknote.shared.web.ApiProblemException;
 import org.springframework.http.HttpStatus;
 
 /**
- * Photo errors and their API codes (contracts/photos-api.md, "Error codes added by this feature").
+ * Photo errors and their API codes.
  * Rendered as RFC 9457 problem details by the shared {@code ApiExceptionHandler}.
  */
 public final class PhotoErrors {
 
     private PhotoErrors() {}
 
-    /** 413: more than 5 MiB (FR-006, research R13). */
+    /** 413: more than 5 MiB. */
     public static final class PhotoTooLargeException extends ApiProblemException {
         public PhotoTooLargeException() {
             super(
@@ -31,7 +31,7 @@ public final class PhotoErrors {
         }
     }
 
-    /** 400: corrupted, truncated or undecodable (FR-007, research R3). */
+    /** 400: corrupted, truncated or undecodable. */
     public static final class PhotoInvalidImageException extends ApiProblemException {
         public PhotoInvalidImageException() {
             super(
@@ -41,7 +41,7 @@ public final class PhotoErrors {
         }
     }
 
-    /** 400: more than 12,000 px a side or 40 megapixels (FR-008, research R3). */
+    /** 400: more than 12,000 px a side or 40 megapixels. */
     public static final class PhotoDimensionsTooLargeException extends ApiProblemException {
         public PhotoDimensionsTooLargeException() {
             super(
@@ -52,7 +52,7 @@ public final class PhotoErrors {
     }
 
     /**
-     * 503: every photo job slot stayed busy for the whole wait (research R14). Nothing was stored;
+     * 503: every photo job slot stayed busy for the whole wait. Nothing was stored;
      * the same upload may simply be sent again.
      */
     public static final class PhotoProcessingBusyException extends ApiProblemException {
@@ -66,7 +66,7 @@ public final class PhotoErrors {
 
     /**
      * 404: unknown or malformed photo ID, unknown variant, a replaced or removed photo, or a private
-     * recipe's photo asked for by anyone but its owner; all look the same (FR-013, SC-005).
+     * recipe's photo asked for by anyone but its owner; all look the same.
      */
     public static final class PhotoNotFoundException extends ApiProblemException {
         public PhotoNotFoundException() {

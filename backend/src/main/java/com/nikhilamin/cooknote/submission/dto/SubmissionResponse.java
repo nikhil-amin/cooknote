@@ -9,7 +9,7 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
 /**
- * One entry as its owner sees it (010 contracts/submissions-api.md, SubmissionResponse). Members
+ * One entry as its owner sees it. Members
  * that do not apply to the status are null. Never the failure category or detail.
  */
 public record SubmissionResponse(

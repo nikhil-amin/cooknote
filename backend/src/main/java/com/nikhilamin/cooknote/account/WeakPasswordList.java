@@ -12,7 +12,7 @@ import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
 
 /**
- * The bundled common-weak-password list (SecLists 10k-most-common, MIT; OD-05, research R6),
+ * The bundled common-weak-password list (SecLists 10k-most-common, MIT),
  * loaded once into an immutable lowercase set. Offline: no external service is called.
  */
 @Component

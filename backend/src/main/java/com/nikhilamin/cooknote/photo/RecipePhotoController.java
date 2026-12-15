@@ -24,9 +24,8 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 /**
- * The owner's recipe photo (contracts/photos-api.md {@code PUT} and {@code DELETE
- * /recipes/{id}/photo}). Others' and unknown recipes are {@code RECIPE_NOT_FOUND} (FR-014). A photo
- * change is not an edit: the recipe version stays (FR-004).
+ * The owner's recipe photo ({@code PUT} and {@code DELETE /recipes/{id}/photo}). Others' and unknown recipes are {@code RECIPE_NOT_FOUND}. A photo
+ * change is not an edit: the recipe version stays.
  */
 @RestController
 @RequestMapping("/api/v1/recipes/{id}/photo")
@@ -43,7 +42,7 @@ public class RecipePhotoController {
     @Operation(
             summary = "Add or replace a recipe's photo",
             description = "One part, photo: a still JPEG, PNG or WebP image of at most 5 MB and 40 megapixels."
-                    + " The previous photo, if any, stops being served at once (FR-003–FR-008).")
+                    + " The previous photo, if any, stops being served at once.")
     public ResponseEntity<PhotoChangeResponse> set(
             @PathVariable("id") String id,
             @RequestPart(name = "photo", required = false) @Nullable MultipartFile photo,
@@ -63,7 +62,7 @@ public class RecipePhotoController {
     @DeleteMapping
     @Operation(
             summary = "Remove a recipe's photo",
-            description = "204 also when the recipe had no photo; then nothing changes (FR-003).")
+            description = "204 also when the recipe had no photo; then nothing changes.")
     public ResponseEntity<Void> remove(
             @PathVariable("id") String id,
             @Parameter(hidden = true) @AuthenticationPrincipal AccountPrincipal principal) {

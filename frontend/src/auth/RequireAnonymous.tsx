@@ -7,7 +7,7 @@ import { useAuth } from './useAuth';
 /**
  * Login and Registration: a signed-in user is sent to the return address, or else the landing
  * page. This also runs the moment Login succeeds, ahead of the screen's own navigation, so both
- * must go to the same place (FR-030).
+ * must go to the same place.
  */
 export function RequireAnonymous({ children }: { children: ReactNode }) {
   const auth = useAuth();

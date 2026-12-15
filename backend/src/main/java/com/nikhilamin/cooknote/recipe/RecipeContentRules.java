@@ -8,10 +8,9 @@ import org.jspecify.annotations.Nullable;
 import tools.jackson.databind.JsonNode;
 
 /**
- * The size and value rules of a recipe (spec FR-022, data-model.md recipe.*, recipe_ingredient.*,
- * recipe_step.*), shared by the draft validator and the save use case (research R1, R7). Field
- * paths follow contracts/submissions-api.md ("ingredients[2].name"). Lengths count Unicode code
- * points (research R12). Messages never repeat the value.
+ * The size and value rules of a recipe, shared by the draft validator and the save use case.
+ * Field paths look like "ingredients[2].name". Lengths count Unicode code
+ * points. Messages never repeat the value.
  */
 public final class RecipeContentRules {
 
@@ -91,7 +90,7 @@ public final class RecipeContentRules {
 
     /**
      * The values as they are saved: strings trimmed, empty optional strings as {@code null}
-     * (contracts/submissions-api.md, Save Recipe). Required strings stay (possibly empty) so that
+     *. Required strings stay (possibly empty) so that
      * {@link #validate} reports them.
      */
     public static RecipeContent normalise(RecipeContent content) {
@@ -132,7 +131,7 @@ public final class RecipeContentRules {
         return value.canConvertToInt() ? value.intValue() : Integer.MAX_VALUE;
     }
 
-    /** Length in Unicode code points (research R12). */
+    /** Length in Unicode code points. */
     public static int length(String value) {
         return value.codePointCount(0, value.length());
     }

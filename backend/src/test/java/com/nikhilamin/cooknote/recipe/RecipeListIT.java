@@ -25,7 +25,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import tools.jackson.databind.JsonNode;
 
-/** My Recipes: ordering, search, filter and paging (FR-001–FR-006, SC-003). */
+/** My Recipes: ordering, search, filter and paging. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Import(PostgresTestcontainer.class)
 class RecipeListIT {
@@ -81,7 +81,7 @@ class RecipeListIT {
         throw new AssertionError("hasMore never became false");
     }
 
-    /** 005 FR-007: each card says whether the recipe is Public or Private. */
+    /** Each card says whether the recipe is Public or Private. */
     @Test
     void summariesCarryVisibility() {
         try (User user = newUser(port, jdbc, "Labels")) {
@@ -131,7 +131,7 @@ class RecipeListIT {
         }
     }
 
-    /** 008 FR-011: cards carry the photo member; order and paging are unchanged by photos. */
+    /** Cards carry the photo member; order and paging are unchanged by photos. */
     @Test
     void cardsCarryThePhotoMemberAndPagingIsUnchanged() {
         try (User user = newUser(port, jdbc, "PhotoCards")) {
@@ -237,7 +237,7 @@ class RecipeListIT {
         }
     }
 
-    /** SC-003: every filter × sort × search pages through every match exactly once, in order. */
+    /** Every filter × sort × search pages through every match exactly once, in order. */
     @Test
     void everyCombinationPagesThroughEveryMatchInOrder() {
         try (User user = newUser(port, jdbc, "Matrix")) {

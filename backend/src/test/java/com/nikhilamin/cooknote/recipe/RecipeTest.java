@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-/** The recipe entity: derived total time (BR-09, SC-004) and full replacement on edit (FR-009). */
+/** The recipe entity: derived total time and full replacement on edit. */
 class RecipeTest {
 
     private static final Instant CREATED = Instant.parse("2026-12-01T10:00:00Z");

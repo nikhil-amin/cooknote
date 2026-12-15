@@ -28,9 +28,9 @@
         <!-- The version springdoc's swagger-core needs; see dependencyManagement. -->
         <swagger-annotations.version>3.0.0</swagger-annotations.version>
         <spring-ai.version>2.1.0</spring-ai.version>
-        <!-- "live-ai" tests call the paid API; only the owner runs them, with -Pai-eval (012 research R13). -->
+        <!-- "live-ai" tests call the paid API; only the owner runs them, with -Pai-eval. -->
         <excludedGroups>live-ai</excludedGroups>
-        <!-- The WebP library loads a JNI library; Java 24+ asks for an explicit opt-in (ADR-0015). -->
+        <!-- The WebP library loads a JNI library; Java 24+ asks for an explicit opt-in. -->
         <native-access.arg>--enable-native-access=ALL-UNNAMED</native-access.arg>
     </properties>
 
@@ -73,34 +73,34 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-validation</artifactId>
         </dependency>
-        <!-- Authentication, CSRF, password encoders (002 research R1). -->
+        <!-- Authentication, CSRF, password encoders. -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-security</artifactId>
         </dependency>
-        <!-- Server-side sessions in PostgreSQL: survive restarts, removable per user (002 research R2). -->
+        <!-- Server-side sessions in PostgreSQL: survive restarts, removable per user. -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-session-jdbc</artifactId>
         </dependency>
-        <!-- JPA persistence baseline for the first entity, UserAccount (002 research R9). -->
+        <!-- JPA persistence baseline for the first entity, UserAccount. -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-data-jpa</artifactId>
         </dependency>
-        <!-- Required by Spring Security's Argon2PasswordEncoder (002 research R5). -->
+        <!-- Required by Spring Security's Argon2PasswordEncoder. -->
         <dependency>
             <groupId>org.bouncycastle</groupId>
             <artifactId>bcprov-jdk18on</artifactId>
             <version>${bouncycastle.version}</version>
         </dependency>
-        <!-- WebP reading and writing for recipe photos (008 research R2, ADR-0015). -->
+        <!-- WebP reading and writing for recipe photos. -->
         <dependency>
             <groupId>com.github.usefulness</groupId>
             <artifactId>webp-imageio</artifactId>
             <version>${webp-imageio.version}</version>
         </dependency>
-        <!-- Live recipe analysis (013 research R1, R12, ADR-0018): one Spring AI starter per provider,
+        <!-- Live recipe analysis: one Spring AI starter per provider,
              chosen by spring.ai.model.chat (COOKNOTE_ANALYZER). Nothing is configured with "fake".
              OpenAI-compatible: Groq, OpenRouter, OpenAI, Ollama, LM Studio. Add another provider's
              starter here; no Java changes. -->
@@ -123,7 +123,7 @@
             <version>${springdoc.version}</version>
         </dependency>
 
-        <!-- The exceptions that providers added by the owner can throw (013 research R6); tests only. -->
+        <!-- The exceptions that providers added by the owner can throw; tests only. -->
         <dependency>
             <groupId>org.springframework.ai</groupId>
             <artifactId>spring-ai-retry</artifactId>
@@ -140,7 +140,7 @@
             <artifactId>spring-boot-starter-webmvc-test</artifactId>
             <scope>test</scope>
         </dependency>
-        <!-- Spring Security test support (002 research R1). -->
+        <!-- Spring Security test support. -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-security-test</artifactId>
@@ -200,7 +200,7 @@
                 </executions>
             </plugin>
 
-            <!-- Code style (FR-025, research R13): "spotless:check" runs in verify;
+            <!-- Code style: "spotless:check" runs in verify;
                  fix with "mvnw spotless:apply". -->
             <plugin>
                 <groupId>com.diffplug.spotless</groupId>
@@ -266,7 +266,7 @@
     </build>
 
     <profiles>
-        <!-- The owner's accuracy evaluation against the configured live model (013 research R11). It
+        <!-- The owner's accuracy evaluation against the configured live model. It
              takes the COOKNOTE_AI_* settings from the environment and may cost money:
              ".\mvnw -Pai-eval test". -->
         <profile>

@@ -6,14 +6,14 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 
 /**
- * Errors of the admin area (contracts/admin-api.md). A submission that is missing or in the wrong
+ * Errors of the admin area. A submission that is missing or in the wrong
  * state is answered with the submission capability's codes.
  */
 public final class AdminErrors {
 
     private AdminErrors() {}
 
-    /** 429: this administrator has used the retries allowed per minute (FR-016), with Retry-After. */
+    /** 429: this administrator has used the retries allowed per minute, with Retry-After. */
     public static final class AdminRetryThrottledException extends ApiProblemException {
         private final long retryAfterSeconds;
 

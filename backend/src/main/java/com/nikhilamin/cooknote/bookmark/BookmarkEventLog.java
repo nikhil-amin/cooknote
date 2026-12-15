@@ -6,8 +6,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 /**
- * Writes one INFO line per bookmark operation to the {@code cooknote.bookmark} logger (006 FR-017,
- * research R10). The only inputs are the event, IDs and a count, so recipe names and contents
+ * Writes one INFO line per bookmark operation to the {@code cooknote.bookmark} logger. The only inputs are the event, IDs and a count, so recipe names and contents
  * cannot be logged through it.
  */
 @Component

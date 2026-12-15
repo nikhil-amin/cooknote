@@ -10,6 +10,6 @@ public record SubmitRequest(
 
     @Override
     public String toString() {
-        return "SubmitRequest[]"; // never the text (FR-021)
+        return "SubmitRequest[]"; // never the text
     }
 }

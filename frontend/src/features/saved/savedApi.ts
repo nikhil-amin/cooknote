@@ -3,7 +3,7 @@ import type { PublicRecipeSummary } from '../explore/exploreApi';
 import { type RecipeOutcome, recipeOutcome } from '../recipes/recipesApi';
 import { toSubmissionFailure } from '../submissions/submissionsApi';
 
-/** Whether the signed-in user has saved a recipe (006 contracts/bookmarks-api.md). */
+/** Whether the signed-in user has saved a recipe. */
 export interface BookmarkState {
   recipeId: string;
   saved: boolean;

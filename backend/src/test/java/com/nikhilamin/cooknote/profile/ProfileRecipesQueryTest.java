@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-/** A validated request for a profile's recipes (data-model.md ProfileRecipesQuery). */
+/** A validated request for a profile's recipes. */
 class ProfileRecipesQueryTest {
 
     @Test

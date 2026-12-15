@@ -10,7 +10,6 @@ import {
 } from '../../api/client';
 import { type FormFailure, toFailure } from '../account/accountApi';
 
-/** contracts/submissions-api.md (feature 010). */
 export type SubmissionStatus = 'PENDING_ANALYSIS' | 'PROCESSING' | 'FAILED' | 'SAVED';
 
 export type Classification = 'VEG' | 'NON_VEG';
@@ -45,7 +44,7 @@ export interface EntryUpdate extends RecipeEntry {
   removePhoto: boolean;
 }
 
-/** In order of precedence (012 contracts/submissions-api.md). */
+/** In order of precedence. */
 export type BlockedBy = 'NOT_CONFIGURED' | 'BUDGET' | 'DAILY_LIMIT' | 'COOLDOWN' | 'RETRY_LIMIT';
 
 export interface RetryState {
@@ -64,7 +63,7 @@ export type LockReason = 'ANALYSING' | 'RETRY_LIMIT_REACHED' | 'SAVED';
 export interface Submission {
   id: string;
   status: SubmissionStatus;
-  /** Null only for entries created before feature 010, like `ingredients`. */
+  /** Null only for entries created before the three-field entry form (V12), like `ingredients`. */
   title: string | null;
   ingredients: string | null;
   method: string;
@@ -80,11 +79,11 @@ export interface Submission {
   recipeId: string | null;
 }
 
-/** What the entry form needs to know before it sends (012 FR-008, FR-009). */
+/** What the entry form needs to know before it sends. */
 export interface SubmissionSettings {
   /** The most code points title, ingredients and method may hold together. */
   maxEntryCharacters: number;
-  /** Whether AI analysis is set up; without it, entries wait (014 FR-009). */
+  /** Whether AI analysis is set up; without it, entries wait. */
   aiConfigured: boolean;
   /** The name of the outside provider the texts are sent to; null when there is none. */
   aiProvider: string | null;
@@ -223,7 +222,7 @@ export async function deleteEntry(id: string): Promise<SubmissionOutcome<null>> 
   return { ok: false, failure: toSubmissionFailure(result) };
 }
 
-/** POST /api/v1/submissions/{id}/retry: Retry Analysis (FR-015–FR-017); 202 or 200. */
+/** POST /api/v1/submissions/{id}/retry: Retry Analysis; 202 or 200. */
 export async function retrySubmission(id: string): Promise<SubmissionOutcome<Submission>> {
   return outcome(await postJson<Submission>(`${path(id)}/retry`), isSubmission);
 }
@@ -239,7 +238,7 @@ export async function getSubmissionSettings(): Promise<SubmissionOutcome<Submiss
   );
 }
 
-export const PAGE_SIZE = 20;
+const PAGE_SIZE = 20;
 
 /** GET /api/v1/submissions: unfinished entries, newest first. */
 export async function listSubmissions(

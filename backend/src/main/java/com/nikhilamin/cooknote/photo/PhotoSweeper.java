@@ -10,11 +10,11 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 /**
- * Removes photo files that no stored photo owns (FR-018, research R12, data-model.md invariant 5):
+ * Removes photo files that no stored photo owns:
  * files left by a failed removal after commit, an interrupted upload or a rolled-back save. A file
  * is only considered after a grace period far longer than any upload, and only names that match the
  * storage layout are ever touched. Interval and grace period are constants, not settings
- * (Constitution II).
+ *.
  */
 @Component
 public class PhotoSweeper {

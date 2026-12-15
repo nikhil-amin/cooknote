@@ -7,7 +7,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
-/** The four sort orders of My Recipes (FR-003, research R2). */
+/** The four sort orders of My Recipes. */
 class RecipeSortTest {
 
     @ParameterizedTest

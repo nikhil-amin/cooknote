@@ -38,8 +38,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 /**
  * Photos go with their recipe or account: the rows in the deletion's transaction, the files after it
- * commits; a failed file removal never undoes the deletion and the sweep cleans up (spec US5,
- * FR-016 to FR-018, research R11, R12).
+ * commits; a failed file removal never undoes the deletion and the sweep cleans up.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Import({PostgresTestcontainer.class, MutableTestClock.class})

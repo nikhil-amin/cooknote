@@ -29,7 +29,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
  * A provider the owner added by its starter: CookNote sees only a {@code ChatModel} under an ID it
- * does not know (013 Story 2, research R10).
+ * does not know.
  */
 class AddedProviderIT {
 

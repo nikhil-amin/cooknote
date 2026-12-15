@@ -8,7 +8,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-/** FR-010, FR-011, data-model.md Validation. */
 class PasswordPolicyTest {
 
     private static final WeakPasswordList WEAK = new WeakPasswordList();

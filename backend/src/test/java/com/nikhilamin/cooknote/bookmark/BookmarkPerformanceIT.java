@@ -25,8 +25,8 @@ import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
- * SC-002: a Saved page answers in under a second with 100,000 bookmarks, 1,000 of them for one
- * user, and uses its index (research R6).
+ * A Saved page answers in under a second with 100,000 bookmarks, 1,000 of them for one
+ * user, and uses its index.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Import(PostgresTestcontainer.class)

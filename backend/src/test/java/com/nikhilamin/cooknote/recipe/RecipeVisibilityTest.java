@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-/** The two visibility values of the API and database (data-model.md RecipeVisibility). */
+/** The two visibility values of the API and database. */
 class RecipeVisibilityTest {
 
     @ParameterizedTest

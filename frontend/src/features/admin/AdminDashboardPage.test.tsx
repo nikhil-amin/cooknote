@@ -112,7 +112,7 @@ describe('AdminDashboardPage', () => {
     ).toBeInTheDocument();
   });
 
-  // 012 (FR-017): this month's AI spend against the budget.
+  // This month's AI spend against the budget.
   it('shows the AI reviews, without a budget warning while money is left', async () => {
     mockedGet.mockResolvedValue(okResult(FIGURES));
     show();

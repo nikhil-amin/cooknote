@@ -4,15 +4,15 @@ import java.time.Duration;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
- * Analysis and retry settings (contracts/configuration.md, research R3, R8, R9, R11). Startup
+ * Analysis and retry settings. Startup
  * fails with a message naming the setting if a duration is not positive, a count is negative, or
  * the lease is not longer than the analysis timeout.
  *
- * @param retryCooldown wait after a failure before the owner may retry (FR-016)
- * @param maxRetries owner retries allowed per submission (FR-017)
- * @param timeout an analysis taking longer fails as {@code TIMEOUT} (FR-013)
- * @param lease how long a claim lasts before recovery treats it as interrupted (FR-019)
- * @param maxRecoveries automatic recoveries before the submission becomes {@code FAILED} (FR-019)
+ * @param retryCooldown wait after a failure before the owner may retry
+ * @param maxRetries owner retries allowed per submission
+ * @param timeout an analysis taking longer fails as {@code TIMEOUT}
+ * @param lease how long a claim lasts before recovery treats it as interrupted
+ * @param maxRecoveries automatic recoveries before the submission becomes {@code FAILED}
  * @param pollerEnabled test-only switch for the background poller and recovery schedule
  */
 @ConfigurationProperties("cooknote.analysis")

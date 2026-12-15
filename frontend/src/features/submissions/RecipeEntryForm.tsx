@@ -16,19 +16,19 @@ import {
 } from './submissionsApi';
 import './submissions.css';
 
-export const TITLE_MAX = 200;
-export const INGREDIENTS_MAX = 5_000;
-export const METHOD_MAX = 10_000;
+const TITLE_MAX = 200;
+const INGREDIENTS_MAX = 5_000;
+const METHOD_MAX = 10_000;
 
-export const hostedAiNotice = (provider: string) =>
+const hostedAiNotice = (provider: string) =>
   `Your title, ingredients and method are sent to ${provider}, an AI provider, to turn them into` +
   ' a recipe. Your photo and account details are not sent.';
 
-export const LOCAL_AI_NOTICE =
+const LOCAL_AI_NOTICE =
   'Your title, ingredients and method are analysed by an AI model on this server and are not sent' +
   ' to an outside service. Your photo and account details are not used.';
 
-export const NOT_SET_UP_NOTICE =
+const NOT_SET_UP_NOTICE =
   'AI analysis is not set up yet. Your recipe will be saved, and analysed once it is.';
 
 const NUMBER = new Intl.NumberFormat('en');
@@ -85,8 +85,7 @@ export interface RecipeEntryFormProps {
 }
 
 /**
- * The three texts and the optional photo of a recipe (010 contracts/ui-screens.md
- * `RecipeEntryForm`), shared by Add Recipe and Recipe in review. Whatever is typed or chosen stays
+ * The three texts and the optional photo of a recipe, shared by Add Recipe and Recipe in review. Whatever is typed or chosen stays
  * on screen after a refusal.
  */
 export function RecipeEntryForm({
@@ -119,7 +118,7 @@ export function RecipeEntryForm({
       cancelled = true;
     };
   }, []);
-  // A second click before React re-renders the disabled button must not send again (FR-005).
+  // A second click before React re-renders the disabled button must not send again.
   const sending = useRef(false);
 
   function fail(next: SubmissionFailure) {
@@ -294,7 +293,7 @@ export function RecipeEntryForm({
 }
 
 /**
- * The characters of the three texts together (012 FR-009). Screen readers hear it only when it
+ * The characters of the three texts together. Screen readers hear it only when it
  * comes near the limit and when it passes it, not on every key.
  */
 function TotalCount({ entry, max }: { entry: RecipeEntry; max: number }) {
