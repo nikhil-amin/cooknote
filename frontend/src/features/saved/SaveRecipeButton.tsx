@@ -95,7 +95,7 @@ function SaveToggle({ recipeId, name, onUnavailable }: Props) {
   }
   if (status.state === 'unknown') {
     return (
-      <div className="save-recipe">
+      <div className="keep-control">
         <p className="notice notice--warning">{status.message}</p>
         <div className="form__actions">
           <button
@@ -115,7 +115,7 @@ function SaveToggle({ recipeId, name, onUnavailable }: Props) {
 
   const { saved } = status;
   return (
-    <div className="save-recipe">
+    <div className="keep-control">
       <div className="form__actions">
         {saved && <strong>Saved</strong>}
         {/* One button, aria-disabled while busy, so focus stays on it. */}
@@ -134,7 +134,7 @@ function SaveToggle({ recipeId, name, onUnavailable }: Props) {
         {done === 'saved' && (
           <>
             Saved. Find it in{' '}
-            <Link className="save-recipe__link" to="/saved">
+            <Link className="keep-control__link" to="/saved">
               Saved
             </Link>
             .
