@@ -85,8 +85,15 @@ cooknote:
     monthly-budget-usd: ${COOKNOTE_AI_MONTHLY_BUDGET_USD:5.00}
     daily-attempts-per-user: ${COOKNOTE_AI_DAILY_ATTEMPTS_PER_USER:20}
   photos:
-    # Recipe photos.
+    # Recipe photos. "local" keeps them in a folder (development, tests); "s3" keeps them in the
+    # private bucket (production).
+    storage: ${COOKNOTE_PHOTO_STORAGE:local}
     storage-dir: ${COOKNOTE_PHOTO_STORAGE_DIR:../data/photos}
+    s3:
+      bucket: ${COOKNOTE_S3_BUCKET:}
+      region: ${COOKNOTE_S3_REGION:}
+      # Tests only (a local S3 look-alike). Empty means the real S3 in the Region above.
+      endpoint: ${COOKNOTE_S3_ENDPOINT:}
     # Test-only switch: integration tests call the sweep with an explicit time. Not in .env.
     sweep-enabled: true
   admin:
@@ -107,6 +114,10 @@ springdoc:
 
 server:
   port: ${COOKNOTE_BACKEND_PORT:8080}
+  # "native" in production only (SERVER_FORWARD_HEADERS_STRATEGY): Caddy and nginx sit in front, and
+  # Tomcat then takes the client address and scheme from their X-Forwarded-* headers, but only from
+  # private-address proxies. "none" keeps the connection's own address, as local runs and tests do.
+  forward-headers-strategy: ${SERVER_FORWARD_HEADERS_STRATEGY:none}
   tomcat:
     # Reads the rest of a slightly too large upload, so the client gets the 413 problem instead of a
     # reset connection.

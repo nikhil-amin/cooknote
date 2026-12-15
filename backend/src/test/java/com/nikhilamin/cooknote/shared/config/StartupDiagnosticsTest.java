@@ -63,10 +63,33 @@ class StartupDiagnosticsTest {
                 .contains("Analysis: not set up; entries wait until COOKNOTE_ANALYZER is set, timeout 30s,"
                         + " retry cooldown 60s, max retries 5")
                 .doesNotContain("fake")
-                .contains("Photo storage: "
+                .contains("Photo storage: local, "
                         + Path.of("photo-store-test").toAbsolutePath().normalize())
                 .doesNotContain(USERNAME)
                 .doesNotContain(PASSWORD);
+    }
+
+    @Test
+    void s3StorageLogsTheBucketAndRegionButNoKeys(CapturedOutput output) {
+        StaticListableBeanFactory beans = new StaticListableBeanFactory();
+        beans.addBean("flyway", flywayAtVersion("1"));
+        PhotoStorageProperties s3 = new PhotoStorageProperties(
+                "s3", null, new PhotoStorageProperties.S3("my-bucket", "ap-southeast-2", null), true);
+
+        new StartupDiagnostics(
+                        new MockEnvironment().withProperty("AWS_SECRET_ACCESS_KEY", "never-logged-secret"),
+                        beans.getBeanProvider(JdbcConnectionDetails.class),
+                        beans.getBeanProvider(Flyway.class),
+                        new SessionProperties(Duration.ofHours(24), Duration.ofDays(14)),
+                        analysis(),
+                        ai("none"),
+                        s3,
+                        new AdminBootstrapProperties(false, null, null))
+                .logDiagnostics();
+
+        assertThat(output.getOut())
+                .contains("Photo storage: s3, bucket=my-bucket, region=ap-southeast-2")
+                .doesNotContain("never-logged-secret");
     }
 
     @Test

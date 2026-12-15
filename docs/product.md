@@ -50,12 +50,15 @@ Registration always creates a `USER`. The first admin comes from a one-time boot
 3. Recipes are private by default; only the owner changes that. AI never publishes.
 4. Making a recipe private removes all bookmarks of it in the same transaction.
 5. Deleting a recipe or account removes its data in one transaction; photo files go after commit.
+   In production, hidden copies of photos are kept for 30 days, like database backups, then
+   removed for good; only the site operator's own AWS account can reach them.
 6. The original entry text is never changed or lost by analysis.
 7. Every protected action is checked on the server, never only by hiding a button.
 8. Nobody but the owner sees a private recipe, admins included. Logs hold no passwords, session
    IDs or recipe content.
-9. The app runs fully locally (Docker for the database); the only outside service is an AI
-   provider the owner chooses to switch on.
+9. The app runs locally for development (Docker for the database) and on AWS in production
+   (decision 0020). The only outside services are AWS and an AI provider the owner chooses to
+   switch on.
 10. Screens meet WCAG 2.2 AA and never show state by colour alone. There is no dark mode.
 
 ## Not in the MVP
@@ -66,9 +69,3 @@ AI recommendations, collections, ratings, reviews, comments or likes, followers 
 social feeds, recipe copying, cooking mode or timers, categories beyond Veg / Non-veg, multiple
 languages, profile pictures, notifications, reporting or moderation, analytics dashboards, email
 password recovery, dark mode, payments.
-
-Deployment, hosting and CI are deferred.
-
-## Open decision
-
-- **License:** not chosen; needed before any public release.

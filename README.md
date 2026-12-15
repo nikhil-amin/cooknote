@@ -79,6 +79,14 @@ Integration tests start their own PostgreSQL with Testcontainers, so Docker must
 Tests never call a real AI service. End-to-end tests need the app started with
 `scripts\start-local.ps1 -Simulated`; see [docs/testing.md](docs/testing.md).
 
+## Live site and deployment
+
+The live site runs on its own AWS Lightsail server, with recipe photos in a private S3 bucket. One
+command (`deploy/setup.sh`) builds the whole setup, every merge to `master` that passes the checks
+is deployed automatically, and a release that isn't healthy is rolled back by itself. Setup, pausing
+to save money, access for helpers, restoring a backup or a photo, and everyday server commands are all
+in [deploy/README.md](deploy/README.md). Only the owner runs those scripts against AWS.
+
 ## License
 
-Not chosen yet. One must be picked before any public release.
+The COOKNOTE LICENSE (MIT terms); see [LICENSE](LICENSE).

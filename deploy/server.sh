@@ -1,0 +1,294 @@
+#!/usr/bin/env bash
+# Gets the Lightsail server ready to run the app, over SSH. setup.sh runs this for you at the end,
+# so you only run it yourself to redo one of its steps, for example a new deploy key. Safe to run
+# again: it looks at the server first and skips every step that's already done.
+#
+#   ./server.sh --dry-run            show what it would do on the server, change nothing
+#   ./server.sh                      prepare the server, asking before each change
+#   ./server.sh --new-deploy-key     replace the deploy key even if the server has one
+#   ./server.sh --deploy             start the Deploy workflow at the end even if nothing changed
+#   ./server.sh --ai                 only change the AI provider settings (replaces the AI lines in .env
+#                                    and restarts the backend; the key is typed hidden)
+#   ./server.sh --no-github          don't use the GitHub CLI even if it's signed in
+#   ./server.sh --yes                don't ask before each change
+#
+# It connects with a short-lived SSH key that Lightsail hands out, so there are no key files to keep, and:
+#   1. installs Docker, swap and security updates (server/install.sh) if Docker isn't there yet
+#   2. writes ~/cooknote/.env if there isn't one: a new random database password made on the server,
+#      a new access key for the app's IAM user, and the bucket, Region and domain. The key goes straight
+#      to the server; it's never shown or saved on your computer. It also asks for the first
+#      administrator's username (the server makes the password and shows it once) and, if you want
+#      AI recipe analysis, a provider (the API key is typed hidden; Enter skips it)
+#   3. makes a deploy key: its public half goes in the server's authorized_keys, its private half to
+#      GitHub as DEPLOY_SSH_KEY, or to a private file in KEY_DIR if the GitHub CLI isn't signed in
+#   4. adds the nightly database backup to cron (BACKUP_CRON, in the server's time, which is UTC)
+#   5. starts the Deploy workflow if it changed anything and the GitHub CLI is signed in
+#
+# Writing .env needs ACME_EMAIL, the email Let's Encrypt sends certificate notices to. It asks you
+# for it if it isn't in settings.env.
+source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+
+DEPLOY=0
+NEW_DEPLOY_KEY=0
+FROM_SETUP=0
+AI_ONLY=0
+AI_LINES=""
+ADMIN_NAME=""
+CHANGED=0
+SSH_BIN="${SSH_BIN:-ssh}"
+
+usage() { sed -n '2,30p' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
+
+parse_common_flags "$@"
+set -- ${REST_ARGS[@]+"${REST_ARGS[@]}"}
+while (($#)); do
+  case "$1" in
+    --deploy) DEPLOY=1 ;;
+    --ai) AI_ONLY=1 ;;
+    --from-setup) FROM_SETUP=1 ;;
+    --new-deploy-key) NEW_DEPLOY_KEY=1 ;;
+    -h|--help) usage ;;
+    *) warn "unknown option $1"; usage 1 ;;
+  esac
+  shift
+done
+
+WORK="$(mktemp -d)"
+trap 'rm -rf "$WORK"' EXIT
+SSH_OPTS=()
+TARGET=""
+
+remote() { "$SSH_BIN" "${SSH_OPTS[@]}" "$TARGET" "$@"; }
+
+# One read-only look at the server, as key=value lines.
+declare -A HAS=()
+# shellcheck disable=SC2016  # runs on the server, where $HOME expands
+PROBE='# probe: read-only
+command -v docker >/dev/null && echo docker=yes || echo docker=no
+[ -e "$HOME/cooknote/.env" ] && echo env=yes || echo env=no
+grep -qs " APPNAME-deploy$" "$HOME/.ssh/authorized_keys" && echo deploykey=yes || echo deploykey=no
+crontab -l 2>/dev/null | grep -q backup-db.sh && echo cron=yes || echo cron=no'
+probe() {
+  local out="" key value i
+  # A server that has just started can take a minute before SSH answers.
+  for ((i = 0; i < 12; i++)); do
+    out="$(remote 'bash -s' <<<"${PROBE//APPNAME/$APP}" 2>"$WORK/ssh.err")" && break
+    out=""; (( i < 11 )) && sleep 10
+  done
+  [[ -n "$out" ]] || die "couldn't connect to the server over SSH: $(cat "$WORK/ssh.err")"
+  while IFS='=' read -r key value; do [[ -n "$key" ]] && HAS[$key]="$value"; done <<<"$out"
+  [[ -n "${HAS[docker]:-}" ]] || die "couldn't read the server's state over SSH"
+}
+
+install_docker() {
+  step "Docker, swap and security updates"
+  if [[ "${HAS[docker]}" == yes ]]; then ok "Docker is already installed"; return 0; fi
+  if (( DRY_RUN )); then note "[dry run] run server/install.sh on the server"; return 0; fi
+  confirm "Install Docker, swap and security updates on $INSTANCE? It takes a few minutes." || { note "Skipped"; return 0; }
+  remote 'bash -s' < "$SCRIPT_DIR/server/install.sh"
+  CHANGED=1
+  ok "Done"
+}
+
+# Let's Encrypt emails this address about the site's certificate. Asked once if settings.env lacks it.
+ask_acme_email() {
+  [[ -n "${ACME_EMAIL:-}" ]] && return 0
+  if (( DRY_RUN )); then ACME_EMAIL="(you'll be asked for it)"; return 0; fi
+  [[ -t 0 ]] || die "set ACME_EMAIL in settings.env, the email Let's Encrypt sends certificate notices to"
+  read -r -p "    Your email, for Let's Encrypt's certificate notices: " ACME_EMAIL
+  [[ "$ACME_EMAIL" == *@*.* ]] || die "that doesn't look like an email address"
+  note "Tip: put ACME_EMAIL=$ACME_EMAIL in settings.env so you aren't asked again."
+}
+
+# The first administrator's username, asked once. The password is made on the server, not here.
+ask_admin_username() {
+  ADMIN_NAME="$ADMIN_USERNAME"
+  if (( !DRY_RUN )) && [[ -t 0 ]]; then
+    read -r -p "    Username for the first administrator [$ADMIN_USERNAME]: " ADMIN_NAME
+    ADMIN_NAME="${ADMIN_NAME:-$ADMIN_USERNAME}"
+  fi
+  [[ "$ADMIN_NAME" =~ ^[A-Za-z0-9_]{3,30}$ ]] \
+    || die "the administrator's username must be 3 to 30 letters, digits or underscores"
+  case "${ADMIN_NAME,,}" in
+    admin|administrator|api|support|root|cooknote|system|null|undefined|me|account|login|logout|register|settings)
+      die "$ADMIN_NAME is a reserved name; pick another" ;;
+  esac
+}
+
+# The optional AI provider, asked for in the terminal. Fills AI_LINES with .env lines (empty when
+# you press Enter at the first question, so analysis stays off). The key is read hidden and only ever
+# travels to the server through SSH's standard input, never as a command argument.
+ask_ai() {
+  AI_LINES=""
+  if (( DRY_RUN )); then note "[dry run] ask for the AI provider settings (Enter skips them)"; return 0; fi
+  [[ -t 0 || "${SERVER_AI_STDIN:-}" == 1 ]] || { note "Not a terminal, so AI analysis stays off. Switch it on later with: ./server.sh --ai"; return 0; }
+  local analyzer model base name key
+  say "    AI recipe analysis is off until you choose a provider. A hosted provider receives recipe text"
+  say "    and may cost money. Leave the first answer empty to keep it off."
+  read -r -p "    Provider type (openai for any OpenAI-compatible service, anthropic, or Enter to skip): " analyzer
+  [[ -z "$analyzer" ]] && { note "Skipped: analysis stays off."; return 0; }
+  [[ "$analyzer" == openai || "$analyzer" == anthropic ]] || die "the provider must be openai or anthropic"
+  read -r -p "    Model name, as the provider spells it: " model
+  [[ -n "$model" ]] || die "a model name is needed"
+  read -r -p "    Service address including /v1 (Enter for OpenAI itself or Anthropic): " base
+  read -r -p "    Name shown to users, for example Groq (Enter to work it out): " name
+  read -rs -p "    API key (typed hidden, Enter if the service needs none): " key; echo
+  [[ "$model$base$name$key" != *$'\n'* ]] || die "values can't hold line breaks"
+  AI_LINES="$(printf 'COOKNOTE_ANALYZER=%s\nCOOKNOTE_AI_MODEL=%s\nCOOKNOTE_AI_BASE_URL=%s\nCOOKNOTE_AI_PROVIDER_NAME=%s\nCOOKNOTE_AI_API_KEY=%s\n' \
+    "$analyzer" "$model" "$base" "$name" "$key")"
+  key=""
+}
+
+# --ai: replace only the AI lines in .env and restart the backend.
+change_ai() {
+  step "AI provider settings"
+  exists lightsail get-instance --instance-name "$INSTANCE" || die "there's no server called $INSTANCE"
+  [[ "${HAS[env]}" == yes ]] || die "there's no .env on the server yet. Run ./server.sh without --ai first."
+  ask_ai
+  if (( DRY_RUN )); then note "[dry run] replace the COOKNOTE_ANALYZER and COOKNOTE_AI_* lines and restart the backend"; return 0; fi
+  [[ -n "$AI_LINES" ]] || AI_LINES="COOKNOTE_ANALYZER="   # skipped: switch analysis off
+  confirm "Replace the AI lines in .env and restart the backend?" || { note "Skipped"; return 0; }
+  # shellcheck disable=SC2016  # the quoted command runs on the server
+  printf '%s\n' "$AI_LINES" | remote 'set -e; umask 077; cd ~/cooknote
+    { grep -vE "^(COOKNOTE_ANALYZER|COOKNOTE_AI_MODEL|COOKNOTE_AI_BASE_URL|COOKNOTE_AI_PROVIDER_NAME|COOKNOTE_AI_API_KEY)=" .env || true; cat; } > .env.new && mv .env.new .env
+    if [ -e release.env ]; then
+      docker compose --env-file .env --env-file release.env -f compose.prod.yml up -d backend
+    else
+      echo "No release has started yet, so the new settings apply at the first deploy."
+    fi'
+  ok "AI lines replaced and the backend restarted"
+}
+
+write_env() {
+  step "The app's .env file on the server"
+  if [[ "${HAS[env]}" == yes ]]; then ok "Already there; left as it is"; return 0; fi
+  ask_acme_email
+  ask_admin_username
+  exists iam get-user --user-name "$APP_USER" || die "there's no IAM user $APP_USER. Run ./setup.sh first."
+  local keys
+  keys="$(aws_read iam list-access-keys --user-name "$APP_USER" | jq '.AccessKeyMetadata | length')"
+  (( keys < 2 )) || die "$APP_USER already has 2 access keys, the most AWS allows. Delete the unused one first:
+  aws iam list-access-keys --user-name $APP_USER
+  aws iam delete-access-key --user-name $APP_USER --access-key-id <old key id>"
+  ask_ai
+  if (( DRY_RUN )); then
+    aws_write iam create-access-key --user-name "$APP_USER"
+    note "[dry run] write .env with that key, a new database password, $BUCKET, $REGION, $DOMAIN,"
+    note "[dry run] the first administrator $ADMIN_NAME with a password made on the server, and any AI settings"
+    return 0
+  fi
+  confirm "Write .env with a new database password and a new access key for $APP_USER?" \
+    || { note "Skipped"; return 0; }
+  local json key_id
+  json="$(awscli iam create-access-key --user-name "$APP_USER")"
+  key_id="$(jq -r .AccessKey.AccessKeyId <<<"$json")"
+  # The database and administrator passwords are made on the server. Everything else, including the
+  # access key and the AI key, goes over SSH's standard input and nowhere else.
+  # shellcheck disable=SC2016  # the quoted command runs on the server
+  if ! {
+      printf '# Written by deploy/server.sh on %s. Never commit this file.\n' "$(date +%Y-%m-%d)"
+      printf 'APP_DOMAIN=%s\nACME_EMAIL=%s\n' "$DOMAIN" "$ACME_EMAIL"
+      printf 'COOKNOTE_S3_BUCKET=%s\nCOOKNOTE_S3_REGION=%s\n' "$BUCKET" "$REGION"
+      jq -r '"AWS_ACCESS_KEY_ID=\(.AccessKey.AccessKeyId)\nAWS_SECRET_ACCESS_KEY=\(.AccessKey.SecretAccessKey)"' <<<"$json"
+      printf 'IMAGE_REGISTRY=%s\n' "$IMAGE_REGISTRY"
+      [[ -n "$AI_LINES" ]] && printf '%s\n' "$AI_LINES"
+      printf 'COOKNOTE_ADMIN_BOOTSTRAP_ENABLED=true\nCOOKNOTE_ADMIN_BOOTSTRAP_USERNAME=%s\n' "$ADMIN_NAME"
+    } | remote 'set -e; umask 077; mkdir -p ~/cooknote; f=~/cooknote/.env
+         if [ -e "$f" ]; then echo ".env appeared meanwhile; left it alone" >&2; exit 3; fi
+         pw="$(openssl rand -base64 18)"
+         { cat; printf "COOKNOTE_DB_PASSWORD=%s\n" "$(openssl rand -hex 32)"
+           printf "COOKNOTE_ADMIN_BOOTSTRAP_PASSWORD=%s\n" "$pw"; } > "$f.new" && mv "$f.new" "$f"
+         echo "FIRST ADMINISTRATOR PASSWORD (shown once, save it now): $pw"'; then
+    awscli iam delete-access-key --user-name "$APP_USER" --access-key-id "$key_id" >/dev/null || true
+    die "couldn't write .env on the server, so the new access key was deleted again"
+  fi
+  unset json AI_LINES
+  CHANGED=1
+  ok "Written, readable only by the server's user. The app's new key ends in ${key_id: -4}."
+  note "Sign in as $ADMIN_NAME with the password above, then change it in the app's account settings."
+}
+
+deploy_key() {
+  step "Deploy key for GitHub Actions"
+  if [[ "${HAS[deploykey]}" == yes ]] && (( !NEW_DEPLOY_KEY )); then
+    ok "The server already has one (run with --new-deploy-key to replace it)"
+    return 0
+  fi
+  if (( DRY_RUN )); then
+    note "[dry run] make a key, add its public half to authorized_keys and save the private half$( ((GITHUB)) && echo " as DEPLOY_SSH_KEY in $GITHUB_REPO")"
+    return 0
+  fi
+  if (( GITHUB )); then
+    confirm "Make a new deploy key? It replaces DEPLOY_SSH_KEY in $GITHUB_REPO." || { note "Skipped"; return 0; }
+  else
+    confirm "Make a new deploy key? You save its private half as DEPLOY_SSH_KEY in GitHub yourself." \
+      || { note "Skipped"; return 0; }
+  fi
+  ssh-keygen -q -t ed25519 -N "" -C "${APP}-deploy" -f "$WORK/deploy"
+  # Replaces an older key with the same comment, keeps every other key.
+  remote "set -e; umask 077; mkdir -p ~/.ssh; touch ~/.ssh/authorized_keys
+    { grep -v ' ${APP}-deploy\$' ~/.ssh/authorized_keys || true; cat; } > ~/.ssh/authorized_keys.new
+    mv ~/.ssh/authorized_keys.new ~/.ssh/authorized_keys" < "$WORK/deploy.pub"
+  CHANGED=1
+  ok "Public half added to the server's authorized_keys"
+  if (( GITHUB )); then
+    "$GH_BIN" secret set DEPLOY_SSH_KEY --repo "$GITHUB_REPO" < "$WORK/deploy"
+    ok "Private half saved in GitHub as DEPLOY_SSH_KEY (and nowhere else)"
+  else
+    local file
+    file="$(private_file "${APP}-deploy-key-$(date +%Y%m%d-%H%M%S)")"
+    ( umask 077; cp "$WORK/deploy" "$file" )
+    ok "Private half saved to $file (only you can read it)"
+    note "Paste it into GitHub as the DEPLOY_SSH_KEY secret (Settings > Secrets and variables > Actions),"
+    note "then delete the file."
+  fi
+}
+
+backup_cron() {
+  step "Nightly database backup"
+  if [[ "${HAS[cron]}" == yes ]]; then ok "Already in cron"; return 0; fi
+  local line="$BACKUP_CRON \$HOME/cooknote/backup-db.sh >> \$HOME/backups/backup.log 2>&1"
+  if (( DRY_RUN )); then note "[dry run] add to cron: $line"; return 0; fi
+  confirm "Add the backup to cron ($BACKUP_CRON, server time UTC)?" || { note "Skipped"; return 0; }
+  printf '%s\n' "$line" | remote '{ crontab -l 2>/dev/null || true; cat; } | crontab -'
+  CHANGED=1
+  ok "Added: $line"
+}
+
+# The app goes on the server through the Deploy workflow, the same way every merge to master does.
+start_deploy() {
+  (( DEPLOY || CHANGED || DRY_RUN )) || return 0
+  (( GITHUB )) || return 0
+  step "Deploy"
+  if (( DRY_RUN )); then note "[dry run] if anything above changed: gh workflow run deploy.yml --repo $GITHUB_REPO"; return 0; fi
+  confirm "Start the Deploy workflow in $GITHUB_REPO now?" || { note "Skipped"; return 0; }
+  "$GH_BIN" workflow run deploy.yml --repo "$GITHUB_REPO" </dev/null
+  ok "Started. Follow it in the Actions tab, or with: gh run watch --repo $GITHUB_REPO"
+}
+
+if (( AI_ONLY )); then
+  preflight
+  connect_ssh
+  probe
+  change_ai
+  exit 0
+fi
+
+if (( FROM_SETUP )); then preflight quiet; else preflight; fi
+connect_ssh
+probe
+install_docker
+write_env
+deploy_key
+backup_cron
+start_deploy
+
+(( DRY_RUN )) && exit 0
+step "What's left for you"
+if (( GITHUB )); then
+  say "  Nothing on the server or in GitHub. Once the Deploy workflow finishes and the DNS record"
+  say "  points at the server, the site is at https://$DOMAIN"
+else
+  say "  1. Save the deploy key in GitHub as DEPLOY_SSH_KEY, if this run made one (its file is named above)."
+  say "  2. Run the Deploy workflow from the Actions tab in $GITHUB_REPO."
+fi

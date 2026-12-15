@@ -28,6 +28,7 @@
         <!-- The version springdoc's swagger-core needs; see dependencyManagement. -->
         <swagger-annotations.version>3.0.0</swagger-annotations.version>
         <spring-ai.version>2.1.0</spring-ai.version>
+        <awssdk.version>2.61.0</awssdk.version>
         <!-- "live-ai" tests call the paid API; only the owner runs them, with -Pai-eval. -->
         <excludedGroups>live-ai</excludedGroups>
         <!-- The WebP library loads a JNI library; Java 24+ asks for an explicit opt-in. -->
@@ -46,6 +47,13 @@
                 <groupId>org.springframework.ai</groupId>
                 <artifactId>spring-ai-bom</artifactId>
                 <version>${spring-ai.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>software.amazon.awssdk</groupId>
+                <artifactId>bom</artifactId>
+                <version>${awssdk.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
@@ -111,6 +119,27 @@
         <dependency>
             <groupId>org.springframework.ai</groupId>
             <artifactId>spring-ai-starter-model-anthropic</artifactId>
+        </dependency>
+        <!-- Recipe photos in S3 in production (COOKNOTE_PHOTO_STORAGE=s3). The small URL-connection
+             HTTP client is used; the default Netty and Apache clients are excluded because they add
+             many jars and extra threads this small server does not need. -->
+        <dependency>
+            <groupId>software.amazon.awssdk</groupId>
+            <artifactId>s3</artifactId>
+            <exclusions>
+                <exclusion>
+                    <groupId>software.amazon.awssdk</groupId>
+                    <artifactId>netty-nio-client</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>software.amazon.awssdk</groupId>
+                    <artifactId>apache-client</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        <dependency>
+            <groupId>software.amazon.awssdk</groupId>
+            <artifactId>url-connection-client</artifactId>
         </dependency>
         <dependency>
             <groupId>org.postgresql</groupId>
