@@ -1,22 +1,22 @@
 /* Saved and the save control. Cards use the packet
-   styles. */
+   styles. The control is not named "save-recipe": ad-blocker annoyance lists hide that class. */
 
-.save-recipe {
+.keep-control {
   display: grid;
   gap: var(--space-3);
 }
 
-.save-recipe .form__actions {
+.keep-control .form__actions {
   align-items: center;
 }
 
-.save-recipe strong {
+.keep-control strong {
   font-family: var(--font-label);
   color: var(--color-brand);
 }
 
 /* The link inside the "Saved" message keeps a 44 px target. */
-.save-recipe__link {
+.keep-control__link {
   display: inline-flex;
   align-items: center;
   justify-content: center;
