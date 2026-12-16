@@ -25,6 +25,8 @@ FRESH=0
 CREATED_SERVER=""   # "fresh" or "snapshot" when this run made the server
 SERVER_IP=""
 
+usage() { sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
+
 parse_common_flags "$@"
 set -- ${REST_ARGS[@]+"${REST_ARGS[@]}"}
 while (($#)); do
@@ -175,6 +177,13 @@ ensure_static_ip() {
   ok "Server address: $SERVER_IP"
 }
 
+# Cloudflare's API, with the token sent from a file descriptor so it never shows in the process list.
+cloudflare() {
+  local path="$1"; shift
+  curl -fsS -H @<(printf 'Authorization: Bearer %s\n' "$CLOUDFLARE_API_TOKEN") \
+    -H 'Content-Type: application/json' "$@" "https://api.cloudflare.com/client/v4/$path"
+}
+
 ensure_dns() {
   step "DNS: $DOMAIN -> $SERVER_IP"
   if [[ -z "${CLOUDFLARE_API_TOKEN:-}" ]]; then
@@ -225,7 +234,6 @@ ensure_github() {
   step "GitHub deploy settings for $GITHUB_REPO"
   if (( DRY_RUN )); then
     note "[dry run] DEPLOY_HOST=$SERVER_IP, DEPLOY_USER=ubuntu, APP_DOMAIN=$DOMAIN, DEPLOY_KNOWN_HOSTS from the server's host key"
-    note "[dry run] and SITE_PAUSED deleted"
     return 0
   fi
   local line
@@ -234,7 +242,6 @@ ensure_github() {
     "$GH_BIN" variable set DEPLOY_HOST --body "$SERVER_IP" --repo "$GITHUB_REPO" </dev/null
     "$GH_BIN" variable set DEPLOY_USER --body ubuntu --repo "$GITHUB_REPO" </dev/null
     "$GH_BIN" variable set APP_DOMAIN --body "$DOMAIN" --repo "$GITHUB_REPO" </dev/null
-    "$GH_BIN" variable delete SITE_PAUSED --repo "$GITHUB_REPO" </dev/null >/dev/null 2>&1 || true   # the site is back
     printf '%s\n' "$line" | "$GH_BIN" secret set DEPLOY_KNOWN_HOSTS --repo "$GITHUB_REPO"
     ok "Set DEPLOY_HOST, DEPLOY_USER, APP_DOMAIN and DEPLOY_KNOWN_HOSTS"
   else
@@ -242,7 +249,6 @@ ensure_github() {
     note "  variable DEPLOY_HOST          $SERVER_IP"
     note "  variable DEPLOY_USER          ubuntu"
     note "  variable APP_DOMAIN           $DOMAIN"
-    note "  variable SITE_PAUSED          (delete it if it exists, so the Monitor workflow runs again)"
     note "  secret   DEPLOY_KNOWN_HOSTS   $line"
   fi
 }

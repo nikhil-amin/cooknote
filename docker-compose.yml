@@ -1,0 +1,59 @@
+# Runs the whole app locally: PostgreSQL, the Spring Boot API and the React site behind nginx.
+# Open http://localhost:8081 once all three are healthy. Settings come from the root .env file if
+# there is one (see .env.example); without it the app runs with the defaults and AI analysis off.
+#
+# For development with hot reload, start only the database (docker compose up -d --wait db) and run
+# the backend and frontend yourself; see the README. docker compose down -v deletes all data.
+name: cooknote
+
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: ${COOKNOTE_DB_NAME:-cooknote}
+      POSTGRES_USER: ${COOKNOTE_DB_USERNAME:-cooknote}
+      POSTGRES_PASSWORD: ${COOKNOTE_DB_PASSWORD:-cooknote}
+    ports:
+      - "127.0.0.1:${COOKNOTE_DB_PORT:-5432}:5432"
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build: ./backend
+    # Every COOKNOTE_* setting in .env reaches the backend; the values below win because inside
+    # Docker the database and the photo folder are somewhere else.
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      COOKNOTE_DB_HOST: db
+      COOKNOTE_DB_PORT: "5432"
+      COOKNOTE_DB_PASSWORD: ${COOKNOTE_DB_PASSWORD:-cooknote}
+      COOKNOTE_PHOTO_STORAGE: local
+      COOKNOTE_PHOTO_STORAGE_DIR: /app/data/photos
+      SERVER_FORWARD_HEADERS_STRATEGY: native
+    # An AI service on this computer (such as Ollama) is http://host.docker.internal:<port>/v1 here.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - photos:/app/data/photos
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "${COOKNOTE_APP_PORT:-8081}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  db-data:
+  photos:

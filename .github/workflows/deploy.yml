@@ -1,17 +1,15 @@
 name: Deploy
 
-# Builds the backend and frontend images, pushes them to GitHub Container Registry and starts them on
-# the server over SSH with release.sh, which rolls back if the new release isn't healthy. It runs
-# after CI passes on master, or by hand from the Actions tab.
+# Builds the backend and frontend images, pushes them to GitHub Container Registry and restarts the app
+# on the server over SSH. It runs after CI passes on master, or by hand from the Actions tab.
 #
 # It does nothing until these are set in the repository's Settings > Secrets and variables > Actions
 # (deploy/setup.sh and deploy/server.sh set them for you):
-#   variable DEPLOY_HOST          the server's static IP address (empty or missing: this workflow skips)
+#   variable DEPLOY_HOST          the server's static IP address
 #   variable DEPLOY_USER          the SSH user (ubuntu on Lightsail)
-#   variable APP_DOMAIN           the site's address, for example cooknote.nikhilamin.com
-#   variable SITE_PAUSED          "true" while the site is paused on purpose (used by Monitor)
 #   secret   DEPLOY_SSH_KEY       a private key whose public half is in the server's ~/.ssh/authorized_keys
-#   secret   DEPLOY_KNOWN_HOSTS   the server's SSH host key, from: ssh-keyscan -t ed25519 <DEPLOY_HOST>
+#   secret   DEPLOY_KNOWN_HOSTS   the output of: ssh-keyscan -t ed25519 <DEPLOY_HOST>
+#   variable APP_DOMAIN           optional, defaults to cooknote.nikhilamin.com
 
 on:
   workflow_run:
@@ -53,20 +51,20 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      # The commit id is the only tag, never "latest", so a manual "docker compose up" on the server
-      # can't start a release that didn't pass its health check (release.env names the good one).
       - uses: docker/build-push-action@v6
         with:
           context: ${{ matrix.app }}
           platforms: linux/amd64
           push: true
-          tags: ${{ env.REGISTRY }}/cooknote-${{ matrix.app }}:${{ env.COMMIT }}
+          tags: |
+            ${{ env.REGISTRY }}/cooknote-${{ matrix.app }}:${{ env.COMMIT }}
+            ${{ env.REGISTRY }}/cooknote-${{ matrix.app }}:latest
           labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
           cache-from: type=gha,scope=${{ matrix.app }}
           cache-to: type=gha,mode=max,scope=${{ matrix.app }}
 
   deploy:
-    name: Start the release on the server
+    name: Restart the app on the server
     needs: images
     runs-on: ubuntu-latest
     environment:
@@ -88,14 +86,14 @@ jobs:
           chmod 600 ~/.ssh/deploy_key
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
 
-      - name: Copy the compose file, Caddyfile and scripts
+      - name: Copy the compose file, Caddyfile and backup script
         env:
           TARGET: ${{ vars.DEPLOY_USER }}@${{ vars.DEPLOY_HOST }}
         run: |
-          scp -i ~/.ssh/deploy_key deploy/server/compose.prod.yml deploy/server/Caddyfile \
-            deploy/server/backup-db.sh deploy/server/release.sh "$TARGET:cooknote/"
+          scp -i ~/.ssh/deploy_key deploy/server/compose.prod.yml deploy/server/Caddyfile deploy/server/backup-db.sh \
+            "$TARGET:cooknote/"
 
-      - name: Start the release (it rolls back if it isn't healthy)
+      - name: Pull the new images and restart
         env:
           TARGET: ${{ vars.DEPLOY_USER }}@${{ vars.DEPLOY_HOST }}
           GHCR_USER: ${{ github.actor }}
@@ -104,12 +102,20 @@ jobs:
           # The token only lives for this job, so the server logs in, pulls and logs out again.
           printf '%s' "$GHCR_TOKEN" | ssh -i ~/.ssh/deploy_key "$TARGET" \
             "docker login ghcr.io -u '$GHCR_USER' --password-stdin"
-          status=0
+          # The first administrator is created once; after that its password must not stay on the server.
           ssh -i ~/.ssh/deploy_key "$TARGET" "set -e
             cd ~/cooknote
-            chmod +x backup-db.sh release.sh
-            export IMAGE_REGISTRY='$REGISTRY'
-            ./release.sh '$COMMIT'" || status=$?
-          ssh -i ~/.ssh/deploy_key "$TARGET" "docker logout ghcr.io" || true
-          # release.sh exits 1 after a rollback and 2 when the site is down; either fails this job.
-          exit "$status"
+            chmod +x backup-db.sh
+            export IMAGE_TAG='$COMMIT' IMAGE_REGISTRY='$REGISTRY'
+            docker compose -f compose.prod.yml pull --quiet
+            docker compose -f compose.prod.yml up -d --remove-orphans --wait --wait-timeout 300
+            sed -i '/^COOKNOTE_ADMIN_BOOTSTRAP_/d' .env
+            docker image prune -f
+            docker logout ghcr.io"
+
+      - name: Check the site answers over HTTPS
+        env:
+          APP_DOMAIN: ${{ vars.APP_DOMAIN || 'cooknote.nikhilamin.com' }}
+        # A first deploy can finish before Caddy has its certificate, and curl only retries TLS errors
+        # with --retry-all-errors, so wait up to about two minutes for it.
+        run: curl --fail --silent --show-error --retry 12 --retry-delay 10 --retry-all-errors "https://$APP_DOMAIN/api/v1/status"

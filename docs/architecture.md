@@ -29,11 +29,12 @@ API uses DTOs (`dto/` packages), never JPA entities.
 |---|---|
 | `deploy/*.sh`, `deploy/lib.sh` | Owner-run Bash scripts that set up, pause, check and give access to the AWS setup; `server.sh` prepares the server over SSH |
 | `deploy/aws/` | The bucket lifecycle and IAM policies the scripts apply |
-| `deploy/server/` | What ends up on the server: `compose.prod.yml`, `Caddyfile`, `backup-db.sh`, `release.sh`, `install.sh`, `.env.example` |
-| `deploy/ci/compose.e2e.yml` | Runs the production images for the end-to-end tests |
-| `deploy/test/` | Script tests against pretend AWS, SSH, GitHub, docker and curl |
+| `deploy/server/` | What ends up on the server: `compose.prod.yml`, `Caddyfile`, `backup-db.sh`, `install.sh`, `.env.example` |
+| `docker-compose.yml` | Runs the whole app locally (database, backend, frontend) from the two images |
+| `deploy/ci/compose.e2e.yml` | Adds the simulated AI provider to `docker-compose.yml` for the end-to-end tests in CI |
+| `deploy/test/` | Script tests against pretend AWS, SSH and GitHub |
 | `backend/Dockerfile`, `frontend/Dockerfile`, `frontend/nginx.conf` | The two production images |
-| `.github/workflows/` | `ci.yml` (checks and end-to-end on the images), `deploy.yml`, `monitor.yml` |
+| `.github/workflows/` | `ci.yml` (checks and end-to-end tests), `deploy.yml` |
 
 Resources: Flyway migrations in `db/migration` (never edit an applied one; add a new `V…` file),
 the AI prompt and output schema in `submission/prompts`, the weak-password list in `account`.
@@ -69,14 +70,12 @@ the AI prompt and output schema in `submission/prompts`, the weak-password list 
   are read from S3 by the backend and served after the usual owner or public checks; the bucket is
   private and the browser never talks to it. Swagger UI and `/v3/api-docs` aren't proxied, so they
   aren't reachable in production.
-- **Deploy and rollback.** After CI passes on `master`, `deploy.yml` pushes images tagged with the
-  commit id and runs `release.sh <commit>` on the server. A healthy release is recorded in
-  `release.env`; an unhealthy one is replaced by the recorded one, started with
-  `spring.flyway.ignore-migration-patterns=*:future` so it accepts the newer, additive schema
-  (decision 0024). The Deploy run then fails so the owner is told.
-- **Backups and monitoring.** A nightly cron job dumps PostgreSQL to `~/backups` (last 7 kept) and
-  uploads the dump to `backups/` in the bucket (30 days). `monitor.yml` checks hourly that the site
-  answers and that a backup under 26 hours old exists; it skips while `SITE_PAUSED` is `true`.
+- **Deploy.** After CI passes on `master`, `deploy.yml` pushes images tagged with the commit id and
+  `latest`, then pulls them on the server and restarts the app over SSH, waits until every container
+  is healthy, removes the one-time admin bootstrap lines from `.env` and checks the site over HTTPS.
+  A failed release fails the Deploy run, so the owner is told; there is no automatic rollback.
+- **Backups.** A nightly cron job dumps PostgreSQL to `~/backups` (last 7 kept) and uploads the dump
+  to `backups/` in the bucket (30 days).
 - **Errors.** Every `/api/**` error is an RFC 9457 problem detail, with a stable `code` where one applies; 5xx
   responses carry a `correlationId` that is also logged.
 
@@ -89,7 +88,7 @@ Numbers are kept because the constitution and older commits refer to them.
 | 0001 | Precedence: constitution, then `docs/product.md`, then these decisions, then `CLAUDE.md` |
 | 0002 | Monorepo; one Maven module; packages by feature |
 | 0003 | Java 25 and Node 26 pinned; Maven only through the wrapper |
-| 0004 | Local development: Docker Compose PostgreSQL, Testcontainers, Flyway, settings from `.env` (production hosting is 0020) |
+| 0004 | Local development: Docker Compose PostgreSQL (or the whole app from the production images), Testcontainers, Flyway, settings from `.env` (production hosting is 0020) |
 | 0005 | Business code depends only on the `RecipeAnalyzer` contract |
 | 0006 | Server-side sessions with CSRF protection; all of a user's sessions end on password change or deletion |
 | 0007 | The submission row is the job; in-process poller, no message broker |
@@ -104,10 +103,10 @@ Numbers are kept because the constitution and older commits refer to them.
 | 0019 | No fake analyzer: without a provider, entries wait; tests use simulated providers only |
 | 0020 | Production runs on its own AWS Lightsail server (not shared with other apps): Docker Compose with Caddy for HTTPS, nginx for the frontend, the backend and PostgreSQL; the database is dumped to a private S3 bucket every night. Sign-up stays open to anyone; the AI cost limits (0018) cap what users can spend. Behind the proxies the backend takes the client address from `X-Forwarded-For`, trusting only proxies on the private Docker network |
 | 0021 | In production, photos are stored in a private, versioned S3 bucket behind the `PhotoStorage` interface and served only through the app; deleted or replaced photos are kept as hidden copies for 30 days. Development and tests keep the local disk |
-| 0022 | GitHub Actions runs the checks on every pull request; after they pass on `master`, it builds the images, pushes them to GitHub Container Registry and deploys them to the server over SSH. The end-to-end tests run against the production images with the simulated provider. A release that isn't healthy is replaced by the last healthy one automatically |
+| 0022 | GitHub Actions runs the checks on every pull request; after they pass on `master`, it builds the images, pushes them to GitHub Container Registry and deploys them to the server over SSH by pulling and restarting. The end-to-end tests run with Docker Compose and the simulated provider. No automatic rollback or scheduled monitoring |
 | 0023 | License: the COOKNOTE LICENSE in `LICENSE` (MIT terms) |
-| 0024 | Every release must start against the database of the release after it: migrations only add (new tables, nullable columns, indexes), and renames and removals wait one release. A rollback start tolerates migrations it doesn't know; normal starts still refuse them |
 
 0008 (an integration branch) was replaced by 0013, 0010 (CI deferred, no license) by 0022 and 0023,
-and 0017 (Claude Haiku only) by 0018.
+and 0017 (Claude Haiku only) by 0018. 0024 (migrations only add, for automatic rollback) was dropped
+with the rollback.
 New decisions get the next number in this table and need the owner's approval.

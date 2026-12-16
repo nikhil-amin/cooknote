@@ -6,7 +6,7 @@
 import { type FullConfig, request } from '@playwright/test';
 import { PASSWORD, uniqueUsername } from './helpers.ts';
 
-/** `COOKNOTE_AI_PROVIDER_NAME` as scripts\start-local.ps1 -Simulated sets it. */
+/** `COOKNOTE_AI_PROVIDER_NAME` as deploy/ci/compose.e2e.yml sets it. */
 const SIMULATOR = 'CookNote simulator';
 
 export default async function globalSetup(config: FullConfig) {
@@ -38,7 +38,7 @@ export default async function globalSetup(config: FullConfig) {
     if (aiProvider !== SIMULATOR) {
       throw new Error(
         'The running app is not using the simulated provider. ' +
-          'Start it with scripts\\start-local.ps1 -Simulated',
+          'Start it as docs/testing.md describes (End-to-end runs).',
       );
     }
   } finally {

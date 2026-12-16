@@ -13,8 +13,7 @@ browser ──https──▶ Lightsail server (Ubuntu, Docker)
                                  │
                     S3 bucket ◀──┘ recipe photos and database backups (private, versioned)
 
-GitHub Actions: CI passes on master ─▶ build images ─▶ push to ghcr.io ─▶ SSH to the server ─▶ release.sh
-                (rolls back by itself if the new release isn't healthy)       Monitor: hourly site and backup check
+GitHub Actions: CI passes on master ─▶ build images ─▶ push to ghcr.io ─▶ SSH to server ─▶ pull and restart
 ```
 
 | What | AWS service | Cost |
@@ -75,8 +74,7 @@ there alone, so it's safe to run again at any time:
 4. **Firewall** (ports 22, 80, 443) and a **static IP**.
 5. **DNS**: points the site's name at the server on Cloudflare if `CLOUDFLARE_API_TOKEN` is set (a
    token that can edit DNS for the zone). Otherwise it prints the record to add ("DNS only", not proxied).
-6. **GitHub deploy settings** (`DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_KNOWN_HOSTS`, `APP_DOMAIN`), and it
-   deletes `SITE_PAUSED` if the site was paused.
+6. **GitHub deploy settings** (`DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_KNOWN_HOSTS`, `APP_DOMAIN`).
 7. **The server itself**, over SSH with a short-lived key from Lightsail: Docker, swap and security
    updates; the app's `.env` (see below); a deploy key; and the nightly backup (2:30 AM India time).
 8. **The first deploy**, which builds the app and starts it.
@@ -88,7 +86,7 @@ When `server.sh` writes `.env` for the first time (setup runs it for you), it as
 - **Your email**, which Let's Encrypt uses for certificate notices (if it isn't in `settings.env`).
 - **The first administrator's username** (3 to 30 letters, digits or underscores; default `cook_admin`).
   The server makes the password, **shows it once** in your terminal and keeps it only until the first
-  healthy release, after which the three `COOKNOTE_ADMIN_BOOTSTRAP_*` lines are removed. Save the
+  deploy, after which the three `COOKNOTE_ADMIN_BOOTSTRAP_*` lines are removed. Save the
   password in a password manager, sign in, then change it in the app's account settings.
 - **An AI provider** (optional): `openai` (any OpenAI-compatible service), `anthropic`, or Enter to
   skip. For a provider it asks for the model, the service address, a display name and the API key,
@@ -114,34 +112,22 @@ both before they change anything.
 
 ## How a release reaches the site
 
-1. A pull request runs **CI**: the backend and frontend checks, the deployment-script tests, and the
-   end-to-end tests against the production images.
-2. After CI passes on `master`, **Deploy** builds both images, tags them with the commit id only (never
-   `latest`), pushes them to ghcr.io and runs `~/cooknote/release.sh <commit>` on the server.
-3. `release.sh` starts that release, waits for the containers and for
-   `https://<domain>/api/v1/status`, and then:
+1. A pull request runs **CI**: the backend and frontend checks, and the end-to-end tests with Docker
+   Compose and the simulated AI provider.
+2. After CI passes on `master`, **Deploy** builds both images, tags them with the commit id and
+   `latest`, and pushes them to ghcr.io.
+3. It copies `compose.prod.yml`, the `Caddyfile` and `backup-db.sh` to the server, pulls the new images
+   and restarts the app, waiting until every container is healthy. Then it removes the admin bootstrap
+   lines from `.env` and checks that `https://<domain>/api/v1/status` answers.
 
-   | Result | What happens | Exit |
-   | --- | --- | --- |
-   | Healthy | Writes `release.env` (`IMAGE_TAG=<commit>`), removes the admin bootstrap lines | 0 |
-   | Not healthy, an earlier release exists | Starts the earlier release again (tolerating newer database changes), and the Deploy run fails so you get an email | 1 |
-   | Not healthy, no earlier release | The site stays down until a release passes | 1 |
-   | The earlier release is not healthy either | The site is down; read the log | 2 |
-
-Migrations only ever add, so the earlier release can run against the newer database. The database is
-never rolled back.
-
-**Monitor** runs every hour: the site must answer, and a database backup less than 26 hours old must
-be on the server. A failed run makes GitHub email you. It skips while no server is set up or while
-the site is paused (`SITE_PAUSED`). In a public repository GitHub switches scheduled workflows off
-after 60 days without a commit; if that happens, open the repository's **Actions** tab, choose
-**Monitor** and press **Enable workflow**.
+If a release fails, the Deploy run fails and GitHub emails you. Fix it and merge again, or start the
+Deploy workflow for an earlier commit from the Actions tab.
 
 ## Pause it to save money, and bring it back
 
 Lightsail bills a stopped server the same as a running one, so stopping alone saves nothing. Pausing
-takes a snapshot, deletes the server, releases the static IP and sets the GitHub variable
-`SITE_PAUSED=true` so Monitor stops reporting a site that is down on purpose.
+takes a snapshot, deletes the server, releases the static IP and clears `DEPLOY_HOST` in GitHub, so
+deploys skip until the site is back.
 
 ```bash
 ./teardown.sh --dry-run
@@ -150,7 +136,7 @@ takes a snapshot, deletes the server, releases the static IP and sets the GitHub
 
 While paused, the site is offline, the snapshot costs about $0.05 per GB a month (a few dollars at
 most) and the bucket a few cents. To bring it back with all its data, run `./setup.sh` again: it uses
-the newest snapshot and deletes `SITE_PAUSED`. The server gets a new IP address, which `setup.sh`
+the newest snapshot. The server gets a new IP address, which `setup.sh`
 updates in Cloudflare and GitHub, or prints for you.
 
 To remove everything instead, run `./teardown.sh --everything`. It pauses first, then asks about the
@@ -188,18 +174,13 @@ into the server: to allow that, add their public key to `~/.ssh/authorized_keys`
 
 | Command | What it does |
 | --- | --- |
-| `./status.sh` | Shows what exists right now, photo and backup counts, whether the server needs a reboot, whether the site is paused, and roughly what it costs a month. Changes nothing. |
+| `./status.sh` | Shows what exists right now and roughly what it costs a month. Changes nothing. |
 | `./server.sh --ai` | Changes the AI provider (see above). |
 | `./server.sh --new-deploy-key` | Replaces the deploy key. `server.sh` is the last part of `setup.sh`; run it on its own only to redo one of its steps. |
 
 Every script takes `--dry-run` (change nothing), `--yes` (don't ask the yes/no questions; deleting data
 still needs typing) and `--no-github` (don't use the GitHub CLI even if it's signed in). `--help` lists
 the rest.
-
-**A reboot now and then.** The server installs security updates by itself but never reboots by itself.
-When `./status.sh` says the server is waiting for a reboot, reboot it when the site can be down for a
-minute: in the Lightsail console choose the server, then **Reboot**. The containers start again by
-themselves.
 
 ## In your own AWS account
 
@@ -222,16 +203,12 @@ and the scripts stop if they're signed in to any other one.
 
 ## On the server
 
-Always give Compose both files, so a restart by hand runs the last release that passed its health check:
-
 ```bash
 cd ~/cooknote
-alias dc='docker compose --env-file .env --env-file release.env -f compose.prod.yml'
-dc ps                    # what is running and healthy
-dc logs -f backend       # follow the API's logs
-dc restart backend       # restart one part
-./backup-db.sh           # take a backup now
-cat release.env          # the release that is live
+docker compose -f compose.prod.yml ps                 # what is running and healthy
+docker compose -f compose.prod.yml logs -f backend    # follow the API's logs
+docker compose -f compose.prod.yml restart backend    # restart one part
+./backup-db.sh                                        # take a backup now
 ```
 
 ### Restore a backup
@@ -240,7 +217,7 @@ Into an empty database (the newest backup is in `~/backups`, older ones are in S
 30 days; download one with the AWS CLI on your own computer):
 
 ```bash
-gunzip -c ~/backups/cooknote-<date>.sql.gz | dc exec -T db psql -U cooknote cooknote
+gunzip -c ~/backups/cooknote-<date>.sql.gz | docker compose -f compose.prod.yml exec -T db psql -U cooknote cooknote
 ```
 
 ### Restore a photo's earlier copy
@@ -269,11 +246,11 @@ stays hidden; restore the database from a backup as well if you need the recipe 
 | `server.sh` | Gets the server ready over SSH; `setup.sh` runs it. `--ai` changes the AI provider |
 | `lib.sh`, `settings.example.env` | Shared code and the names the scripts use |
 | `aws/` | The bucket lifecycle and IAM policies the scripts apply |
-| `server/` | Files that end up on the server: `compose.prod.yml`, `Caddyfile`, `backup-db.sh` and `release.sh` (copied by every deploy), `install.sh` (run once by `server.sh`) and `.env.example` (what `.env` holds) |
-| `ci/` | `compose.e2e.yml`: the production images run for the end-to-end tests |
-| `test/` | Tests for the scripts, with pretend AWS, SSH, GitHub, docker and curl |
+| `server/` | Files that end up on the server: `compose.prod.yml`, `Caddyfile` and `backup-db.sh` (copied by every deploy), `install.sh` (run once by `server.sh`) and `.env.example` (what `.env` holds) |
+| `ci/` | `compose.e2e.yml`: adds the simulated AI provider to `docker-compose.yml` for the end-to-end tests |
+| `test/` | Tests for the scripts |
 
-The GitHub workflows are in `.github/workflows/`: `ci.yml`, `deploy.yml` and `monitor.yml`.
+The GitHub workflows are in `.github/workflows/`: `ci.yml` and `deploy.yml`.
 
 ## Testing the scripts
 
@@ -284,7 +261,7 @@ bash deploy/test/run-tests.sh
 This runs every script against a pretend AWS account, a pretend server and a pretend GitHub CLI, so
 nothing real is touched. It checks that dry runs change nothing, that a second setup creates nothing
 new, that the bucket is private and versioned with no policy, that the AI key and administrator password
-never appear in a command line, that `release.sh` rolls back and exits non-zero, that teardown keeps
+never appear in a command line, that teardown keeps
 what it should and only deletes what you typed, and that access changes touch only the person's own
 user. With `shellcheck` installed it lints the scripts, and with the AWS CLI installed it checks every
 command the scripts sent against the CLI's own rules, offline. Only you run the scripts against real

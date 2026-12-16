@@ -27,8 +27,6 @@ if "# probe" in data:
     deploy = [l for l in read("authorized_keys").splitlines() if l.endswith(" cooknote-deploy")]
     print("deploykey=" + ("yes" if deploy else "no"))
     print("cron=" + ("yes" if "backup-db.sh" in read("cron") else "no"))
-elif "# reboot-check" in data:
-    print("reboot=" + ("yes" if os.path.exists(path("reboot-required")) else "no"))
 elif "Installing Docker Engine" in data:
     open(path("docker"), "w").close()
 elif "COOKNOTE_ANALYZER" in cmd:

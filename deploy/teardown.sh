@@ -6,7 +6,7 @@
 #   ./teardown.sh --everything     pause, then also offer to delete the snapshots, the S3 bucket (photos
 #                                  and backups), the app's IAM user and everyone's access
 #   ./teardown.sh --no-snapshot    delete the server without a snapshot (asks you to type its name)
-#   ./teardown.sh --no-github      don't change the GitHub settings (DEPLOY_HOST, SITE_PAUSED) even if the GitHub CLI is signed in
+#   ./teardown.sh --no-github      don't clear DEPLOY_HOST in GitHub even if the GitHub CLI is signed in
 #   ./teardown.sh --yes            don't ask the plain yes/no questions (deleting data still needs typing)
 #
 # Why delete and not just stop: Lightsail bills a stopped server the same as a running one, and an
@@ -15,14 +15,13 @@
 #
 # With CLOUDFLARE_API_TOKEN set, it also deletes the site's A record, so the name doesn't point at an
 # address AWS may give to someone else. Without it, it reminds you to delete the record yourself.
-#
-# Pausing also sets the GitHub variable SITE_PAUSED=true, so the hourly Monitor workflow stops
-# reporting a site that is down on purpose. setup.sh deletes it again when the site is back.
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
 EVERYTHING=0
 SNAPSHOT=1
 SNAPSHOT_NAME=""
+
+usage() { sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
 
 parse_common_flags "$@"
 set -- ${REST_ARGS[@]+"${REST_ARGS[@]}"}
@@ -76,6 +75,12 @@ static_ip_down() {
   ok "Released (an unattached static IP is billed, so it doesn't stay around)"
 }
 
+cloudflare() {
+  local path="$1"; shift
+  curl -fsS -H @<(printf 'Authorization: Bearer %s\n' "$CLOUDFLARE_API_TOKEN") \
+    -H 'Content-Type: application/json' "$@" "https://api.cloudflare.com/client/v4/$path"
+}
+
 dns_down() {
   step "DNS record $DOMAIN"
   if [[ -z "${CLOUDFLARE_API_TOKEN:-}" ]]; then
@@ -93,17 +98,15 @@ dns_down() {
 }
 
 github_down() {
-  step "GitHub deploys and the Monitor workflow"
+  step "GitHub deploys"
   if (( !GITHUB )); then
-    note "The GitHub CLI isn't signed in here, so in $GITHUB_REPO (Settings > Secrets and variables >"
-    note "Actions > Variables) delete the DEPLOY_HOST variable and add SITE_PAUSED with the value true."
-    note "Deploys skip while DEPLOY_HOST is gone, and the Monitor workflow skips while SITE_PAUSED is true."
+    note "The GitHub CLI isn't signed in here, so delete the DEPLOY_HOST variable in $GITHUB_REPO yourself"
+    note "(Settings > Secrets and variables > Actions > Variables). Deploys skip while it's gone."
     return 0
   fi
-  if (( DRY_RUN )); then note "[dry run] would delete DEPLOY_HOST and set SITE_PAUSED=true"; return 0; fi
+  if (( DRY_RUN )); then note "[dry run] would delete the DEPLOY_HOST variable"; return 0; fi
   "$GH_BIN" variable delete DEPLOY_HOST --repo "$GITHUB_REPO" </dev/null || true
-  "$GH_BIN" variable set SITE_PAUSED --body true --repo "$GITHUB_REPO" </dev/null
-  ok "Cleared DEPLOY_HOST (deploys skip) and set SITE_PAUSED=true (the Monitor skips) until setup.sh runs again"
+  ok "Cleared DEPLOY_HOST, so the Deploy workflow skips until setup.sh sets it again"
 }
 
 snapshots_down() {

@@ -7,9 +7,6 @@ spring:
     password: ${cooknote.database.password}
     hikari:
       connection-timeout: 2000
-  flyway:
-    # Default ignores "future" migrations; clearing it makes a newer database schema fail validation.
-    ignore-migration-patterns: ""
   mvc:
     problemdetails:
       enabled: true
