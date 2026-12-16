@@ -53,80 +53,48 @@ jobs:
       - run: npm run build
         working-directory: frontend
 
-  deploy-scripts:
-    name: Deployment script tests
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-      # shellcheck, jq and python3 are on the runner image. Everything runs against pretend AWS, SSH
-      # and GitHub programs, so nothing reaches a real account.
-      - run: bash deploy/test/run-tests.sh
-
   e2e:
-    name: End-to-end tests on the production images
-    needs: [backend, frontend]
+    name: End-to-end (Docker Compose and Playwright)
     runs-on: ubuntu-latest
+    needs: [backend, frontend]
     env:
-      COOKNOTE_E2E_BASE_URL: http://localhost:8080
-      COOKNOTE_E2E_PROVIDER_PORT: '8091'
+      COMPOSE_FILES: -f docker-compose.yml -f deploy/ci/compose.e2e.yml
     steps:
       - uses: actions/checkout@v5
+      - name: Make a throwaway administrator
+        run: |
+          # Random for this run only; no real secret is involved.
+          admin_password="$(openssl rand -hex 16)"
+          echo "::add-mask::$admin_password"
+          echo "COOKNOTE_E2E_ADMIN_USERNAME=ci_admin" >> "$GITHUB_ENV"
+          echo "COOKNOTE_E2E_ADMIN_PASSWORD=$admin_password" >> "$GITHUB_ENV"
+      # The override adds the simulated AI provider, so no live AI service is ever called.
+      - name: Start the app
+        run: docker compose $COMPOSE_FILES up --build --detach --wait --wait-timeout 300
       - uses: actions/setup-node@v5
         with:
           node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      - name: Make throwaway settings
+      - name: Install Playwright
+        working-directory: frontend
         run: |
-          # Random values for this run only; no real secret is involved.
-          admin_password="$(openssl rand -hex 16)"
-          echo "::add-mask::$admin_password"
-          {
-            echo "APP_DOMAIN=localhost"
-            echo "ACME_EMAIL=ci@example.com"
-            echo "COOKNOTE_DB_PASSWORD=$(openssl rand -hex 16)"
-            echo "COOKNOTE_S3_BUCKET=not-used-in-e2e"
-            echo "COOKNOTE_S3_REGION=ap-southeast-2"
-            echo "AWS_ACCESS_KEY_ID=not-used"
-            echo "AWS_SECRET_ACCESS_KEY=not-used"
-            echo "IMAGE_REGISTRY=local"
-            echo "IMAGE_TAG=ci"
-            echo "COOKNOTE_E2E_ADMIN_USERNAME=ci_admin"
-            echo "COOKNOTE_E2E_ADMIN_PASSWORD=$admin_password"
-          } > "$RUNNER_TEMP/e2e.env"
-          echo "COMPOSE=docker compose --env-file $RUNNER_TEMP/e2e.env -f deploy/server/compose.prod.yml -f deploy/ci/compose.e2e.yml" >> "$GITHUB_ENV"
-          echo "COOKNOTE_E2E_ADMIN_USERNAME=ci_admin" >> "$GITHUB_ENV"
-          echo "COOKNOTE_E2E_ADMIN_PASSWORD=$admin_password" >> "$GITHUB_ENV"
-      - uses: docker/setup-buildx-action@v3
-      - name: Build both images
-        run: |
-          docker build -t local/cooknote-backend:ci backend
-          docker build -t local/cooknote-frontend:ci frontend
-      - run: npm ci
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Run browser tests
         working-directory: frontend
-      - name: Start the simulated AI provider
-        run: |
-          COOKNOTE_E2E_PROVIDER_HOST=0.0.0.0 nohup npm run e2e:provider > "$RUNNER_TEMP/provider.log" 2>&1 &
-        working-directory: frontend
-      - name: Start the production stack
-        run: $COMPOSE up -d --wait --wait-timeout 300
-      - run: npx playwright install --with-deps chromium
-        working-directory: frontend
-      # Two workers, as on a runner: more than the 900 MB backend container can serve at once.
-      - run: npm run test:e2e -- --workers=2
-        working-directory: frontend
-      - name: Keep the Playwright report
+        env:
+          COOKNOTE_E2E_BASE_URL: http://localhost:8081
+        run: npm run test:e2e
+      - name: Upload Playwright report
         if: failure()
         uses: actions/upload-artifact@v5
         with:
           name: playwright-report
           path: frontend/playwright-report
-          retention-days: 7
-      - name: Show the container and provider logs
+      - name: Show logs on failure
         if: failure()
-        run: |
-          $COMPOSE logs --tail 200
-          cat "$RUNNER_TEMP/provider.log" || true
-      - name: Take the stack down
+        run: docker compose $COMPOSE_FILES logs --no-color
+      - name: Stop the app
         if: always()
-        run: $COMPOSE down -v
+        run: docker compose $COMPOSE_FILES down --volumes

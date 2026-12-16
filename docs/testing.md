@@ -5,16 +5,14 @@
 | Backend unit + integration (`*IT`), format check | `.\mvnw verify` | `backend/` | Docker running (Testcontainers) |
 | Frontend component tests | `npm test` | `frontend/` | |
 | Lint, format, build | `npm run lint`, `npm run format:check`, `npm run build` | `frontend/` | |
-| End-to-end (Playwright) | `npm run test:e2e` | `frontend/` | App running with `-Simulated` (below) |
+| End-to-end (Playwright) | `npm run test:e2e` | `frontend/` | Run by CI; locally see End-to-end runs (below) |
 | Deployment script tests | `bash deploy/test/run-tests.sh` | repository root | bash, `jq`, `python3`; `shellcheck` if installed |
-| Production images, end-to-end | `docker build`, then `deploy/ci/compose.e2e.yml` (below) | repository root | Docker |
 | Live AI accuracy evaluation | `.\mvnw -Pai-eval test` | `backend/` | Owner only; uses the real `COOKNOTE_AI_*` settings and costs money |
 
 The backend suite includes `S3PhotoStorageIT` and `S3PhotoStorageAppIT`, which run the S3 photo store
-against a pinned `adobe/s3mock` container (Testcontainers), `ForwardedClientAddressIT` and
-`FutureMigrationToleranceIT` (rollback starts, decision 0024). Everything else uses the local disk
-store. `deploy/test/run-tests.sh` runs the deployment scripts against pretend `aws`, `ssh`, `gh`,
-`docker` and `curl` programs in `deploy/test/`; no test reaches AWS, GitHub or a live AI service.
+against a pinned `adobe/s3mock` container (Testcontainers), and `ForwardedClientAddressIT`.
+Everything else uses the local disk store. `deploy/test/run-tests.sh` runs the deployment scripts
+against pretend `aws`, `ssh` and `gh` programs in `deploy/test/`; no test reaches AWS, GitHub or a live AI service.
 
 Integration tests use their own PostgreSQL container and the `test` profile, never your local
 database or `.env`. No automated test calls a real AI service.
@@ -51,30 +49,18 @@ A line `#sim:<mode>` in the text makes it fail instead; add `-once` to fail only
 
 ## End-to-end runs
 
-1. `npx playwright install chromium` (once).
-2. Start the app with `powershell -ExecutionPolicy Bypass -File scripts\start-local.ps1 -Simulated`.
-   It also starts the simulated provider and points the backend at it, without changing `.env`.
-   While it runs, your own waiting recipes are analysed by the simulator too.
-3. For the admin tests, set `COOKNOTE_E2E_ADMIN_USERNAME` and `COOKNOTE_E2E_ADMIN_PASSWORD` to an
-   existing admin (see README).
-4. `npm run test:e2e` in `frontend/`. It stops early if the app is not using the simulator.
-   `COOKNOTE_E2E_BASE_URL` tests another address. The retry test waits out the real 60 s cooldown.
+CI runs the browser journeys for every pull request (the `e2e` job in `.github/workflows/ci.yml`):
+it starts the app with Docker Compose and runs Playwright against it.
+[deploy/ci/compose.e2e.yml](../deploy/ci/compose.e2e.yml) adds the simulated AI provider and a
+throwaway administrator, so nothing reaches a live AI service. To reproduce a run locally, from the
+repository root. It uses the same database as `docker compose up`, so start from an empty one
+(`docker compose down --volumes`) if that database already has an administrator.
 
-## End-to-end runs against the production images
+1. `npx playwright install chromium` in `frontend/` (once).
+2. Set `COOKNOTE_E2E_ADMIN_USERNAME` and `COOKNOTE_E2E_ADMIN_PASSWORD` (any valid username and
+   password) in your shell.
+3. `docker compose -f docker-compose.yml -f deploy/ci/compose.e2e.yml up --build --detach --wait`
+4. `npm run test:e2e` in `frontend/` (the app is at <http://localhost:8081>).
+5. `docker compose -f docker-compose.yml -f deploy/ci/compose.e2e.yml down --volumes` (deletes the
+   local database and photos).
 
-CI does this for every pull request (the `e2e` job in `.github/workflows/ci.yml`), and you can do the
-same locally, from the repository root. The runs use the simulated provider, local photo storage and
-a throwaway administrator; nothing reaches AWS.
-
-1. Make a settings file outside the repository with throwaway values: `APP_DOMAIN=localhost`,
-   `ACME_EMAIL`, `COOKNOTE_DB_PASSWORD`, `COOKNOTE_S3_BUCKET`, `COOKNOTE_S3_REGION`,
-   `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` (any text), `IMAGE_REGISTRY=local`, `IMAGE_TAG=ci`,
-   `COOKNOTE_E2E_ADMIN_USERNAME` and `COOKNOTE_E2E_ADMIN_PASSWORD`.
-2. `docker build -t local/cooknote-backend:ci backend` and
-   `docker build -t local/cooknote-frontend:ci frontend`.
-3. In `frontend/`, start the provider on all addresses so the container can reach it:
-   `COOKNOTE_E2E_PROVIDER_HOST=0.0.0.0 npm run e2e:provider`.
-4. `docker compose --env-file <your file> -f deploy/server/compose.prod.yml -f deploy/ci/compose.e2e.yml up -d --wait`
-5. In `frontend/`, with `COOKNOTE_E2E_BASE_URL=http://localhost:8080` and the two admin variables
-   set: `npm run test:e2e -- --workers=2` (more workers than the production backend container can serve make journeys time out).
-6. `docker compose ... down -v` with the same files.

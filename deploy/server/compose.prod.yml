@@ -5,9 +5,9 @@
 #
 # The backend and frontend images are built by GitHub Actions and pulled from GitHub Container Registry,
 # so the server never compiles anything. Settings come from ~/cooknote/.env on the server, which
-# deploy/server.sh writes (see .env.example). The image tag comes from release.env, written by
-# release.sh after a healthy release, so always run Compose on the server with both files:
-#   docker compose --env-file .env --env-file release.env -f compose.prod.yml up -d
+# deploy/server.sh writes (see .env.example). The Deploy workflow sets IMAGE_TAG to the commit it
+# deploys; a restart by hand uses the latest images:
+#   docker compose -f compose.prod.yml up -d
 name: cooknote
 
 services:
@@ -33,7 +33,7 @@ services:
         max-file: "3"
 
   backend:
-    image: ${IMAGE_REGISTRY:-ghcr.io/nikhil-amin}/cooknote-backend:${IMAGE_TAG:?Set IMAGE_TAG (release.env)}
+    image: ${IMAGE_REGISTRY:-ghcr.io/nikhil-amin}/cooknote-backend:${IMAGE_TAG:-latest}
     restart: unless-stopped
     # Anything the owner adds to .env as COOKNOTE_* (a budget, a limit) reaches the backend through
     # this list; the fixed values below win.
@@ -51,8 +51,6 @@ services:
       COOKNOTE_SESSION_COOKIE_SECURE: "true"
       # Take the client's address and scheme from Caddy and nginx (only from private addresses).
       SERVER_FORWARD_HEADERS_STRATEGY: native
-      # Set only by release.sh for a rollback start, so older code accepts a newer schema.
-      SPRING_FLYWAY_IGNORE_MIGRATION_PATTERNS: ${SPRING_FLYWAY_IGNORE_MIGRATION_PATTERNS:-}
     depends_on:
       db:
         condition: service_healthy
@@ -61,7 +59,7 @@ services:
     logging: *logging
 
   frontend:
-    image: ${IMAGE_REGISTRY:-ghcr.io/nikhil-amin}/cooknote-frontend:${IMAGE_TAG:?Set IMAGE_TAG (release.env)}
+    image: ${IMAGE_REGISTRY:-ghcr.io/nikhil-amin}/cooknote-frontend:${IMAGE_TAG:-latest}
     restart: unless-stopped
     depends_on:
       backend:

@@ -21,9 +21,7 @@ mkdir -p "$BACKUP_DIR"
 stamp="$(date -u +%Y-%m-%dT%H%MZ)"
 file="$BACKUP_DIR/cooknote-$stamp.sql.gz"
 
-# Both env files, so Compose reads the same release the site is running (see release.sh).
-docker compose --env-file .env --env-file release.env -f compose.prod.yml exec -T db \
-  pg_dump -U cooknote --no-owner cooknote | gzip > "$file"
+docker compose -f compose.prod.yml exec -T db pg_dump -U cooknote --no-owner cooknote | gzip > "$file"
 echo "$(date -u +%FT%TZ) wrote $file ($(du -h "$file" | cut -f1))"
 
 # Upload with the official AWS CLI image, so the server needs no AWS CLI install.

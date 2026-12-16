@@ -24,6 +24,8 @@ OPERATORS="${APP}-operators"
 VIEWER_POLICY="${APP}-people-viewer"
 OPERATOR_POLICY="${APP}-people-operator"
 
+usage() { sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
+
 user_for() {
   local name="$1"
   [[ "$name" =~ ^[a-z0-9][a-z0-9.-]{0,39}$ ]] \

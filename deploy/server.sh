@@ -37,6 +37,8 @@ ADMIN_NAME=""
 CHANGED=0
 SSH_BIN="${SSH_BIN:-ssh}"
 
+usage() { sed -n '2,28p' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
+
 parse_common_flags "$@"
 set -- ${REST_ARGS[@]+"${REST_ARGS[@]}"}
 while (($#)); do
@@ -57,6 +59,36 @@ SSH_OPTS=()
 TARGET=""
 
 remote() { "$SSH_BIN" "${SSH_OPTS[@]}" "$TARGET" "$@"; }
+
+# Lightsail hands out a key and certificate that work for a few minutes, plus the server's host keys.
+connect() {
+  step "Connecting to $INSTANCE"
+  command -v "$SSH_BIN" >/dev/null || die "ssh isn't installed"
+  exists lightsail get-instance --instance-name "$INSTANCE" \
+    || die "there's no server called $INSTANCE. Make it first with ./setup.sh"
+  local st details ip user
+  st="$(aws_read lightsail get-instance-state --instance-name "$INSTANCE" | jq -r .state.name)"
+  [[ "$st" == running ]] || die "$INSTANCE is $st. Start it in the Lightsail console, then run this again."
+  details="$(aws_read lightsail get-instance-access-details --instance-name "$INSTANCE" --protocol ssh)"
+  ip="$(jq -r '.accessDetails.ipAddress // empty' <<<"$details")"
+  user="$(jq -r '.accessDetails.username // empty' <<<"$details")"
+  [[ -n "$ip" && -n "$user" ]] || die "Lightsail didn't return SSH details for $INSTANCE"
+  ( umask 077
+    jq -r .accessDetails.privateKey <<<"$details" > "$WORK/id"
+    jq -r .accessDetails.certKey <<<"$details" > "$WORK/id-cert.pub"
+    jq -r --arg ip "$ip" '.accessDetails.hostKeys[]? | select(.publicKey != null)
+      | if (.publicKey | test(" ")) then "\($ip) \(.publicKey)" else "\($ip) \(.algorithm) \(.publicKey)" end' \
+      <<<"$details" > "$WORK/known_hosts" )
+  if [[ ! -s "$WORK/known_hosts" ]]; then
+    warn "AWS didn't return the server's host key, so it comes from ssh-keyscan instead"
+    ssh-keyscan -t ed25519 "$ip" > "$WORK/known_hosts" 2>/dev/null || die "couldn't reach $ip on port 22"
+  fi
+  SSH_OPTS=(-i "$WORK/id" -o "CertificateFile=$WORK/id-cert.pub" -o IdentitiesOnly=yes
+    -o "UserKnownHostsFile=$WORK/known_hosts" -o StrictHostKeyChecking=yes -o BatchMode=yes
+    -o ConnectTimeout=20 -o LogLevel=ERROR)
+  TARGET="$user@$ip"
+  ok "Connected as $TARGET"
+}
 
 # One read-only look at the server, as key=value lines.
 declare -A HAS=()
@@ -149,10 +181,10 @@ change_ai() {
   # shellcheck disable=SC2016  # the quoted command runs on the server
   printf '%s\n' "$AI_LINES" | remote 'set -e; umask 077; cd ~/cooknote
     { grep -vE "^(COOKNOTE_ANALYZER|COOKNOTE_AI_MODEL|COOKNOTE_AI_BASE_URL|COOKNOTE_AI_PROVIDER_NAME|COOKNOTE_AI_API_KEY)=" .env || true; cat; } > .env.new && mv .env.new .env
-    if [ -e release.env ]; then
-      docker compose --env-file .env --env-file release.env -f compose.prod.yml up -d backend
+    if [ -n "$(docker compose -f compose.prod.yml ps -q backend)" ]; then
+      docker compose -f compose.prod.yml up -d backend
     else
-      echo "No release has started yet, so the new settings apply at the first deploy."
+      echo "The app is not deployed yet, so the new settings apply at the first deploy."
     fi'
   ok "AI lines replaced and the backend restarted"
 }
@@ -188,7 +220,7 @@ write_env() {
       printf 'APP_DOMAIN=%s\nACME_EMAIL=%s\n' "$DOMAIN" "$ACME_EMAIL"
       printf 'COOKNOTE_S3_BUCKET=%s\nCOOKNOTE_S3_REGION=%s\n' "$BUCKET" "$REGION"
       jq -r '"AWS_ACCESS_KEY_ID=\(.AccessKey.AccessKeyId)\nAWS_SECRET_ACCESS_KEY=\(.AccessKey.SecretAccessKey)"' <<<"$json"
-      printf 'IMAGE_REGISTRY=%s\n' "$IMAGE_REGISTRY"
+      printf 'IMAGE_REGISTRY=%s\nIMAGE_TAG=latest\n' "$IMAGE_REGISTRY"
       [[ -n "$AI_LINES" ]] && printf '%s\n' "$AI_LINES"
       printf 'COOKNOTE_ADMIN_BOOTSTRAP_ENABLED=true\nCOOKNOTE_ADMIN_BOOTSTRAP_USERNAME=%s\n' "$ADMIN_NAME"
     } | remote 'set -e; umask 077; mkdir -p ~/cooknote; f=~/cooknote/.env
@@ -266,14 +298,14 @@ start_deploy() {
 
 if (( AI_ONLY )); then
   preflight
-  connect_ssh
+  connect
   probe
   change_ai
   exit 0
 fi
 
 if (( FROM_SETUP )); then preflight quiet; else preflight; fi
-connect_ssh
+connect
 probe
 install_docker
 write_env

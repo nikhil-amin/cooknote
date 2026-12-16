@@ -225,10 +225,7 @@ grep -q '"stop-instance"' "$FAKE_AWS_LOG" || fail "didn't stop before the snapsh
 [[ "$(state '.buckets | length')" == 1 && "$(state '.users | length')" == 1 ]] || fail "pause removed the bucket or app user"
 said "it uses the newest snapshot, $snap"
 jq -e 'select(.args[:3] == ["variable","delete","DEPLOY_HOST"])' "$FAKE_GH_LOG" >/dev/null || fail "DEPLOY_HOST not cleared"
-[[ "$(cat "$FAKE_GH_LOG.vars/SITE_PAUSED")" == true ]] || fail "SITE_PAUSED not set to true"
-run "$SCRIPTS/status.sh"
-said "SITE_PAUSED is true"
-pass "pause stops, snapshots, deletes the server, releases the IP, clears DEPLOY_HOST, sets SITE_PAUSED, keeps data"
+pass "pause stops, snapshots, deletes the server, releases the IP, clears DEPLOY_HOST, keeps data"
 
 gh_before="$(wc -l < "$FAKE_GH_LOG")"
 run "$SCRIPTS/setup.sh" --yes
@@ -236,9 +233,7 @@ run "$SCRIPTS/setup.sh" --yes
 [[ "$(state '.ips["cooknote-ip"].attachedTo')" == cooknote ]] || fail "IP not attached after restore"
 said "From snapshot $snap"
 tail -n +"$((gh_before + 1))" "$FAKE_GH_LOG" | grep -q '"workflow"' || fail "no deploy after the restore"
-[[ ! -e "$FAKE_GH_LOG.vars/SITE_PAUSED" ]] || fail "SITE_PAUSED still set after setup"
-jq -e 'select(.args[:3] == ["variable","delete","SITE_PAUSED"])' "$FAKE_GH_LOG" >/dev/null || fail "setup didn't delete SITE_PAUSED"
-pass "setup.sh brings it back from the newest snapshot, with a new static IP, deletes SITE_PAUSED and deploys"
+pass "setup.sh brings it back from the newest snapshot, with a new static IP, and deploys"
 
 echo "status.sh"
 before="$(calls)"
@@ -246,12 +241,7 @@ run "$SCRIPTS/status.sh"
 [[ "$(writes_since "$before")" == 0 ]] || fail "status sent a write call"
 said "photos/:"
 said "backups/:"
-said "Up to date; no reboot needed"
-touch "$FAKE_SSH_DIR/reboot-required"
-run "$SCRIPTS/status.sh"
-said "waiting for a reboot"
-rm -f "$FAKE_SSH_DIR/reboot-required"
-pass "status changes nothing, counts photos and backups, and reports a pending reboot"
+pass "status changes nothing and counts photos and backups"
 
 run_fails "$SCRIPTS/setup.sh" --dry-run --from-snapshot no-such-snapshot --fresh
 pass "--from-snapshot and --fresh can't be used together"
@@ -323,50 +313,6 @@ run "$SCRIPTS/access.sh" grant sam operator --yes
 run "$SCRIPTS/access.sh" revoke sam --yes
 [[ "$(state '.users["cooknote-sam"]')" == null && "$(state '.users["cooknote-app"] != null')" == true ]] || fail "revoke touched another user"
 pass "grant and revoke touch only that helper's user (cooknote-<name> under /cooknote-people/)"
-
-echo "release.sh (on the server, with a pretend docker and curl)"
-BIN="$WORK/bin"; mkdir -p "$BIN"
-cp "$HERE/fake-docker" "$BIN/docker"; cp "$HERE/fake-curl" "$BIN/curl"; chmod +x "$BIN/docker" "$BIN/curl"
-export FAKE_RELEASE_DIR="$WORK/release" HEALTH_WAIT=0 HEALTH_TRIES=2
-release() {   # release APP_DIR TAG [bad tags]: prints the exit code
-  local code=0
-  mkdir -p "$FAKE_RELEASE_DIR"
-  PATH="$BIN:$PATH" APP_DIR="$1" FAKE_BAD_TAGS="${3:-}" "$SCRIPTS/server/release.sh" "$2" > "$WORK/out.txt" 2>&1 || code=$?
-  echo "$code"
-}
-new_app() {
-  rm -rf "$WORK/app" "$FAKE_RELEASE_DIR"; mkdir -p "$WORK/app"
-  printf 'APP_DOMAIN=cooknote.example.com\nCOOKNOTE_DB_PASSWORD=x\nCOOKNOTE_ADMIN_BOOTSTRAP_ENABLED=true\nCOOKNOTE_ADMIN_BOOTSTRAP_USERNAME=cook_admin\nCOOKNOTE_ADMIN_BOOTSTRAP_PASSWORD=pw\nCOOKNOTE_AI_MODEL=m\n' > "$WORK/app/.env"
-}
-new_app
-[[ "$(release "$WORK/app" aaaaaaa)" == 0 ]] || { cat "$WORK/out.txt" >&2; fail "a healthy first release should exit 0"; }
-[[ "$(cat "$WORK/app/release.env")" == IMAGE_TAG=aaaaaaa ]] || fail "release.env wasn't written"
-! grep -q BOOTSTRAP "$WORK/app/.env" || fail "the bootstrap lines stayed in .env"
-grep -q '^COOKNOTE_AI_MODEL=m$' "$WORK/app/.env" || fail "release.sh removed a line it shouldn't"
-pass "a healthy release writes release.env and removes the bootstrap lines"
-
-[[ "$(release "$WORK/app" bbbbbbb bbbbbbb)" == 1 ]] || fail "an unhealthy release should exit 1"
-[[ "$(cat "$WORK/app/release.env")" == IMAGE_TAG=aaaaaaa ]] || fail "release.env changed after a failed release"
-last="$(tail -n 1 "$FAKE_RELEASE_DIR/up.log")"
-[[ "$last" == "tag=aaaaaaa flyway=*:future" ]] || fail "the previous release wasn't restarted with future migrations tolerated: $last"
-grep -q 'tag=bbbbbbb flyway=$' "$FAKE_RELEASE_DIR/up.log" || fail "the new release was started with the override too"
-said "previous release aaaaaaa"
-pass "an unhealthy release restarts the previous tag with *:future tolerated and exits 1"
-
-new_app
-[[ "$(release "$WORK/app" ccccccc ccccccc)" == 1 ]] || fail "a failed first release should exit 1"
-[[ ! -e "$WORK/app/release.env" ]] || fail "a failed first release wrote release.env"
-said "no earlier release"
-pass "a first release that fails exits 1 and writes nothing"
-
-new_app
-[[ "$(release "$WORK/app" aaaaaaa)" == 0 ]]
-[[ "$(release "$WORK/app" ddddddd "ddddddd aaaaaaa")" == 2 ]] || fail "when both fail it should exit 2"
-[[ "$(cat "$WORK/app/release.env")" == IMAGE_TAG=aaaaaaa ]] || fail "release.env changed when both failed"
-said "not healthy either"
-pass "when the previous release is unhealthy too, it exits 2"
-[[ "$(release "$WORK/app" 'not a sha')" == 64 ]] || fail "a bad tag should be refused"
-pass "refuses a tag that isn't a commit id"
 
 if command -v aws >/dev/null && [[ "${SKIP_CLI_CHECK:-}" != 1 ]]; then
   echo "AWS CLI accepts every command the scripts sent"

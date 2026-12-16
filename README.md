@@ -17,7 +17,21 @@ analyses.
 How the code is organized: [docs/architecture.md](docs/architecture.md).
 What the product does and does not do: [docs/product.md](docs/product.md).
 
-## Setup
+## Run it
+
+You need Docker.
+
+```powershell
+docker compose up --build
+```
+
+Open <http://localhost:8081> once the three containers are healthy (`COOKNOTE_APP_PORT` changes the
+port). `.env` is optional here: without it the app runs with the defaults and AI analysis off. These
+are the production images, so rebuild with `--build` after a change. An AI service on
+your own computer, such as Ollama, is `http://host.docker.internal:<port>/v1` from inside Docker.
+`docker compose down -v` deletes all data.
+
+## Development, with hot reload
 
 You need JDK 25 (`JAVA_HOME` set), Node.js 26 (see [.nvmrc](.nvmrc)) and Docker Desktop running.
 Maven is not needed; the backend uses `mvnw`. Commands below are PowerShell; on macOS or Linux
@@ -31,25 +45,15 @@ Copy-Item .env.example .env      # then set COOKNOTE_DB_PASSWORD in .env
 commit it. [.env.example](.env.example) describes every setting; only the database password is
 required. On Safari, set `COOKNOTE_SESSION_COOKIE_SECURE=false` for local development only.
 
-## Run
-
-One command starts the database, backend and frontend and opens the app:
-
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts\start-local.ps1   # -NoBrowser to skip the browser
-powershell -ExecutionPolicy Bypass -File scripts\stop-local.ps1    # -KeepDatabase to leave PostgreSQL up
-```
-
-Or by hand:
-
-```powershell
-docker compose up -d --wait                  # database (docker compose down -v deletes all data)
+docker compose up -d --wait db               # database only
 cd backend;  .\mvnw spring-boot:run          # http://localhost:8080, API docs at /swagger-ui.html
 cd frontend; npm ci; npm run dev             # http://localhost:5173
 ```
 
-Flyway creates the schema on startup. Recipe photos are files in `data/photos` (set by
-`COOKNOTE_PHOTO_STORAGE_DIR`), not in the database.
+Flyway creates the schema on startup. Recipe photos are files, not in the database: in
+`data/photos` here (set by `COOKNOTE_PHOTO_STORAGE_DIR`), and in a Docker volume when the whole app
+runs in Docker. Both ways share the database, so run only one at a time.
 
 ## AI analysis
 
@@ -73,11 +77,10 @@ Registration only creates normal users. To create the first admin, set
 | Backend unit and integration tests, plus format check | `.\mvnw verify` | `backend/` |
 | Backend auto-format | `.\mvnw spotless:apply` | `backend/` |
 | Frontend tests, lint, format check, build | `npm test`, `npm run lint`, `npm run format:check`, `npm run build` | `frontend/` |
-| End-to-end tests | `npm run test:e2e` | `frontend/` |
 
 Integration tests start their own PostgreSQL with Testcontainers, so Docker must be running.
-Tests never call a real AI service. End-to-end tests need the app started with
-`scripts\start-local.ps1 -Simulated`; see [docs/testing.md](docs/testing.md).
+Tests never call a real AI service. The browser (end-to-end) tests run in CI on every pull request,
+with a simulated AI provider; see [docs/testing.md](docs/testing.md).
 
 ## Live site and deployment
 

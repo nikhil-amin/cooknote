@@ -48,7 +48,7 @@ BLUEPRINT="${BLUEPRINT:-ubuntu_24_04}"              # Ubuntu 24.04 LTS
 BUNDLE="${BUNDLE:-small_3_0}"                       # 2 GB memory, 2 vCPUs, 60 GB disk (setup.sh shows the price first)
 APP_USER="${APP_USER:-cooknote-app}"            # IAM user the app uses for S3
 APP_POLICY="${APP_POLICY:-cooknote-app-s3}"     # its policy (deploy/aws/app-user-policy.json)
-DOMAIN="${DOMAIN:-cooknote.nikhilamin.com}"           # the site's address
+DOMAIN="${DOMAIN:-cooknote.nikhilamin.com}"     # the site's address
 DNS_ZONE="${DNS_ZONE:-nikhilamin.com}"              # the Cloudflare zone that holds DOMAIN
 GITHUB_REPO="${GITHUB_REPO:-nikhil-amin/cooknote}"
 PEOPLE_PATH="/${APP}-people/"                       # IAM path for people you give access to
@@ -79,16 +79,6 @@ ok()   { printf '    %s%s%s\n' "$GREEN" "$*" "$RESET"; }
 note() { printf '    %s\n' "$*"; }
 warn() { printf '%sWarning:%s %s\n' "$RED" "$RESET" "$*" >&2; }
 die()  { printf '%sError:%s %s\n' "$RED" "$RESET" "$*" >&2; exit 1; }
-
-# Prints the running script's header comment (its help text) and exits with the given code.
-usage() { awk 'NR == 1 { next } /^#/ { sub(/^# ?/, ""); print; next } { exit }' "$0"; exit "${1:-0}"; }
-
-# Cloudflare's API, with the token sent from a file descriptor so it never shows in the process list.
-cloudflare() {
-  local path="$1"; shift
-  curl -fsS -H @<(printf 'Authorization: Bearer %s\n' "$CLOUDFLARE_API_TOKEN") \
-    -H 'Content-Type: application/json' "$@" "https://api.cloudflare.com/client/v4/$path"
-}
 
 # The AWS CLI, always in the project's Region and with JSON output.
 awscli() { "${AWS_BIN:-aws}" --region "$REGION" --output json "$@"; }
@@ -291,35 +281,3 @@ delete_user() {
   aws_write iam delete-user --user-name "$user"
   ok "Deleted IAM user $user"
 }
-
-# Needs WORK (a temporary folder the caller removes), SSH_BIN and the SSH_OPTS and TARGET variables.
-# Lightsail hands out a key and certificate that work for a few minutes, plus the server's host keys.
-connect_ssh() {
-  step "Connecting to $INSTANCE"
-  command -v "$SSH_BIN" >/dev/null || die "ssh isn't installed"
-  exists lightsail get-instance --instance-name "$INSTANCE" \
-    || die "there's no server called $INSTANCE. Make it first with ./setup.sh"
-  local st details ip user
-  st="$(aws_read lightsail get-instance-state --instance-name "$INSTANCE" | jq -r .state.name)"
-  [[ "$st" == running ]] || die "$INSTANCE is $st. Start it in the Lightsail console, then run this again."
-  details="$(aws_read lightsail get-instance-access-details --instance-name "$INSTANCE" --protocol ssh)"
-  ip="$(jq -r '.accessDetails.ipAddress // empty' <<<"$details")"
-  user="$(jq -r '.accessDetails.username // empty' <<<"$details")"
-  [[ -n "$ip" && -n "$user" ]] || die "Lightsail didn't return SSH details for $INSTANCE"
-  ( umask 077
-    jq -r .accessDetails.privateKey <<<"$details" > "$WORK/id"
-    jq -r .accessDetails.certKey <<<"$details" > "$WORK/id-cert.pub"
-    jq -r --arg ip "$ip" '.accessDetails.hostKeys[]? | select(.publicKey != null)
-      | if (.publicKey | test(" ")) then "\($ip) \(.publicKey)" else "\($ip) \(.algorithm) \(.publicKey)" end' \
-      <<<"$details" > "$WORK/known_hosts" )
-  if [[ ! -s "$WORK/known_hosts" ]]; then
-    warn "AWS didn't return the server's host key, so it comes from ssh-keyscan instead"
-    ssh-keyscan -t ed25519 "$ip" > "$WORK/known_hosts" 2>/dev/null || die "couldn't reach $ip on port 22"
-  fi
-  SSH_OPTS=(-i "$WORK/id" -o "CertificateFile=$WORK/id-cert.pub" -o IdentitiesOnly=yes
-    -o "UserKnownHostsFile=$WORK/known_hosts" -o StrictHostKeyChecking=yes -o BatchMode=yes
-    -o ConnectTimeout=20 -o LogLevel=ERROR)
-  TARGET="$user@$ip"
-  ok "Connected as $TARGET"
-}
-
