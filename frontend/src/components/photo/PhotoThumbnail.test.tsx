@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { PhotoThumbnail } from './PhotoThumbnail';
+import { COVER_TINTS, coverTint, PhotoThumbnail } from './PhotoThumbnail';
 import { photo } from './testData';
 
 describe('PhotoThumbnail', () => {
@@ -29,5 +29,25 @@ describe('PhotoThumbnail', () => {
 
     expect(container.querySelector('img')).toBeNull();
     expect(screen.getByTestId('photo-placeholder')).toBeInTheDocument();
+  });
+
+  it('gives each recipe its own spice cover, the same one every time', () => {
+    const seeds = ['a', 'b', 'c', 'paneer', 'dal', 'chicken', '0b9e2a3b'];
+    const tints = seeds.map(coverTint);
+
+    expect(seeds.map(coverTint)).toEqual(tints);
+    tints.forEach((tint) => {
+      expect(tint).toBeGreaterThanOrEqual(1);
+      expect(tint).toBeLessThanOrEqual(COVER_TINTS);
+    });
+    expect(new Set(tints).size).toBeGreaterThan(1);
+  });
+
+  it('colours the placeholder by its seed', () => {
+    render(<PhotoThumbnail photo={null} seed="dal" />);
+
+    expect(screen.getByTestId('photo-placeholder')).toHaveClass(
+      `photo-placeholder--tint-${String(coverTint('dal'))}`,
+    );
   });
 });

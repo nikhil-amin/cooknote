@@ -190,6 +190,9 @@
 
 /* Visibility on the details screen. */
 .visibility {
+  /* Holds the salt shower when the recipe is published from here. */
+  position: relative;
+  overflow: hidden;
   display: grid;
   gap: var(--space-3);
   padding: var(--space-4);

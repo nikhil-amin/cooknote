@@ -1,6 +1,8 @@
 /*
  * Bundled fonts. Latin subsets only, woff2 only, served from the app
- * itself: no request leaves the machine. Both faces are OFL-1.1 (licence files in the packages).
+ * itself: no request leaves the machine. All three faces are OFL-1.1 (licence files in the
+ * packages). Kalam, the handwriting face, is used only for headings and recipe titles (the
+ * "Kitchen counter" layer, decision 0025); body text stays in Bricolage Grotesque.
  *
  * The "... Fallback" faces map local system fonts onto the metrics of the bundled faces, so the
  * swap after loading does not visibly move text.
@@ -54,6 +56,28 @@
     U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
+@font-face {
+  font-family: 'Kalam';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url('@fontsource/kalam/files/kalam-latin-400-normal.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Kalam';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url('@fontsource/kalam/files/kalam-latin-700-normal.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 /* Metric-matched fallbacks used until the bundled faces have loaded. */
 @font-face {
   font-family: 'Bricolage Fallback';
@@ -70,5 +94,16 @@
   size-adjust: 92%;
   ascent-override: 98%;
   descent-override: 20%;
+  line-gap-override: 0%;
+}
+
+/* Kalam is wider and taller than most system scripts; Comic Sans or Segoe Print stand in while it
+   loads, scaled so a heading keeps roughly the same width. */
+@font-face {
+  font-family: 'Kalam Fallback';
+  src: local('Segoe Print'), local('Comic Sans MS'), local('Bradley Hand'), local('Arial');
+  size-adjust: 96%;
+  ascent-override: 105%;
+  descent-override: 45%;
   line-gap-override: 0%;
 }

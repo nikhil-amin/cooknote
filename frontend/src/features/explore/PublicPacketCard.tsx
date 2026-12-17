@@ -37,7 +37,7 @@ export function PublicPacketCard({
   return (
     <li className="recipe-card" data-recipe-id={dataRecipeId}>
       <div className="packet__window">
-        <PhotoThumbnail photo={recipe.photo} />
+        <PhotoThumbnail photo={recipe.photo} seed={recipe.id} />
         <span className="packet__tag">
           <FoodMark classification={recipe.classification} withLabel={false} />
         </span>

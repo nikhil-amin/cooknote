@@ -17,9 +17,55 @@
 }
 
 .page > h1 {
+  position: relative;
   width: fit-content;
   max-width: 100%;
   margin-bottom: var(--space-5);
+  padding-bottom: var(--space-2);
+  /* Page titles are written by hand (decision 0025) and ink themselves in once per page. */
+  font-family: var(--font-hand);
+  font-weight: 700;
+  line-height: var(--leading-tight);
+  letter-spacing: 0;
+  color: var(--color-brand);
+  animation: ink-in var(--motion-ink) var(--ease-out) both;
+}
+
+/* The chilli underline, drawn after the title has inked in. */
+.page > h1::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: min(100%, 12rem);
+  height: 0.5rem;
+  background: var(--color-accent);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 10' preserveAspectRatio='none'%3E%3Cpath d='M2 7 C 50 2, 120 9, 198 4' fill='none' stroke='black' stroke-width='3.5' stroke-linecap='round'/%3E%3C/svg%3E")
+    no-repeat center / 100% 100%;
+  transform-origin: left center;
+  animation: underline-in calc(var(--motion-ink) * 0.6) var(--ease-out)
+    calc(var(--motion-ink) * 0.7) both;
+}
+
+/* Ends unclipped on every side, so the focus ring the heading may show stays whole. */
+@keyframes ink-in {
+  from {
+    clip-path: inset(-0.5rem 100% -0.5rem -0.5rem);
+  }
+
+  to {
+    clip-path: inset(-0.5rem -1rem -0.5rem -0.5rem);
+  }
+}
+
+@keyframes underline-in {
+  from {
+    transform: scaleX(0);
+  }
+
+  to {
+    transform: scaleX(1);
+  }
 }
 
 .page h1:focus {
@@ -665,13 +711,94 @@
   min-width: 0;
   overflow: hidden;
   border: var(--line-hair) solid var(--color-border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-sm);
   background: var(--color-surface-raised);
-  transition: border-color var(--motion-fast) var(--ease-out);
+  box-shadow: var(--shadow-card);
+  /* Index cards on a counter (decision 0025): a slight tilt each way, dropped in one by one. */
+  transform: rotate(calc(-1 * var(--tilt)));
+  transition:
+    transform var(--motion-base) var(--ease-out),
+    box-shadow var(--motion-base) var(--ease-out);
+  animation: card-drop var(--motion-play) var(--ease-spring) both;
 }
 
-.recipe-card:hover {
-  border-color: var(--color-border-control);
+.recipe-card:nth-child(even) {
+  transform: rotate(var(--tilt));
+}
+
+/* Picked up: straight and lifted. Focus inside the card counts, so keyboard users see it too. */
+.recipe-card:hover,
+.recipe-card:focus-within {
+  transform: translateY(-0.25rem) rotate(0deg);
+  box-shadow: var(--shadow-card-lifted);
+}
+
+/* A strip of tape holds each card to the counter. */
+.recipe-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  z-index: 2;
+  width: 3.5rem;
+  height: 0.875rem;
+  background: var(--color-tape);
+  transform: translateX(-50%) rotate(-3deg);
+  pointer-events: none;
+}
+
+/* The first twelve cards land one after another; any later ones (Load more) land together. */
+.recipe-card:nth-child(2) {
+  animation-delay: 60ms;
+}
+
+.recipe-card:nth-child(3) {
+  animation-delay: 120ms;
+}
+
+.recipe-card:nth-child(4) {
+  animation-delay: 180ms;
+}
+
+.recipe-card:nth-child(5) {
+  animation-delay: 240ms;
+}
+
+.recipe-card:nth-child(6) {
+  animation-delay: 300ms;
+}
+
+.recipe-card:nth-child(7) {
+  animation-delay: 360ms;
+}
+
+.recipe-card:nth-child(8) {
+  animation-delay: 420ms;
+}
+
+.recipe-card:nth-child(n + 9) {
+  animation-delay: 480ms;
+}
+
+/* Only opacity and an extra offset are animated, so the card's own tilt stays in `transform`. */
+@keyframes card-drop {
+  from {
+    opacity: 0;
+    translate: 0 -2.5rem;
+    rotate: -6deg;
+  }
+
+  60% {
+    opacity: 1;
+    translate: 0 0.3rem;
+    rotate: 1.5deg;
+  }
+
+  to {
+    opacity: 1;
+    translate: 0 0;
+    rotate: 0deg;
+  }
 }
 
 .packet__window {
@@ -697,8 +824,15 @@
   top: var(--space-2);
   right: var(--space-2);
   padding: 0.1875rem var(--space-2);
+  border: var(--line-current) solid var(--color-accent);
   border-radius: var(--radius-sm);
   background: var(--color-bar);
+  /* Public is stamped on, slightly askew, like a rubber stamp on a recipe card. */
+  transform: rotate(-6deg);
+}
+
+.packet__flag .state-badge {
+  color: var(--color-accent);
 }
 
 .packet__flag .state-badge .icon {
@@ -715,10 +849,11 @@
 
 .recipe-card__name {
   margin: 0;
-  font-size: var(--text-body);
+  color: var(--color-brand-strong);
+  font-family: var(--font-hand);
+  font-size: var(--text-title);
   font-weight: 700;
   line-height: var(--leading-tight);
-  letter-spacing: -0.005em;
   overflow-wrap: anywhere;
 }
 
@@ -734,6 +869,24 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   line-clamp: 2;
+}
+
+/* Kalam is taller than the reading face: a looser line keeps its loops inside the two-line clip. */
+.recipe-card__name .packet__link {
+  min-height: 2.8em;
+  line-height: 1.4;
+}
+
+/* Ruled index-card paper under the handwritten title only, one rule per line of writing, so
+   the rules never cross the info strip below. */
+.recipe-card__name {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent calc(1.4em - var(--line-hair)),
+    var(--color-rule-line) calc(1.4em - var(--line-hair)),
+    var(--color-rule-line) 1.4em
+  );
 }
 
 .packet__link::after {
@@ -843,7 +996,7 @@
   padding: var(--space-3);
   border: var(--line-mark) dashed var(--color-brand);
   border-radius: var(--radius-lg);
-  background: var(--color-pending-fill);
+  background: var(--color-simmer-fill);
   color: var(--color-text);
   text-decoration: none;
   overflow-wrap: anywhere;
@@ -871,9 +1024,84 @@
 }
 
 .entry-card__title {
-  font-size: var(--text-body);
+  font-family: var(--font-hand);
+  font-size: var(--text-title);
   font-weight: 700;
   line-height: var(--leading-tight);
+}
+
+/* The simmering pot beside an entry in review (decision 0025). */
+.simmer-pot {
+  width: 3.5rem;
+  height: 3.125rem;
+  overflow: visible;
+}
+
+.simmer-pot__body {
+  fill: var(--color-brand);
+}
+
+.simmer-pot__lid,
+.simmer-pot__handles {
+  fill: var(--color-text);
+  stroke: var(--color-text);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.simmer-pot__handles {
+  stroke: var(--color-brand);
+}
+
+.simmer-pot__bubble {
+  fill: var(--color-simmer-line);
+  opacity: 0;
+  animation: bubble 1.6s ease-in infinite;
+}
+
+.simmer-pot__bubble--2 {
+  animation-delay: 0.5s;
+}
+
+.simmer-pot__bubble--3 {
+  animation-delay: 1s;
+}
+
+.simmer-pot__lid {
+  transform-origin: 28px 16px;
+  animation: lid-rattle 1.8s ease-in-out infinite;
+}
+
+@keyframes bubble {
+  0% {
+    opacity: 0;
+    transform: translateY(0);
+  }
+
+  20% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateY(-16px);
+  }
+}
+
+@keyframes lid-rattle {
+  0%,
+  70%,
+  100% {
+    transform: rotate(0);
+  }
+
+  75% {
+    transform: translateY(-2px) rotate(-5deg);
+  }
+
+  85% {
+    transform: translateY(-1px) rotate(4deg);
+  }
 }
 
 .entry-card__thumb {
@@ -1180,4 +1408,172 @@
 
 .card .form {
   margin-top: var(--space-4);
+}
+
+/* ---------- Salt on publish (decision 0025) ---------- */
+
+/* Covers the card (or section) it sits in; never takes clicks. Timings add up to SALT_SHOWER_MS. */
+.salt-shower {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.salt-shower__shaker {
+  position: absolute;
+  top: -0.25rem;
+  left: calc(50% - 1rem);
+  width: 2.125rem;
+  height: 2.75rem;
+  fill: var(--color-text);
+  transform-origin: 50% 70%;
+  animation: shaker-tip 1.5s ease-in-out both;
+}
+
+.salt-shower__jar {
+  fill: var(--color-salt);
+  stroke: var(--color-text);
+  stroke-width: 2;
+}
+
+.salt-shower__cap {
+  fill: var(--color-surface);
+  stroke: var(--color-text);
+  stroke-width: 2;
+}
+
+.salt-shower__grain {
+  position: absolute;
+  top: 2.25rem;
+  border-radius: 1px;
+  background: var(--color-salt);
+  box-shadow: 0 0 0 0.5px var(--color-border-control);
+  opacity: 0;
+  animation: salt-fall 1.1s cubic-bezier(0.45, 0, 0.9, 0.5) both;
+}
+
+.salt-shower__ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 6rem;
+  height: 6rem;
+  margin: -3rem 0 0 -3rem;
+  border: var(--line-current) solid var(--color-accent);
+  border-radius: 50%;
+  opacity: 0;
+  animation: stamp-ring 600ms var(--ease-out) 1.5s both;
+}
+
+.salt-shower__stamp {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  padding: var(--space-1) var(--space-3);
+  border: var(--line-focus) solid var(--color-accent);
+  border-radius: var(--radius-sm);
+  background: var(--color-bar);
+  color: var(--color-accent);
+  font-family: var(--font-label);
+  font-size: var(--text-title);
+  font-weight: 700;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  opacity: 0;
+  animation: stamp-down 500ms var(--ease-spring) 1.25s both;
+}
+
+@keyframes shaker-tip {
+  0% {
+    transform: rotate(0);
+  }
+
+  18% {
+    transform: rotate(140deg);
+  }
+
+  26% {
+    transform: rotate(124deg);
+  }
+
+  34% {
+    transform: rotate(146deg);
+  }
+
+  42% {
+    transform: rotate(122deg);
+  }
+
+  50% {
+    transform: rotate(146deg);
+  }
+
+  75% {
+    opacity: 1;
+    transform: rotate(140deg);
+  }
+
+  100% {
+    opacity: 0;
+    transform: rotate(0);
+  }
+}
+
+@keyframes salt-fall {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+
+  8% {
+    opacity: 1;
+  }
+
+  80% {
+    transform: translate(var(--drift), 9rem);
+  }
+
+  90% {
+    transform: translate(var(--drift), 8.5rem);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translate(var(--drift), 9rem);
+  }
+}
+
+@keyframes stamp-down {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(2.6) rotate(-4deg);
+  }
+
+  55% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(0.9) rotate(-13deg);
+  }
+
+  75% {
+    transform: translate(-50%, -50%) scale(1.05) rotate(-12deg);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1) rotate(-12deg);
+  }
+}
+
+@keyframes stamp-ring {
+  from {
+    opacity: 0.8;
+    transform: scale(0.4);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(1.8);
+  }
 }
