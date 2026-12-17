@@ -195,6 +195,39 @@ dark mode, no theme switch, no decorative shadows on cards.
 - States in words plus icon or shape: dashed = waiting, solid = saved, filled = selected.
 - Destructive actions outlined and set apart until hovered or focused.
 
+## Kitchen counter layer (decision 0025, proposed)
+
+Decision 0025 lays a kitchen look over the seed-packet system so the app reads as a place for
+cooking, not a generic notebook. Where this section and older rules below differ, this section
+wins until the owner accepts or rejects 0025.
+
+- **Handwritten titles:** Kalam (bundled, latin 400/700, `--font-hand`) for the page `h1` and
+  recipe titles on cards and In review packets. Everything else stays in the two faces. The
+  page `h1` writes itself in (`ink-in`) with a chilli underline drawn under it.
+- **Index cards:** a packet card is a recipe card taped to the counter: `--radius-sm`,
+  `--shadow-card`, tilted by `--tilt` (alternate cards the other way), a strip of tape on top
+  and ruled lines under the handwritten title. Hover or focus lifts it
+  (`--shadow-card-lifted`) and straightens it.
+  Cards drop in one after another when the list loads.
+- **Spice covers:** a recipe with no photo gets a steaming bowl on one of six spice tints
+  (tomato, haldi, chai, ghee, masala, curry leaf), picked from its id so it stays the same.
+- **Simmering:** an In review packet shows a small pot with bubbles and a rattling lid, on the
+  warm `simmer-fill`, instead of the dashed sage packet. The words still say In review.
+- **Salt on publish:** making a recipe public tips a salt shaker over the card or the
+  visibility section, salt falls and a chilli PUBLIC stamp lands (`SaltShower`, 2.4 s). It is
+  decorative: the switch or status line already says the new state in words, the overlay
+  takes no clicks and is hidden from assistive technology, and nothing is drawn under
+  `prefers-reduced-motion`.
+- **Kitchen helpers (needs the owner's OK):** on the recipe page the ingredients are a
+  checklist with an "N of M ready" count (a pen stroke runs through a ticked line), and Read
+  aloud reads the steps with the browser's own speech synthesis, the step being read swiped
+  with the marker `highlight` and marked `aria-current="step"`. Nothing is saved or sent.
+  `docs/product.md` lists voice and cooking mode as not in the MVP, so this part stays out
+  unless the owner changes that list.
+- **Colours:** chilli `accent` for the underline, stamps and the Not public yet flag; the
+  spice `cover-*` pairs; `highlight` (marker yellow), `rule-line`, `tape` and `salt`. All are
+  role tokens in `tokens.css`, so the Role Token Rule still holds.
+
 ## Colors
 
 Four Warm Cookbook colours (ivory, forest, sage, charcoal) plus what states and contrast need.
@@ -241,8 +274,8 @@ strips, chips, navigation, buttons, counts. Both are bundled (latin woff2), noth
 - **Display** (700, 34 px / 1.1, -0.02em; 28 px under 360 px and on the auth pages): the one
   page title (`h1`).
 - **Title** (700, 20 px / 1.3): `h2`, dialog titles, empty-state titles.
-- **Body** (400, 16 px / 1.5, max 65ch): all reading text. Card titles are 16 px 700 with a
-  22 px line (half the 44 px target).
+- **Body** (400, 16 px / 1.5, max 65ch): all reading text. Recipe card titles are Kalam 20 px 700
+  with a 1.4 line, two lines at most (0025).
 - **Label** (600 to 700, 13 px / 1.3, 0.1em, capitals): chips, strip labels, state badges, food
   marks, counts. Section headings and the "CookNote" wordmark use 0.14em.
 - **Strip value / button / nav** (label face at 16 px; 700 for strip values with tabular
@@ -280,8 +313,8 @@ Flat. Cards, fields, tiles and notices separate by hairline and tonal stock, nev
 - `--shadow-bar` (`0 1px 0 rgb(52 58 53 / 6%)`): the admin top bar.
 - `--shadow-overlay` (`0 16px 40px rgb(52 58 53 / 24%)`): dialogs and sheets.
 
-**The Flat Packet Rule.** A packet card has no shadow; hover only darkens its hairline to
-`border-control`.
+**The Flat Packet Rule.** Replaced by 0025 (proposed): a recipe card has `--shadow-card`, and
+hover or focus lifts it to `--shadow-card-lifted`. Tiles, fields and notices stay flat.
 
 ## Shapes
 
@@ -297,8 +330,9 @@ Flat. Cards, fields, tiles and notices separate by hairline and tonal stock, nev
 ## Components
 
 ### Packet card (`.recipe-card`, `RecipeCard`, `PublicPacketCard`)
-The signature. Paper, hairline, 16 px corners, no shadow, overflow clipped.
-- **Window:** 4:3 `PhotoThumbnail` (sage placeholder with a forest plate drawing). Food mark
+The signature, as an index card since 0025: paper, `--radius-sm`, `--shadow-card`, a slight
+tilt, tape on top and ruled lines under the title.
+- **Window:** 4:3 `PhotoThumbnail` (a steaming bowl on a spice tint when there is no photo). Food mark
   top-left on an ivory tag (word visually hidden); Public flag top-right (My Recipes only,
   `aria-hidden`, the switch below says it in words).
 - **Title:** `h2 > a.packet__link`; the link's `::after` stretches over the whole card, so the
@@ -410,13 +444,16 @@ with a muted chevron. Inside a `.card` it runs edge to edge instead of nesting a
   `.actions__apart-row`).
 - **Do** use `EmptyState` for empty, no-results, error and not-found, and skeletons in final
   shapes with a loading line.
-- **Do** keep motion to 120 to 200 ms `--ease-out` on colour, border, shadow, opacity and
-  transform; everything stops under `prefers-reduced-motion`.
+- **Do** keep interface motion to 120 to 200 ms `--ease-out` on colour, border, shadow, opacity
+  and transform. The decorative kitchen moments (0025: card drop, title ink, steam, simmer pot,
+  salt on publish) may run longer on the `--motion-*` tokens, never block input, and
+  everything stops under `prefers-reduced-motion`.
 
 ### Don't:
-- **Don't** add a fifth type size, a third face, or tracked capitals on sentences.
-- **Don't** put a shadow on a card, tile or field; only the Add circle, skip link, bars and
-  dialogs are lifted.
+- **Don't** add a fifth type size, a fourth face, or tracked capitals on sentences. Kalam (0025)
+  is for page and recipe titles only, never for body text, labels or controls.
+- **Don't** put a shadow on a tile or field; only recipe cards (0025), the Add circle, skip
+  link, bars and dialogs are lifted.
 - **Don't** use a rule heavier than 1 px except the 1.5 px In review outline and food mark.
 - **Don't** nest a button or link inside the packet title link; lift controls above it with
   `z-index: 1`.

@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router';
 import { Icon } from '../../components/icons/Icon';
 import { PageShell } from '../../components/PageShell';
 import { RecipePhotoImage } from '../../components/photo/RecipePhotoImage';
+import { PhotoPlaceholder } from '../../components/photo/PhotoThumbnail';
 import type { PublicRecipe } from '../explore/exploreApi';
 import { CreatorLink } from '../profile/CreatorLink';
 import { openedFromProfile } from '../profile/fromProfile';
@@ -61,7 +62,12 @@ export function PublicRecipeView({ recipe }: { recipe: PublicRecipe }) {
       <RecipeBody
         recipe={recipe}
         photo={
-          recipe.photo === null ? undefined : (
+          recipe.photo === null ? (
+            // No photo: the recipe's spice cover, so the page does not open on bare text.
+            <div className="photo-frame photo-frame--details">
+              <PhotoPlaceholder seed={recipe.id} />
+            </div>
+          ) : (
             <RecipePhotoImage photo={recipe.photo} recipeName={recipe.name} />
           )
         }

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from '../../components/icons/Icon';
+import { SaltShower } from '../../components/SaltShower';
 import { formatDate } from './formatDate';
 import { MakePrivateDialog } from './MakePrivateDialog';
 import { type Recipe, setVisibility, type VisibilityState } from './recipesApi';
@@ -21,6 +22,8 @@ export function VisibilitySection({
   const [message, setMessage] = useState('');
   const [error, setError] = useState<string | null>(null);
   const statusLine = useRef<HTMLParagraphElement>(null);
+  // Set when this screen made the recipe public: plays the salt moment once (decision 0025).
+  const [salting, setSalting] = useState(false);
   const isPublic = recipe.visibility === 'PUBLIC';
 
   // The button that was used is replaced, so focus moves to the line that says what changed.
@@ -46,6 +49,7 @@ export function VisibilitySection({
     }
     onChange({ visibility: outcome.value.visibility, publishedAt: outcome.value.publishedAt });
     setMessage(NOW_PUBLIC);
+    setSalting(true);
   }
 
   return (
@@ -104,6 +108,13 @@ export function VisibilitySection({
         )}
       </div>
       {isPublic && <ShareRecipe recipeId={recipe.id} name={recipe.name} />}
+      {salting && (
+        <SaltShower
+          onDone={() => {
+            setSalting(false);
+          }}
+        />
+      )}
     </section>
   );
 }

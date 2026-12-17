@@ -39,16 +39,88 @@
   justify-content: center;
   width: 100%;
   height: 100%;
-  background: var(--color-surface);
+  background: var(--photo-cover, var(--color-surface));
+  color: var(--photo-cover-ink, var(--color-brand));
+}
+
+/* Six spice tints (decision 0025); PhotoPlaceholder picks one per recipe. */
+.photo-placeholder--tint-1 {
+  --photo-cover: var(--color-cover-1);
+  --photo-cover-ink: var(--color-cover-ink-1);
+}
+
+.photo-placeholder--tint-2 {
+  --photo-cover: var(--color-cover-2);
+  --photo-cover-ink: var(--color-cover-ink-2);
+}
+
+.photo-placeholder--tint-3 {
+  --photo-cover: var(--color-cover-3);
+  --photo-cover-ink: var(--color-cover-ink-3);
+}
+
+.photo-placeholder--tint-4 {
+  --photo-cover: var(--color-cover-4);
+  --photo-cover-ink: var(--color-cover-ink-4);
+}
+
+.photo-placeholder--tint-5 {
+  --photo-cover: var(--color-cover-5);
+  --photo-cover-ink: var(--color-cover-ink-5);
+}
+
+.photo-placeholder--tint-6 {
+  --photo-cover: var(--color-cover-6);
+  --photo-cover-ink: var(--color-cover-ink-6);
 }
 
 .photo-placeholder svg {
-  width: 40%;
-  max-width: 6rem;
+  width: 45%;
+  max-width: 7rem;
+  overflow: visible;
   fill: none;
-  stroke: var(--color-brand);
+  stroke: currentColor;
   stroke-width: 2.5;
-  opacity: 0.55;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.photo-placeholder__bowl {
+  fill: currentColor;
+  fill-opacity: 0.18;
+}
+
+/* Steam drifts up from the bowl and fades; the second wisp follows half a breath later. */
+.photo-placeholder__steam {
+  opacity: 0;
+  animation: steam var(--motion-steam) var(--ease-out) infinite;
+}
+
+.photo-placeholder__steam--late {
+  animation-delay: calc(var(--motion-steam) / 2);
+}
+
+@keyframes steam {
+  0% {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+
+  35% {
+    opacity: 0.8;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+/* With motion off, the steam simply stands still above the bowl. */
+@media (prefers-reduced-motion: reduce) {
+  .photo-placeholder__steam {
+    opacity: 0.8;
+  }
 }
 
 /* The picker: a bounded 4:3 preview and its buttons. */

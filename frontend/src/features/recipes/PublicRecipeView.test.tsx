@@ -45,11 +45,11 @@ describe('PublicRecipeView', () => {
     expect(creator.compareDocumentPosition(image) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it('shows no photo and no placeholder without one', () => {
+  it('shows the decorative spice cover instead of a photo without one', () => {
     show();
 
     expect(screen.queryByRole('img')).not.toBeInTheDocument();
-    expect(screen.queryByTestId('photo-placeholder')).not.toBeInTheDocument();
+    expect(screen.getByTestId('photo-placeholder')).toHaveAttribute('aria-hidden', 'true');
   });
 
   it('lets a signed-in viewer save it', async () => {
