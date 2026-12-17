@@ -371,6 +371,7 @@ function InReview({ id }: { id: string }) {
               change({ photo });
             }}
             currentPhoto={view.submission.photo}
+            photoSeed={view.submission.id}
             removePhoto={view.removePhoto}
             onRemovePhotoChange={(removePhoto) => {
               change({ removePhoto });

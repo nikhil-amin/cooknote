@@ -8,7 +8,8 @@ import {
   INGREDIENTS_HINT,
   METHOD_HINT,
   RecipeEntryForm,
-  type RecipeEntryFormProps,
+  type CurrentPhotoProps,
+  type RecipeEntryFormBaseProps,
 } from './RecipeEntryForm';
 import type { RecipeEntry, SubmissionFailure } from './submissionsApi';
 import { ENTRY, okResult } from './testData';
@@ -36,7 +37,7 @@ const EMPTY: RecipeEntry = { title: '', ingredients: '', method: '' };
 function Form({
   initial = EMPTY,
   ...props
-}: { initial?: RecipeEntry } & Partial<RecipeEntryFormProps>) {
+}: { initial?: RecipeEntry } & Partial<RecipeEntryFormBaseProps> & CurrentPhotoProps) {
   const [entry, setEntry] = useState(initial);
   return (
     <RecipeEntryForm

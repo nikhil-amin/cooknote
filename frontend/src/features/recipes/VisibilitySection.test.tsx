@@ -98,6 +98,18 @@ describe('VisibilitySection', () => {
     expect(screen.getByRole('button', { name: 'Make private' })).toBeVisible();
   });
 
+  it('sprinkles salt over the section when the recipe is published', async () => {
+    mockedPut.mockResolvedValue(
+      okResult({ id: RECIPE_ID, visibility: 'PUBLIC', publishedAt: PUBLISHED }),
+    );
+    const user = show();
+
+    expect(screen.queryByTestId('salt-shower')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Make public' }));
+
+    expect(await screen.findByTestId('salt-shower')).toHaveAttribute('aria-hidden', 'true');
+  });
+
   it.each([
     ['a server it cannot reach', { kind: 'unreachable' } as const, /can’t reach its server/],
     ['a deleted recipe', problem(404, 'RECIPE_NOT_FOUND'), /This recipe no longer exists\./],

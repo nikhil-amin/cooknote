@@ -6,6 +6,8 @@ import './photo.css';
 interface RecipePhotoImageProps {
   photo: RecipePhoto;
   recipeName: string;
+  /** The recipe id: picks the same cover tint as the recipe's card if the photo fails to load. */
+  seed: string;
 }
 
 /**
@@ -14,12 +16,12 @@ interface RecipePhotoImageProps {
  *; the photo is cropped to fill the frame. A photo that fails to load leaves the
  * placeholder in the same frame.
  */
-export function RecipePhotoImage({ photo, recipeName }: RecipePhotoImageProps) {
+export function RecipePhotoImage({ photo, recipeName, seed }: RecipePhotoImageProps) {
   const [failed, setFailed] = useState(false);
   return (
     <div className="photo-frame photo-frame--details">
       {failed ? (
-        <PhotoPlaceholder />
+        <PhotoPlaceholder seed={seed} />
       ) : (
         <img
           className="recipe-photo"

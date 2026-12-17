@@ -16,6 +16,8 @@ analyses.
 
 How the code is organized: [docs/architecture.md](docs/architecture.md).
 What the product does and does not do: [docs/product.md](docs/product.md).
+How it looks: [DESIGN.md](DESIGN.md). The "Kitchen counter" look (handwritten titles, index
+cards, spice covers, salt on publish) is decision 0025, still proposed.
 
 ## Run it
 

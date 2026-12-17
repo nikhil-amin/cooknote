@@ -86,10 +86,10 @@ export function PhotoSection({ recipe, onChange }: PhotoSectionProps) {
         Photo
       </h2>
       {photo !== null ? (
-        <RecipePhotoImage photo={photo} recipeName={recipe.name} />
+        <RecipePhotoImage photo={photo} recipeName={recipe.name} seed={recipe.id} />
       ) : (
         <div className="photo-frame photo-frame--details">
-          <PhotoPlaceholder />
+          <PhotoPlaceholder seed={recipe.id} />
         </div>
       )}
       <div role="alert">

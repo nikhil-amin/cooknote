@@ -23,6 +23,28 @@
   --color-sage-wash: rgb(221 231 217 / 45%);
   --color-ivory-veil: rgb(248 246 239 / 94%);
 
+  /* Kitchen counter (decision 0025): spice tints for recipe covers, the chilli accent, ruled
+     paper, tape and the highlighter. Covers carry no text, so their inks need 3:1, not 4.5:1. */
+  --color-chilli: #b5402a;
+  --color-chilli-strong: #8e2f1c;
+  --color-turmeric: #d9a21b;
+  --color-turmeric-tint: #fff4d6;
+  --color-marker: #f9e27a;
+  --color-ruled: #d3e0ea;
+  --color-tape-yellow: rgb(243 211 107 / 70%);
+  --color-tomato-tint: #f6d6cb;
+  --color-tomato-ink: #8e2f1c;
+  --color-haldi-tint: #f6e3a8;
+  --color-haldi-ink: #6b4a07;
+  --color-chai-tint: #eadcc6;
+  --color-chai-ink: #5a3b1c;
+  --color-ghee-tint: #f1ead2;
+  --color-ghee-ink: #5d4b12;
+  --color-masala-tint: #ecd2c0;
+  --color-masala-ink: #7a2e14;
+  --color-curry-leaf-tint: #dbe6cf;
+  --color-curry-leaf-ink: #2f5a2a;
+
   /* Colour roles: the only colour tokens used outside this file. */
   --color-background: var(--color-ivory);
   --color-surface: var(--color-sage);
@@ -46,13 +68,36 @@
   --color-overlay: var(--color-scrim);
   --color-pending-fill: var(--color-sage-wash);
   --color-bar: var(--color-ivory-veil);
+  --color-accent: var(--color-chilli);
+  --color-accent-strong: var(--color-chilli-strong);
+  --color-simmer-fill: var(--color-turmeric-tint);
+  --color-simmer-line: var(--color-turmeric);
+  --color-highlight: var(--color-marker);
+  --color-rule-line: var(--color-ruled);
+  --color-tape: var(--color-tape-yellow);
+  --color-salt: var(--color-paper);
+  /* The six recipe cover tints, picked per recipe (PhotoPlaceholder in PhotoThumbnail.tsx). */
+  --color-cover-1: var(--color-tomato-tint);
+  --color-cover-ink-1: var(--color-tomato-ink);
+  --color-cover-2: var(--color-haldi-tint);
+  --color-cover-ink-2: var(--color-haldi-ink);
+  --color-cover-3: var(--color-chai-tint);
+  --color-cover-ink-3: var(--color-chai-ink);
+  --color-cover-4: var(--color-ghee-tint);
+  --color-cover-ink-4: var(--color-ghee-ink);
+  --color-cover-5: var(--color-masala-tint);
+  --color-cover-ink-5: var(--color-masala-ink);
+  --color-cover-6: var(--color-curry-leaf-tint);
+  --color-cover-ink-6: var(--color-curry-leaf-ink);
 
-  /* Type: two bundled faces (fonts.css), four sizes. */
+  /* Type: three bundled faces (fonts.css), four sizes. */
   --font-text:
     'Bricolage Grotesque Variable', 'Bricolage Fallback', system-ui, -apple-system, 'Segoe UI',
     Roboto, sans-serif;
   --font-label:
     'Barlow Semi Condensed', 'Barlow Fallback', 'Arial Narrow', system-ui, -apple-system, sans-serif;
+  /* The handwriting face: the page h1, recipe card titles and In review entry titles only. */
+  --font-hand: 'Kalam', 'Kalam Fallback', 'Segoe Print', 'Comic Sans MS', cursive;
   --text-label: 0.8125rem;
   --text-body: 1rem;
   --text-title: 1.25rem;
@@ -96,6 +141,9 @@
   --shadow-raised: 0 6px 16px rgb(36 76 59 / 28%);
   --shadow-bar: 0 1px 0 rgb(52 58 53 / 6%);
   --shadow-overlay: 0 16px 40px rgb(52 58 53 / 24%);
+  /* Recipe cards sit on the counter like index cards (decision 0025). */
+  --shadow-card: 0 6px 14px rgb(52 58 53 / 14%);
+  --shadow-card-lifted: 0 12px 22px rgb(52 58 53 / 20%);
   /* The frosted bars (top bar, tab bar, admin bar). */
   --blur-bar: saturate(1.4) blur(12px);
 
@@ -119,6 +167,12 @@
   --motion-base: 200ms;
   --motion-shimmer: 1.2s;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  /* Kitchen counter moments (decision 0025): one-off plays, never loops on text. */
+  --motion-play: 700ms;
+  --motion-ink: 1.1s;
+  --motion-steam: 3s;
+  --ease-spring: cubic-bezier(0.3, 1.4, 0.5, 1);
+  --tilt: 1deg;
 
   /* The select chevron, drawn in --color-charcoal (a data URI cannot read a custom property). */
   --image-select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='rgb(52,58,53)' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");

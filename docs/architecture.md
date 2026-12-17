@@ -105,6 +105,7 @@ Numbers are kept because the constitution and older commits refer to them.
 | 0021 | In production, photos are stored in a private, versioned S3 bucket behind the `PhotoStorage` interface and served only through the app; deleted or replaced photos are kept as hidden copies for 30 days. Development and tests keep the local disk |
 | 0022 | GitHub Actions runs the checks on every pull request; after they pass on `master`, it builds the images, pushes them to GitHub Container Registry and deploys them to the server over SSH by pulling and restarting. The end-to-end tests run with Docker Compose and the simulated provider. No automatic rollback or scheduled monitoring |
 | 0023 | License: the COOKNOTE LICENSE in `LICENSE` (MIT terms) |
+| 0025 | "Kitchen counter" layer over 0016: a third bundled face, Kalam (OFL, `@fontsource/kalam`, latin 400/700, about 44 KB), for page titles and recipe titles only; index-card shadows and tilt; a spice palette for photo-less covers; and longer decorative motion (card drop, steam, simmer pot, salt on publish) that stops under reduced motion. No UI or animation library (proposed, not yet accepted) |
 
 0008 (an integration branch) was replaced by 0013, 0010 (CI deferred, no license) by 0022 and 0023,
 and 0017 (Claude Haiku only) by 0018. 0024 (migrations only add, for automatic rollback) was dropped

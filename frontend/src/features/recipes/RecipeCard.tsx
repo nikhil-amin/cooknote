@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import { Link } from 'react-router';
 import { FoodMark } from '../../components/FoodMark';
 import { InfoStrip } from '../../components/InfoStrip';
+import { SaltShower } from '../../components/SaltShower';
 import { PhotoThumbnail } from '../../components/photo/PhotoThumbnail';
 import { StateBadge } from '../../components/StateBadge';
 import type { RecipeSummary, RecipeVisibility } from './recipesApi';
@@ -15,9 +17,10 @@ export function cardTotal(totalMinutes: number | null): string | null {
 }
 
 /**
- * One recipe in My Recipes as a seed packet: the picture window
- * with the food mark, the title, the ruled strip and the Public/Private switch. `listSearch` lets
- * the details screen come back to this query.
+ * One recipe in My Recipes as an index card: the picture window
+ * with the food mark, the handwritten title, the ruled strip and the Public/Private switch.
+ * Publishing it sprinkles salt over the card and stamps it Public (decision 0025). `listSearch`
+ * lets the details screen come back to this query.
  */
 export function RecipeCard({
   recipe,
@@ -28,10 +31,12 @@ export function RecipeCard({
   listSearch: string;
   onVisibilityChange: (visibility: RecipeVisibility) => void;
 }) {
+  // Counts publishes, so publishing again after making private plays the moment again.
+  const [salted, setSalted] = useState(0);
   return (
     <li className="recipe-card">
       <div className="packet__window">
-        <PhotoThumbnail photo={recipe.photo} />
+        <PhotoThumbnail photo={recipe.photo} seed={recipe.id} />
         <span className="packet__tag">
           <FoodMark classification={recipe.classification} withLabel={false} />
         </span>
@@ -70,9 +75,22 @@ export function RecipeCard({
           recipeId={recipe.id}
           name={recipe.name}
           visibility={recipe.visibility}
-          onChange={onVisibilityChange}
+          onChange={(visibility) => {
+            if (visibility === 'PUBLIC' && recipe.visibility === 'PRIVATE') {
+              setSalted((count) => count + 1);
+            }
+            onVisibilityChange(visibility);
+          }}
         />
       </div>
+      {salted > 0 && (
+        <SaltShower
+          key={salted}
+          onDone={() => {
+            setSalted(0);
+          }}
+        />
+      )}
     </li>
   );
 }
