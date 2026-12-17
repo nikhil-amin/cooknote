@@ -64,3 +64,10 @@ repository root. It uses the same database as `docker compose up`, so start from
 5. `docker compose -f docker-compose.yml -f deploy/ci/compose.e2e.yml down --volumes` (deletes the
    local database and photos).
 
+
+The accessibility checks in `e2e/accessibility.spec.ts` look at each screen once it has settled:
+before the first check on a page they turn on reduced motion, which the global rule in
+`global.css` uses to switch every animation off, and it stays on for that page. Cards fade and tilt
+in as they land (decision 0025), so a check taken mid-flight would report low contrast and a few
+pixels of sideways scroll that nobody sees once the cards are down. Waiting for the animations to
+end doesn't work, because the simmer pot and the steam loop forever.
