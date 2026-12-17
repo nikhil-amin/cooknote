@@ -855,6 +855,15 @@
   font-weight: 700;
   line-height: var(--leading-tight);
   overflow-wrap: anywhere;
+  /* Ruled index-card paper under the handwritten title only, one rule per line of writing (the
+     link inside sets 1.4em lines), so the rules never cross the info strip below. */
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent calc(1.4em - var(--line-hair)),
+    var(--color-rule-line) calc(1.4em - var(--line-hair)),
+    var(--color-rule-line) 1.4em
+  );
 }
 
 /* The title is the link; its hit area covers the whole card, without nesting controls. */
@@ -875,18 +884,6 @@
 .recipe-card__name .packet__link {
   min-height: 2.8em;
   line-height: 1.4;
-}
-
-/* Ruled index-card paper under the handwritten title only, one rule per line of writing, so
-   the rules never cross the info strip below. */
-.recipe-card__name {
-  background-image: repeating-linear-gradient(
-    to bottom,
-    transparent 0,
-    transparent calc(1.4em - var(--line-hair)),
-    var(--color-rule-line) calc(1.4em - var(--line-hair)),
-    var(--color-rule-line) 1.4em
-  );
 }
 
 .packet__link::after {
@@ -1023,17 +1020,27 @@
   min-width: 0;
 }
 
+.entry-card__heading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
 .entry-card__title {
+  min-width: 0;
   font-family: var(--font-hand);
   font-size: var(--text-title);
   font-weight: 700;
   line-height: var(--leading-tight);
 }
 
-/* The simmering pot beside an entry in review (decision 0025). */
+/* The simmering pot beside an entry in review (decision 0025): about the height of two lines of
+   the title, so the packet grows little. */
 .simmer-pot {
-  width: 3.5rem;
-  height: 3.125rem;
+  flex: none;
+  width: 2.5rem;
+  height: 2.25rem;
   overflow: visible;
 }
 

@@ -68,7 +68,7 @@ export function PublicRecipeView({ recipe }: { recipe: PublicRecipe }) {
               <PhotoPlaceholder seed={recipe.id} />
             </div>
           ) : (
-            <RecipePhotoImage photo={recipe.photo} recipeName={recipe.name} />
+            <RecipePhotoImage photo={recipe.photo} recipeName={recipe.name} seed={recipe.id} />
           )
         }
         lead={

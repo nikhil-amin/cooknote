@@ -65,14 +65,21 @@ function checkEntry(entry: RecipeEntry): Partial<Record<string, string>> {
   return errors;
 }
 
-export interface RecipeEntryFormProps {
+/**
+ * The photo already stored with the entry. Whoever passes it also passes `photoSeed`, the entry id,
+ * so the cover tint shown if that photo fails to load matches the entry's card in In review.
+ */
+export type CurrentPhotoProps =
+  | { currentPhoto?: null; photoSeed?: undefined }
+  | { currentPhoto: RecipePhoto | null; photoSeed: string };
+
+export interface RecipeEntryFormBaseProps {
   entry: RecipeEntry;
   onChange: (entry: RecipeEntry) => void;
   /** A newly chosen photo, or null. */
   photo: File | null;
   onPhotoChange: (photo: File | null) => void;
-  /** The photo already stored with the entry, and the way to mark it for removal. */
-  currentPhoto?: RecipePhoto | null;
+  /** Whether the stored photo (see `currentPhoto`) is marked for removal, and the way to mark it. */
   removePhoto?: boolean;
   onRemovePhotoChange?: (remove: boolean) => void;
   readOnly?: boolean;
@@ -84,6 +91,8 @@ export interface RecipeEntryFormProps {
   children?: ReactNode;
 }
 
+export type RecipeEntryFormProps = RecipeEntryFormBaseProps & CurrentPhotoProps;
+
 /**
  * The three texts and the optional photo of a recipe, shared by Add Recipe and Recipe in review. Whatever is typed or chosen stays
  * on screen after a refusal.
@@ -94,6 +103,7 @@ export function RecipeEntryForm({
   photo,
   onPhotoChange,
   currentPhoto = null,
+  photoSeed = '',
   removePhoto = false,
   onRemovePhotoChange,
   readOnly = false,
@@ -227,7 +237,7 @@ export function RecipeEntryForm({
       {currentPhoto !== null && photo === null && !removePhoto && (
         <div className="entry-photo">
           <p className="field__label">Current photo</p>
-          <PhotoThumbnail photo={currentPhoto} />
+          <PhotoThumbnail photo={currentPhoto} seed={photoSeed} />
           {!readOnly && onRemovePhotoChange !== undefined && (
             <div className="form__actions">
               <button

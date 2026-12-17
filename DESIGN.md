@@ -188,8 +188,8 @@ It rejects the generic white-card recipe feed and the cream-and-serif "cookbook"
 dark mode, no theme switch, no decorative shadows on cards.
 
 **Key Characteristics:**
-- Two faces: a friendly optical-size grotesk for reading, a semi-condensed face in tracked
-  capitals for labels, strips, chips and navigation.
+- Three faces: a friendly optical-size grotesk for reading, a semi-condensed face in tracked
+  capitals for labels, strips, chips and navigation, and Kalam handwriting for titles (0025).
 - Four type sizes; rank comes from weight and capitals, not more sizes.
 - One hairline (1 px) for every rule.
 - States in words plus icon or shape: dashed = waiting, solid = saved, filled = selected.
@@ -271,8 +271,8 @@ Titles, sentences, fields, ingredients, steps.
 strips, chips, navigation, buttons, counts. Both are bundled (latin woff2), nothing is fetched.
 
 ### Hierarchy
-- **Display** (700, 34 px / 1.1, -0.02em; 28 px under 360 px and on the auth pages): the one
-  page title (`h1`).
+- **Display** (Kalam 700, 34 px / 1.25, no tracking, brand colour, with a hand-drawn chilli
+  underline; 28 px under 360 px and on the auth pages): the one page title (`h1`, 0025).
 - **Title** (700, 20 px / 1.3): `h2`, dialog titles, empty-state titles.
 - **Body** (400, 16 px / 1.5, max 65ch): all reading text. Recipe card titles are Kalam 20 px 700
   with a 1.4 line, two lines at most (0025).

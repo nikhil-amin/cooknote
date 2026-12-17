@@ -10,11 +10,14 @@ import './photo.css';
  */
 export function PhotoThumbnail({
   photo,
-  seed = '',
+  seed,
 }: {
   photo: RecipePhoto | null;
-  /** Picks the cover tint when there is no photo; the recipe id keeps it stable. */
-  seed?: string;
+  /**
+   * Picks the cover tint when there is no photo. Required, so every caller passes the recipe (or
+   * entry) id and the same recipe gets the same colour on every screen.
+   */
+  seed: string;
 }) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const showImage = photo !== null && failedUrl !== photo.thumbnailUrl;
@@ -55,7 +58,7 @@ export function coverTint(seed: string): number {
  * rising from it (decision 0025). Decorative and hidden from assistive technology; the steam
  * stops under reduced motion like every other animation.
  */
-export function PhotoPlaceholder({ seed = '' }: { seed?: string }) {
+export function PhotoPlaceholder({ seed }: { seed: string }) {
   return (
     <div
       className={`photo-placeholder photo-placeholder--tint-${String(coverTint(seed))}`}
