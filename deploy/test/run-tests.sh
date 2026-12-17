@@ -46,8 +46,16 @@ run "$SCRIPTS/setup.sh" --dry-run
 [[ "$(writes_since "$before")" == 0 ]] || fail "dry run sent a write call"
 [[ ! -s "$FAKE_GH_LOG" ]] || fail "dry run called GitHub"
 said "\[dry run\] aws lightsail create-instances"
+said "Plan small_3_2: 2.0 GB memory"
+said "bundle-id small_3_2"
 said "once the server exists, server.sh installs Docker"
 pass "--dry-run changes nothing and shows the creates"
+
+# A plan id that the Region doesn't offer stops before anything is created.
+before="$(calls)"
+BUNDLE=small_3_0 run_fails "$SCRIPTS/setup.sh" --dry-run
+said "no plan called small_3_0"
+pass "picks the cheapest active 2 GB Linux plan with IPv4, and a missing plan id stops the run"
 
 # No ACME_EMAIL and no terminal to ask on: it builds AWS, installs Docker, then stops before .env.
 run_fails "$SCRIPTS/setup.sh" --yes

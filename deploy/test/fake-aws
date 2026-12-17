@@ -282,14 +282,22 @@ def handle(s, service, op, o, pos):
     if service == "lightsail":
         i = o.get("instance-name")
         if op == "get-bundles":
-            return {"bundles": [{"bundleId": "small_3_0", "price": 12.0, "ramSizeInGb": 2.0, "cpuCount": 2,
-                                 "diskSizeInGb": 60, "transferPerMonthInGb": 1536}]}
+            # Like a Region without small_3_0: the picker must find the 2 GB Linux plan by size and price.
+            plan = {"price": 12.0, "ramSizeInGb": 2.0, "cpuCount": 2, "diskSizeInGb": 60,
+                    "transferPerMonthInGb": 1536, "isActive": True, "supportedPlatforms": ["LINUX_UNIX"],
+                    "publicIpv4AddressCount": 1}
+            return {"bundles": [
+                dict(plan, bundleId="micro_3_2", price=7.0, ramSizeInGb=1.0),
+                dict(plan, bundleId="small_win_3_2", price=25.0, supportedPlatforms=["WINDOWS"]),
+                dict(plan, bundleId="small_ipv6_3_2", price=10.0, publicIpv4AddressCount=0),
+                dict(plan, bundleId="small_3_1", price=14.0, isActive=False),
+                dict(plan, bundleId="small_3_2")]}
         if op in ("get-instance", "get-instance-state", "stop-instance", "delete-instance",
                   "put-instance-public-ports", "get-instance-access-details", "create-instance-snapshot"):
             if i not in s["instances"]:
                 fail("NotFoundException", op, f"The Instance does not exist: {i}")
         if op == "get-instance":
-            return {"instance": {"name": i, "bundleId": "small_3_0", "state": {"name": s["instances"][i]["state"]}}}
+            return {"instance": {"name": i, "bundleId": "small_3_2", "state": {"name": s["instances"][i]["state"]}}}
         if op == "get-instance-state":
             return {"state": {"name": s["instances"][i]["state"]}}
         if op == "create-instances":

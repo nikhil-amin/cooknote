@@ -11,7 +11,7 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-SETTING_NAMES=(APP REGION AZ BUCKET INSTANCE STATIC_IP BLUEPRINT BUNDLE APP_USER APP_POLICY
+SETTING_NAMES=(APP REGION AZ BUCKET INSTANCE STATIC_IP BLUEPRINT BUNDLE SERVER_MEMORY_GB APP_USER APP_POLICY
   DOMAIN DNS_ZONE GITHUB_REPO KEY_DIR EXPECTED_ACCOUNT ACME_EMAIL ADMIN_USERNAME
   BACKUP_CRON IMAGE_REGISTRY)
 
@@ -45,7 +45,8 @@ BUCKET="${BUCKET:-cooknote-nikhil}"             # S3 bucket for recipe photos an
 INSTANCE="${INSTANCE:-cooknote}"                # Lightsail server name
 STATIC_IP="${STATIC_IP:-cooknote-ip}"           # Lightsail static IP name
 BLUEPRINT="${BLUEPRINT:-ubuntu_24_04}"              # Ubuntu 24.04 LTS
-BUNDLE="${BUNDLE:-small_3_0}"                       # 2 GB memory, 2 vCPUs, 60 GB disk (setup.sh shows the price first)
+BUNDLE="${BUNDLE:-}"                                # Lightsail plan id; empty picks the cheapest plan below
+SERVER_MEMORY_GB="${SERVER_MEMORY_GB:-2}"           # memory of that plan (plan ids differ by Region; setup.sh shows the price first)
 APP_USER="${APP_USER:-cooknote-app}"            # IAM user the app uses for S3
 APP_POLICY="${APP_POLICY:-cooknote-app-s3}"     # its policy (deploy/aws/app-user-policy.json)
 DOMAIN="${DOMAIN:-cooknote.nikhilamin.com}"     # the site's address
