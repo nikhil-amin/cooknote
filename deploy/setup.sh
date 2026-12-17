@@ -117,8 +117,19 @@ ${snapshots:-  (none)}"
     note "for an empty server instead, --fresh."
   fi
 
-  bundle="$(aws_read lightsail get-bundles | jq -c --arg b "$BUNDLE" '.bundles[] | select(.bundleId == $b)')"
-  [[ -n "$bundle" ]] || die "Lightsail has no plan called $BUNDLE in $REGION. See: aws lightsail get-bundles"
+  # Plan ids differ by Region (small_3_0 isn't offered everywhere), so unless BUNDLE names one, take the
+  # cheapest active Linux plan with SERVER_MEMORY_GB of memory and a public IPv4 address.
+  bundle="$(aws_read lightsail get-bundles | jq -c --arg b "$BUNDLE" --argjson gb "$SERVER_MEMORY_GB" '
+    [.bundles[] | if $b != "" then select(.bundleId == $b) else
+      select(.isActive != false and .ramSizeInGb == $gb
+             and ((.supportedPlatforms // ["LINUX_UNIX"]) | index("LINUX_UNIX"))
+             and (.publicIpv4AddressCount // 1) > 0 and (.bundleId | test("ipv6") | not)) end]
+    | sort_by(.price) | first // empty')"
+  if [[ -z "$bundle" ]]; then
+    [[ -n "$BUNDLE" ]] && die "Lightsail has no plan called $BUNDLE in $REGION. See: aws lightsail get-bundles --region $REGION"
+    die "Lightsail has no Linux plan with $SERVER_MEMORY_GB GB of memory in $REGION. See: aws lightsail get-bundles --region $REGION"
+  fi
+  BUNDLE="$(jq -r .bundleId <<<"$bundle")"
   price="$(jq -r .price <<<"$bundle")"
   say "    Plan $BUNDLE: $(jq -r '"\(.ramSizeInGb) GB memory, \(.cpuCount) vCPUs, \(.diskSizeInGb) GB disk, \(.transferPerMonthInGb) GB transfer"' <<<"$bundle"), \$$price a month"
   if [[ -n "$FROM_SNAPSHOT" ]]; then
