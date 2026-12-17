@@ -69,6 +69,13 @@ async function checkScreen(page: Page, screen: Screen, label: string) {
 }
 
 async function expectAccessible(page: Page, label: string) {
+  // Check the settled page. Cards fade and tilt in as they land (decision 0025), so a scan taken
+  // mid-flight reports low contrast and a few pixels of sideways scroll that no reader sees once
+  // the cards are down. The global reduced-motion rule switches every animation off, so what is
+  // checked is the final state. Waiting for the animations to end can't work: the simmer pot and
+  // steam loop forever. Motion stays off for the rest of this page: turning it back on would
+  // restart every animation and catch the next check mid-flight again.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
   expect(results.violations, `axe violations on ${label}`).toEqual([]);
 
