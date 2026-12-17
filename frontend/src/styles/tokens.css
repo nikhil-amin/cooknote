@@ -76,7 +76,7 @@
   --color-rule-line: var(--color-ruled);
   --color-tape: var(--color-tape-yellow);
   --color-salt: var(--color-paper);
-  /* The six recipe cover tints, picked per recipe (RecipeCover). */
+  /* The six recipe cover tints, picked per recipe (PhotoPlaceholder in PhotoThumbnail.tsx). */
   --color-cover-1: var(--color-tomato-tint);
   --color-cover-ink-1: var(--color-tomato-ink);
   --color-cover-2: var(--color-haldi-tint);
@@ -90,13 +90,13 @@
   --color-cover-6: var(--color-curry-leaf-tint);
   --color-cover-ink-6: var(--color-curry-leaf-ink);
 
-  /* Type: two bundled faces (fonts.css), four sizes. */
+  /* Type: three bundled faces (fonts.css), four sizes. */
   --font-text:
     'Bricolage Grotesque Variable', 'Bricolage Fallback', system-ui, -apple-system, 'Segoe UI',
     Roboto, sans-serif;
   --font-label:
     'Barlow Semi Condensed', 'Barlow Fallback', 'Arial Narrow', system-ui, -apple-system, sans-serif;
-  /* The handwriting face: page titles, recipe titles on cards and section headings only. */
+  /* The handwriting face: the page h1, recipe card titles and In review entry titles only. */
   --font-hand: 'Kalam', 'Kalam Fallback', 'Segoe Print', 'Comic Sans MS', cursive;
   --text-label: 0.8125rem;
   --text-body: 1rem;

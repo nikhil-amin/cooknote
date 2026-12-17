@@ -15,8 +15,11 @@ export function EntryCard({ entry }: { entry: SubmissionSummary }) {
     <li className={failed ? 'entry-card entry-card--attention' : 'entry-card'}>
       <Link className="entry-card__link" to={`/in-review/${entry.id}`}>
         <span className="entry-card__text">
-          {!failed && <SimmerPot />}
-          <span className="entry-card__title">{entry.title}</span>
+          {/* One row, so the pot sits beside the title instead of on a row of its own. */}
+          <span className="entry-card__heading">
+            {!failed && <SimmerPot />}
+            <span className="entry-card__title">{entry.title}</span>
+          </span>
           <StateBadge state={failed ? 'NEEDS_ATTENTION' : 'IN_REVIEW'} />
         </span>
         {entry.photo !== null && (

@@ -5,7 +5,7 @@ import { photo } from './testData';
 
 describe('RecipePhotoImage', () => {
   it('shows the display version with its size and the recipe name as alt text', () => {
-    render(<RecipePhotoImage photo={photo()} recipeName="Paneer Butter Masala" />);
+    render(<RecipePhotoImage photo={photo()} recipeName="Paneer Butter Masala" seed="paneer" />);
 
     const image = screen.getByRole('img', { name: 'Photo of Paneer Butter Masala' });
     expect(image).toHaveAttribute('src', photo().displayUrl);
