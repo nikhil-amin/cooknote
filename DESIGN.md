@@ -218,6 +218,12 @@ wins until the owner accepts or rejects 0025.
   decorative: the switch or status line already says the new state in words, the overlay
   takes no clicks and is hidden from assistive technology, and nothing is drawn under
   `prefers-reduced-motion`.
+- **Kitchen helpers (needs the owner's OK):** on the recipe page the ingredients are a
+  checklist with an "N of M ready" count (a pen stroke runs through a ticked line), and Read
+  aloud reads the steps with the browser's own speech synthesis, the step being read swiped
+  with the marker `highlight` and marked `aria-current="step"`. Nothing is saved or sent.
+  `docs/product.md` lists voice and cooking mode as not in the MVP, so this part stays out
+  unless the owner changes that list.
 - **Colours:** chilli `accent` for the underline, stamps and the Not public yet flag; the
   spice `cover-*` pairs; `highlight` (marker yellow), `rule-line`, `tape` and `salt`. All are
   role tokens in `tokens.css`, so the Role Token Rule still holds.
