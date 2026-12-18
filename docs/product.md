@@ -42,6 +42,10 @@ Registration always creates a `USER`. The first admin comes from a one-time boot
   `/cooks/<username>`.
 - **Saved recipes.** Users can save other people's public recipes. A saved recipe is a live link,
   not a copy, and disappears if the recipe is made private or deleted.
+- **Cooking from a recipe.** On a recipe's page, private or public, the cook can tick ingredients
+  off as they gather them ("N of M ready") and have the steps read aloud by the browser's own
+  speech synthesis, the step being read highlighted. No AI is involved and CookNote saves and
+  sends nothing for either. Read aloud is hidden where the browser cannot speak.
 
 ## Rules that must always hold
 
@@ -66,6 +70,7 @@ Registration always creates a `USER`. The first admin comes from a one-time boot
 Do not build these, even hidden or as unused tables or flags: manual structured recipe entry,
 voice or image input, more than one photo, nutrition or calories, difficulty, ingredient search,
 AI recommendations, collections, ratings, reviews, comments or likes, followers or messaging,
-social feeds, recipe copying, cooking mode or timers, categories beyond Veg / Non-veg, multiple
-languages, profile pictures, notifications, reporting or moderation, analytics dashboards, email
-password recovery, dark mode, payments.
+social feeds, recipe copying, a separate cooking mode, step-by-step screens or timers (the
+ingredient checklist and Read aloud above are the only cooking helpers), categories beyond
+Veg / Non-veg, multiple languages, profile pictures, notifications, reporting or moderation,
+analytics dashboards, email password recovery, dark mode, payments.

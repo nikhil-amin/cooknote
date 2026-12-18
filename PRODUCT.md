@@ -50,7 +50,9 @@ measurement words. Nothing is published unless the owner chooses to.
   ≤400 px).
 - Classification is only Veg or Non-veg.
 - Explicit MVP exclusions (requirements §8) must not appear in the UI, including: dark mode,
-  ratings/comments/likes, followers or feeds, cooking mode/step navigation/checklists/timers,
+  ratings/comments/likes, followers or feeds, cooking mode/step navigation/timers (the
+  ingredient checklist and Read aloud on the recipe page are the exception, see
+  `docs/product.md`),
   nutrition, difficulty, multiple photos, profile pictures, notifications, multiple languages.
 - No password recovery; usernames are the public display name (no email collected).
 - Redesign scope confirmed by the owner (2026-12-13): every screen, including the admin area.
@@ -66,6 +68,9 @@ measurement words. Nothing is published unless the owner chooses to.
   animation; in-app dialogs and notices instead of browser alerts.
 - Philosophy: simple, minimalistic, mobile-first, easy to use, privacy-conscious, focused on
   recipes.
+- The "Kitchen counter" look (decision 0025, still proposed) adds a handwritten face for titles,
+  a chilli accent and six spice tints for photo-less covers, and longer decorative motion that
+  stops under reduced motion. The four Warm Cookbook colours stay the base; see `DESIGN.md`.
 
 ## Evidence on Hand
 
