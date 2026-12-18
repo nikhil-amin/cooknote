@@ -1,6 +1,6 @@
 ---
 name: CookNote
-description: A recipe notebook kept like a shelf of seed packets.
+description: A recipe notebook kept like seed packets turned index cards on a kitchen counter.
 colors:
   background: "#f8f6ef"
   surface: "#dde7d9"
@@ -23,13 +23,33 @@ colors:
   overlay: "rgb(52 58 53 / 40%)"
   pending-fill: "rgb(221 231 217 / 45%)"
   bar: "rgb(248 246 239 / 94%)"
+  accent: "#b5402a"
+  accent-strong: "#8e2f1c"
+  simmer-fill: "#fff4d6"
+  simmer-line: "#d9a21b"
+  highlight: "#f9e27a"
+  rule-line: "#d3e0ea"
+  tape: "rgb(243 211 107 / 70%)"
+  salt: "#ffffff"
+  cover-1: "#f6d6cb"
+  cover-ink-1: "#8e2f1c"
+  cover-2: "#f6e3a8"
+  cover-ink-2: "#6b4a07"
+  cover-3: "#eadcc6"
+  cover-ink-3: "#5a3b1c"
+  cover-4: "#f1ead2"
+  cover-ink-4: "#5d4b12"
+  cover-5: "#ecd2c0"
+  cover-ink-5: "#7a2e14"
+  cover-6: "#dbe6cf"
+  cover-ink-6: "#2f5a2a"
 typography:
   display:
-    fontFamily: "'Bricolage Grotesque Variable', 'Bricolage Fallback', system-ui, sans-serif"
+    fontFamily: "'Kalam', 'Kalam Fallback', 'Segoe Print', cursive"
     fontSize: "2.125rem"
     fontWeight: 700
-    lineHeight: 1.1
-    letterSpacing: "-0.02em"
+    lineHeight: 1.25
+    letterSpacing: "0"
   title:
     fontFamily: "'Bricolage Grotesque Variable', 'Bricolage Fallback', system-ui, sans-serif"
     fontSize: "1.25rem"
@@ -41,11 +61,10 @@ typography:
     fontWeight: 400
     lineHeight: 1.5
   card-title:
-    fontFamily: "'Bricolage Grotesque Variable', 'Bricolage Fallback', system-ui, sans-serif"
-    fontSize: "1rem"
+    fontFamily: "'Kalam', 'Kalam Fallback', 'Segoe Print', cursive"
+    fontSize: "1.25rem"
     fontWeight: 700
-    lineHeight: "1.375rem"
-    letterSpacing: "-0.005em"
+    lineHeight: 1.4
   label:
     fontFamily: "'Barlow Semi Condensed', 'Barlow Fallback', 'Arial Narrow', sans-serif"
     fontSize: "0.8125rem"
@@ -139,10 +158,10 @@ components:
   packet-card:
     backgroundColor: "{colors.surface-raised}"
     textColor: "{colors.text}"
-    rounded: "{rounded.lg}"
+    rounded: "{rounded.sm}"
     padding: "0.75rem 0.75rem 0"
   entry-card:
-    backgroundColor: "{colors.pending-fill}"
+    backgroundColor: "{colors.simmer-fill}"
     textColor: "{colors.text}"
     rounded: "{rounded.lg}"
     padding: "0.75rem"
@@ -185,7 +204,8 @@ is the packet stock, ivory the ground, charcoal the type. It is an Operate inter
 first, finished to the standard of Apple's Notes and Reminders.
 
 It rejects the generic white-card recipe feed and the cream-and-serif "cookbook" costume. No
-dark mode, no theme switch, no decorative shadows on cards.
+dark mode, no theme switch. Since 0025 the packets are index cards on a kitchen counter (see
+below), so recipe cards carry a soft shadow; nothing else does.
 
 **Key Characteristics:**
 - Three faces: a friendly optical-size grotesk for reading, a semi-condensed face in tracked
@@ -195,11 +215,11 @@ dark mode, no theme switch, no decorative shadows on cards.
 - States in words plus icon or shape: dashed = waiting, solid = saved, filled = selected.
 - Destructive actions outlined and set apart until hovered or focused.
 
-## Kitchen counter layer (decision 0025, proposed)
+## Kitchen counter layer (decision 0025, accepted)
 
 Decision 0025 lays a kitchen look over the seed-packet system so the app reads as a place for
 cooking, not a generic notebook. Where this section and older rules below differ, this section
-wins until the owner accepts or rejects 0025.
+wins.
 
 - **Handwritten titles:** Kalam (bundled, latin 400/700, `--font-hand`) for the page `h1` and
   recipe titles on cards and In review packets. Everything else stays in the two faces. The
@@ -212,18 +232,19 @@ wins until the owner accepts or rejects 0025.
 - **Spice covers:** a recipe with no photo gets a steaming bowl on one of six spice tints
   (tomato, haldi, chai, ghee, masala, curry leaf), picked from its id so it stays the same.
 - **Simmering:** an In review packet shows a small pot with bubbles and a rattling lid, on the
-  warm `simmer-fill`, instead of the dashed sage packet. The words still say In review.
+  warm `simmer-fill` instead of the sage fill, still with the dashed outline. The words still
+  say In review.
 - **Salt on publish:** making a recipe public tips a salt shaker over the card or the
   visibility section, salt falls and a chilli PUBLIC stamp lands (`SaltShower`, 2.4 s). It is
   decorative: the switch or status line already says the new state in words, the overlay
   takes no clicks and is hidden from assistive technology, and nothing is drawn under
   `prefers-reduced-motion`.
-- **Kitchen helpers (needs the owner's OK):** on the recipe page the ingredients are a
+- **Kitchen helpers:** on the recipe page (private and public) the ingredients are a
   checklist with an "N of M ready" count (a pen stroke runs through a ticked line), and Read
   aloud reads the steps with the browser's own speech synthesis, the step being read swiped
-  with the marker `highlight` and marked `aria-current="step"`. Nothing is saved or sent.
-  `docs/product.md` lists voice and cooking mode as not in the MVP, so this part stays out
-  unless the owner changes that list.
+  with the marker `highlight` and marked `aria-current="step"`. Read aloud is hidden where the
+  browser cannot speak. CookNote saves and sends nothing for either. Both shipped with 0025;
+  `docs/product.md` describes them under What it does.
 - **Colours:** chilli `accent` for the underline, stamps and the Not public yet flag; the
   spice `cover-*` pairs; `highlight` (marker yellow), `rule-line`, `tape` and `salt`. All are
   role tokens in `tokens.css`, so the Role Token Rule still holds.
@@ -240,8 +261,9 @@ Four Warm Cookbook colours (ivory, forest, sage, charcoal) plus what states and 
 ### Neutral
 - **Ivory ground** (`background` #f8f6ef): the page. Also `on-brand`: text on forest chips and
   the phone Add circle, and the inner focus ring on forest fills.
-- **Sage stock** (`surface` #dde7d9): photo placeholders, skeletons, empty-state icon discs,
-  admin tiles and table heads. `pending-fill` (sage at 45%) is the In review packet.
+- **Sage stock** (`surface` #dde7d9): photo frames before a photo or spice cover shows,
+  skeletons, empty-state icon discs, admin tiles and table heads. `pending-fill` (sage at 45%) is the In review status banner and the admin status pill;
+  the In review packet itself is on `simmer-fill` (0025).
 - **Paper** (`surface-raised` #ffffff): packet cards, fields, secondary buttons, dialogs, row
   groups, section cards. Also `on-fill`: text on filled primary and danger buttons.
 - **Charcoal** (`text` #343a35) and **Muted** (`text-muted` #5b625c) for type; `border` (charcoal
@@ -268,7 +290,9 @@ other stylesheet is a defect.
 **Reading face:** Bricolage Grotesque Variable (opsz, 200 to 800), metric-matched Arial fallback.
 Titles, sentences, fields, ingredients, steps.
 **Label face:** Barlow Semi Condensed 500/600/700, metric-matched Arial Narrow fallback. Labels,
-strips, chips, navigation, buttons, counts. Both are bundled (latin woff2), nothing is fetched.
+strips, chips, navigation, buttons, counts.
+**Hand face (0025):** Kalam 400/700, metric-matched fallback. The page `h1`, recipe card titles
+and In review entry titles only. All three are bundled (latin woff2), nothing is fetched.
 
 ### Hierarchy
 - **Display** (Kalam 700, 34 px / 1.25, no tracking, brand colour, with a hand-drawn chilli
@@ -305,23 +329,26 @@ reading face, sentence case (`.page__lead`, not `.count-line`, for a sentence un
 
 ## Elevation & Depth
 
-Flat. Cards, fields, tiles and notices separate by hairline and tonal stock, never by shadow.
+Flat, apart from recipe cards (0025). Fields, tiles and notices separate by hairline and tonal
+stock, never by shadow.
 
 **Shadow Vocabulary**
 - `--shadow-raised` (`0 6px 16px rgb(36 76 59 / 28%)`): the raised phone Add circle and the
   focused skip link only.
 - `--shadow-bar` (`0 1px 0 rgb(52 58 53 / 6%)`): the admin top bar.
 - `--shadow-overlay` (`0 16px 40px rgb(52 58 53 / 24%)`): dialogs and sheets.
+- `--shadow-card` (`0 6px 14px rgb(52 58 53 / 14%)`) and `--shadow-card-lifted`
+  (`0 12px 22px rgb(52 58 53 / 20%)`): recipe cards at rest and on hover or focus (0025).
 
-**The Flat Packet Rule.** Replaced by 0025 (proposed): a recipe card has `--shadow-card`, and
+**The Flat Packet Rule.** Replaced by 0025: a recipe card has `--shadow-card`, and
 hover or focus lifts it to `--shadow-card-lifted`. Tiles, fields and notices stay flat.
 
 ## Shapes
 
-- Radius: `xs` 2 px (food mark), `sm` 6 px (packet tags, skeleton blocks, entry thumbnails),
-  `md` 10 px (buttons, fields, notices, photos, admin tiles and tables), `lg` 16 px (packet
-  cards, In review packets, section cards, row groups, dialogs, details photo), `pill` (chips,
-  admin status, Add circle).
+- Radius: `xs` 2 px (food mark), `sm` 6 px (recipe cards since 0025, packet tags, skeleton
+  blocks, entry thumbnails), `md` 10 px (buttons, fields, notices, photos, admin tiles and
+  tables), `lg` 16 px (In review packets, section cards, row groups, dialogs, details photo),
+  `pill` (chips, admin status, Add circle).
 - Lines: `--line-hair` 1 px for every rule and border; `--line-mark` 1.5 px only for the In
   review dashed outline and the food-mark square; `--line-current` 2 px for the current-page
   underline; `--line-focus` 3 px for the focus ring.
@@ -344,8 +371,9 @@ tilt, tape on top and ruled lines under the title.
 - **Footer:** full-width card actions (Public/Private switch, save control); hidden when empty.
 
 ### In review packet (`.entry-card`)
-Compact, one link: title, `StateBadge`, optional 56 px thumbnail. In review: 1.5 px dashed forest
-outline on `pending-fill`, hover to sage. Needs attention: solid danger outline on paper.
+Compact, one link: handwritten title, `StateBadge`, the simmering pot, optional 56 px thumbnail.
+In review: 1.5 px dashed forest outline on `simmer-fill`, hover to sage. Needs attention: solid
+danger outline on paper.
 
 ### Info strip (`InfoStrip`, `<dl>`)
 Hairline above, cells divided by hairlines; label (13 px forest caps, 600) over value (16 px
