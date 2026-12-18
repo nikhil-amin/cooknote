@@ -90,8 +90,9 @@ The live site runs on its own AWS Lightsail server, with recipe photos in a priv
 command (`deploy/setup.sh`) builds the whole setup, and every merge to `master` that passes the
 checks is deployed automatically. There is no automatic rollback: if a release isn't healthy, the
 Deploy run fails and GitHub emails you, and the site stays on that release until a fix is merged or
-an earlier commit is deployed again. Setup, pausing to save money, access for helpers, restoring a backup or a photo, and everyday server
-commands are all in [deploy/README.md](deploy/README.md). Only the owner runs those scripts against AWS.
+an earlier commit is deployed again. Setup, pausing to save money, access for helpers, restoring a
+backup or a photo, and everyday server commands are all in [deploy/README.md](deploy/README.md).
+Only the owner runs those scripts against AWS.
 
 ## License
 
