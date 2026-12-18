@@ -68,7 +68,7 @@ measurement words. Nothing is published unless the owner chooses to.
   animation; in-app dialogs and notices instead of browser alerts.
 - Philosophy: simple, minimalistic, mobile-first, easy to use, privacy-conscious, focused on
   recipes.
-- The "Kitchen counter" look (decision 0025, still proposed) adds a handwritten face for titles,
+- The "Kitchen counter" look (decision 0025, accepted 2026-12-18) adds a handwritten face for titles,
   a chilli accent and six spice tints for photo-less covers, and longer decorative motion that
   stops under reduced motion. The four Warm Cookbook colours stay the base; see `DESIGN.md`.
 

@@ -215,11 +215,11 @@ below), so recipe cards carry a soft shadow; nothing else does.
 - States in words plus icon or shape: dashed = waiting, solid = saved, filled = selected.
 - Destructive actions outlined and set apart until hovered or focused.
 
-## Kitchen counter layer (decision 0025, proposed)
+## Kitchen counter layer (decision 0025, accepted)
 
 Decision 0025 lays a kitchen look over the seed-packet system so the app reads as a place for
 cooking, not a generic notebook. Where this section and older rules below differ, this section
-wins until the owner accepts or rejects 0025.
+wins.
 
 - **Handwritten titles:** Kalam (bundled, latin 400/700, `--font-hand`) for the page `h1` and
   recipe titles on cards and In review packets. Everything else stays in the two faces. The
@@ -340,7 +340,7 @@ stock, never by shadow.
 - `--shadow-card` (`0 6px 14px rgb(52 58 53 / 14%)`) and `--shadow-card-lifted`
   (`0 12px 22px rgb(52 58 53 / 20%)`): recipe cards at rest and on hover or focus (0025).
 
-**The Flat Packet Rule.** Replaced by 0025 (proposed): a recipe card has `--shadow-card`, and
+**The Flat Packet Rule.** Replaced by 0025: a recipe card has `--shadow-card`, and
 hover or focus lifts it to `--shadow-card-lifted`. Tiles, fields and notices stay flat.
 
 ## Shapes
