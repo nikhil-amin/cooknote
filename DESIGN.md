@@ -248,6 +248,15 @@ wins.
 - **Colours:** chilli `accent` for the underline, stamps and the Not public yet flag; the
   spice `cover-*` pairs; `highlight` (marker yellow), `rule-line`, `tape` and `salt`. All are
   role tokens in `tokens.css`, so the Role Token Rule still holds.
+- **Logo:** a recipe card taped to the counter, tilted, with a handwritten title, one ruled
+  line and a chilli (`BrandMark`, 24 px). It stands before the "CookNote" wordmark wherever the
+  wordmark shows (desktop bar, signed-out bar, admin bar, page brand line) and is hidden from
+  assistive technology, because the wordmark names the app. It uses role tokens only. The files
+  in `frontend/public/` draw the same card: `logo.svg` (the full logo), `favicon.svg` and
+  `favicon.ico` (a bolder version without the ruled line, for 16 to 48 px), and the ivory card on
+  forest for `apple-touch-icon.png`, `icon-192.png`, `icon-512.png` and `icon-maskable-512.png`
+  (smaller, inside the mask's safe area), listed in `manifest.webmanifest`. The PNG and ICO
+  files are drawn from the SVG card; redraw them when the logo changes.
 
 ## Colors
 
@@ -439,14 +448,14 @@ sharing the width. From 48 rem: centred, 28 rem, 24 px padding, actions right-al
   64 px plus safe area. My Recipes, Explore, Add Recipe, Saved, Profile: icon over a 13 px label.
   Add Recipe is a raised 56 px forest circle (`--shadow-raised`) with an ivory plus, lifted 24 px.
 - **Desktop top bar** (>= 48 rem): sticky, same veil, hairline bottom, inside the 72 rem frame.
-  Wordmark, the four destinations (icon plus 16 px label), then Add Recipe as a primary button
-  at the right. The page wordmark hides where a bar carries it.
-- **Signed-out bar:** one sticky bar at all widths: wordmark, Explore, Log in, Create account.
+  Logo and wordmark, the four destinations (icon plus 16 px label), then Add Recipe as a primary
+  button at the right. The page wordmark hides where a bar carries it.
+- **Signed-out bar:** one sticky bar at all widths: logo and wordmark, Explore, Log in, Create account.
 - **Current page:** forest ink, 2 px underline under the label, `aria-current="page"`.
 - **Skip link:** the first focusable element; a paper chip, forest text, shown on focus.
 
 ### Admin
-Own sticky bar with the wordmark and a charcoal "Admin" pill, links with a forest underline for
+Own sticky bar with the logo and wordmark and a charcoal "Admin" pill, links with a forest underline for
 the current page. Dashboard stat tiles: sage, hairline, 10 px corners, caps label over a 34 px
 tabular figure; 2 columns, 4 from 64 rem. Status filters are pill links (filled forest and
 underlined when current). Tables in a hairline frame with sage sticky heads; under 48 rem a
