@@ -1,5 +1,7 @@
 # CookNote
 
+<img src="frontend/public/logo.svg" alt="CookNote logo: a recipe card taped to the counter, with a chilli" width="96">
+
 A recipe notebook. You write a recipe in your own words; an AI model turns it into a structured,
 private recipe that you can edit, publish and share. Anyone can browse public recipes; signed-in
 users can save them and visit each cook's profile. An admin area shows figures and retries failed
