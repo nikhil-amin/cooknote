@@ -60,9 +60,9 @@ Registration always creates a `USER`. The first admin comes from a one-time boot
 7. Every protected action is checked on the server, never only by hiding a button.
 8. Nobody but the owner sees a private recipe, admins included. Logs hold no passwords, session
    IDs or recipe content.
-9. The app runs locally for development (Docker for the database) and on AWS in production
-   (decision 0020). The only outside services are AWS and an AI provider the owner chooses to
-   switch on.
+9. The app runs locally for development (Docker for the database) and on AWS in production, with
+   its database on Neon once feature 016 has switched the site's address (decisions 0020 and 0026). The only
+   outside services are AWS, Neon and an AI provider the owner chooses to switch on.
 10. Screens meet WCAG 2.2 AA and never show state by colour alone. There is no dark mode.
 
 ## Not in the MVP
