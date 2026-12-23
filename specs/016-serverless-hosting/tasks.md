@@ -35,11 +35,14 @@ live first, the old data is imported afterwards, and then Lightsail is removed.
 - [X] T001 Add the AWS Lambda Web Adapter (pinned version) to the run stage of `backend/Dockerfile`. Outside Lambda it must do nothing: `docker compose up --build` still works
 - [X] T002 Create the throwaway proof in `deploy/proof/`: `proof.sh` (with `--dry-run`, a question before creating anything, and `--delete`) and `echo/index.mjs`. The echo function returns the method, headers and body size it received, sets a cookie and can return a 2 MB image or wait a given number of seconds. The script makes one function from the echo code, one from the backend image at 2 GB, and an Amplify app with the `/api/<*>` rewrite. It then prints a result for every unknown in research.md R1 and the idle-to-first-answer time of R2. The backend uses a separate, throwaway Neon database whose address is typed in without being shown. The script migrates that database once, then measures with the planned settings, passed as environment variables: Flyway off and a 15 s connection timeout instead of today's 2 s
 - [X] T003 Test `deploy/proof/proof.sh` in `deploy/test/run-tests.sh`, extending `deploy/test/fake-aws`: a dry run changes nothing, `--delete` removes everything it made, and no secret is printed or put in a command line
-- [ ] T004 **OWNER** Run the proof as in quickstart.md section 1, including after 15 idle minutes, then run `deploy/proof/proof.sh --delete`
-- [ ] T005 Record the results in `specs/016-serverless-hosting/research.md` (R1, R2 and the `X-Forwarded-For` entries for R4). Also record that all 14 current migrations and `pg_trgm` work on Neon (R3). Then delete `deploy/proof/` and its tests
+- [X] T004 **OWNER** Run the proof as in quickstart.md section 1, including after 15 idle minutes, then run `deploy/proof/proof.sh --delete`
+- [X] T005 Record the results in `specs/016-serverless-hosting/research.md` (R1, R2 and the `X-Forwarded-For` entries for R4). Also record that all 14 current migrations and `pg_trgm` work on Neon (R3). Then delete `deploy/proof/` and its tests
 
 **Checkpoint (gate)**: If the rewrite fails or the first answer takes 20 s or more, STOP. The owner chooses
 between the alternatives in R1 and R2, and the plan and these tasks are updated first.
+
+**Result (2026-12-23)**: passed, with two changes: a Java start-up cache (10.5 s instead of 23.2 s) and a secret
+path with `CloudFront-Viewer-Address` for the visitor's address. See research.md R2 and R4.
 
 ---
 
@@ -68,7 +71,7 @@ interrupted analysis.
 
 - [ ] T010 [P] [US1] Move `T/account/LoginThrottleTest.java` to a database-backed `T/account/LoginThrottleIT.java` (keeping its present cases): today's limits and block times, a success clearing only its own key, a wrong password still counted after its error answer, an attempt blocked by the limit not counted, two `LoginThrottle` instances sharing one limit, and simultaneous attempts not slipping past it
 - [ ] T011 [P] [US1] Do the same for admin retries in `T/admin/AdminRetryThrottleIT.java`, replacing `T/admin/AdminRetryThrottleTest.java`
-- [ ] T012 [P] [US1] Write `T/shared/web/ClientAddressFilterTest.java`: a request through CloudFront, a direct request, made-up `X-Forwarded-For` entries, a made-up request-context header, IPv6, and a missing or malformed header. Add a case to `T/account/ForwardedClientAddressIT.java` showing that only the visitor's own address is held back
+- [ ] T012 [P] [US1] Write `T/shared/web/ClientAddressFilterTest.java`: a request with the secret path, one without it and one with a wrong one (both 403), a made-up `X-Forwarded-For` (ignored), IPv4 and IPv6 with a port, a missing or malformed `CloudFront-Viewer-Address`, and the secret absent from answers, redirects, cookie paths and logs. Add a case to `T/account/ForwardedClientAddressIT.java` showing that only the visitor's own address is held back
 - [ ] T013 [P] [US1] Write `T/photo/PhotoUploadApiIT.java` for contracts/api.md: ticket answers and refusals, the local `PUT` (over 5 MB, wrong type, another user's ticket, expired ticket), CSRF and sign-in
 - [ ] T014 [P] [US1] Write `T/photo/S3PhotoUploadIT.java` with S3Mock: the signed address fixes key, type and exact size and lasts 5 minutes; reading and deleting an upload; a missing upload; and `uploads/` never being served or swept as a photo
 - [ ] T015 [P] [US1] Change the multipart tests to `photoUploadId`: `PhotoTestSupport`, `PhotoAccessIT`, `RecipePhotoApiIT` and `SubmissionPhotoIT` in `T/photo/`; `SensitiveLoggingIT`, `ApiDocsIT` and `ApiErrorsTest` in `T/shared/`; `DailyLimitIT`, `EditClaimRaceIT`, `LiveAnalysisFlowIT`, `NotConfiguredIT` and `SubmissionEditIT` in `T/submission/`. Cover `PHOTO_UPLOAD_NOT_FOUND` for unknown, expired and other people's uploads, and that a refusal stores nothing
@@ -81,8 +84,8 @@ interrupted analysis.
 - [ ] T019 [US1] Create `B/shared/throttle/ThrottleEventRepository.java`: count, insert, delete by key and delete older than a time, plus the transaction-level advisory lock. It writes data-model.md `throttle_event.kind`, `throttle_event.key_hash` and `throttle_event.occurred_at`; no address or username is stored or logged as text
 - [ ] T020 [US1] Rewrite `B/account/LoginThrottle.java` on T019, following the rules in data-model.md. Failures are committed in their own transaction, so the refusal that follows can't undo them
 - [ ] T021 [US1] Rewrite `B/admin/AdminRetryThrottle.java` on T019 with its own transaction, so a retry that is later refused or rolled back still counts, but one blocked by this limit doesn't
-- [ ] T022 [US1] Create `B/shared/web/ClientAddressFilter.java`, on only in the `lambda` profile and before Spring Security. It follows research.md R4 as confirmed by T005: trust `X-Forwarded-For` only when the address in the adapter's request context is CloudFront's, and count from the right. It also marks the request as HTTPS so the CSRF cookie stays Secure
-- [ ] T023 [US1] Add CloudFront's published ranges as `R/shared/cloudfront-ranges.json` with `deploy/update-cloudfront-ranges.sh` to refresh it, and make start-up fail if the file is empty or unreadable
+- [ ] T022 [US1] Create `B/shared/web/ClientAddressFilter.java`, on only in the `lambda` profile and before Spring Security. It follows research.md R4: refuse a web request without the secret path part (compared in constant time), take the secret off the path, and use the address in `CloudFront-Viewer-Address`. It never reads `X-Forwarded-For`. It doesn't apply to the events of `tasks` or to the adapter's own readiness check, and start-up fails when `api` has no secret. It also marks the request as HTTPS so the CSRF cookie stays Secure
+- [ ] T023 [US1] Add the setting `cooknote.edge-secret` (`COOKNOTE_EDGE_SECRET`) for T022, read by the `lambda` profile only and never logged. In production its value comes from SSM (T063). Local runs and tests of the default profile need no secret
 - [ ] T024 [US1] Update the comments on client addresses in `B/account/SessionController.java` and `R/application.yaml` to describe both the local and the Lambda case
 
 ### Implementation for User Story 1: photo uploads
@@ -187,6 +190,7 @@ new site that doesn't answer stops the switch, and Lightsail can't be removed be
   - send secrets to SSM through standard input, never as arguments;
   - follow the first-run order in contracts/scripts.md, because a function can't be created without an image;
   - give the public function URL to the `live` alias only; let 5xx answers from `tasks` count as failures; two repeats, then the SNS topic; `tasks` gets 5 minutes;
+  - make the secret of research.md R4 once, keep it in SSM, and pass the rewrite that holds it in a private file, never as an argument;
   - set the Amplify rewrite, the single-page fallback, the domain and its certificate record, and add the Amplify test address to the bucket's CORS rule;
   - cap `api` at 20 copies and `tasks` at 5 (75 connections at most), after confirming Neon's connection limit at the chosen size. If the account's limit is too low to reserve copies, say so and rely on that limit. Resuming a paused function restores its cap;
   - never change the photo sweep setting on a function that already exists;
@@ -214,13 +218,14 @@ backup makes the daily task fail; and both helper levels get only what contracts
 
 ### Deployment
 
-- [ ] T065 [US5] Put the release steps of research.md R10 in `deploy/release.sh`, with cases in `deploy/test/run-tests.sh`: normal release, failed migration (nothing goes live), failed version check (the alias doesn't move and the screens aren't uploaded), a first run without functions (it only pushes the image and says so), and a repeated run
-- [ ] T066 [US5] Rewrite `.github/workflows/deploy.yml` to use it: OIDC sign-in (`id-token: write`), the variables in contracts/scripts.md, a refresh of the CloudFront ranges that keeps the committed file if it fails, and nothing at all while `AWS_DEPLOY_ROLE` is unset
+- [ ] T086 [US5] Switch `backend/Dockerfile` to ordinary jar files (`java -jar`), then create `deploy/build-image.sh` as described in research.md R2 and R10: build `backend/`, start it once against a temporary PostgreSQL 18 container, and add the start-up cache to a clean image. Test it in `deploy/test/run-tests.sh`: the container is never saved as an image, a missing or empty cache stops the build, everybody may read the cache file, and the temporary containers are always removed. Check once with real Docker that the image starts read-only as another user and that Java accepts the cache, and that `docker compose up --build` still works
+- [ ] T065 [US5] Put the release steps of research.md R10 in `deploy/release.sh`, with cases in `deploy/test/run-tests.sh`: normal release, failed migration (nothing goes live), a slow first start (the check repeats for up to 3 minutes), failed version check (the alias doesn't move and the screens aren't uploaded), a first run without functions (it only pushes the image and says so), and a repeated run
+- [ ] T066 [US5] Rewrite `.github/workflows/deploy.yml` to use it: OIDC sign-in (`id-token: write`), the variables in contracts/scripts.md, the image from T086, and nothing at all while `AWS_DEPLOY_ROLE` is unset
 - [ ] T067 [US5] Create `frontend/customHttp.yml` with today's security and cache headers plus HSTS, with the bucket's address filled in by `deploy/setup.sh`. A case in `deploy/test/run-tests.sh` checks that its policy matches `frontend/security-headers.inc`, except for the bucket's address in `connect-src` and the added HSTS header
 
 ### Access, removal and restore
 
-- [ ] T068 [US5] Rewrite `deploy/aws/people-viewer-policy.json` and `deploy/aws/people-operator-policy.json` for the helper levels in contracts/scripts.md, and add pausing and resuming the API to `deploy/access.sh`; resuming the API restores its cap. Test both levels in `deploy/test/run-tests.sh`, including no access to secrets, photos or backups, and that neither level may invoke a function
+- [ ] T068 [US5] Rewrite `deploy/aws/people-viewer-policy.json` and `deploy/aws/people-operator-policy.json` for the helper levels in contracts/scripts.md, and add pausing and resuming the API to `deploy/access.sh`; resuming the API restores its cap. Test both levels in `deploy/test/run-tests.sh`, including no access to secrets, photos or backups, that neither level may invoke a function, and that neither may read the Amplify rewrite, which holds a secret (`amplify:GetApp`, `amplify:ListApps`)
 - [ ] T069 [US5] Rewrite `deploy/teardown.sh` for the new parts: asks about each, and needs the name typed for the database, backups and photos. For the database it empties Neon and then tells the owner to delete the project there, because the project-scoped key can't. Test it in `deploy/test/run-tests.sh`
 - [ ] T070 [US5] Rewrite `deploy/README.md`: setup, switching, releases, access, costs, what to do if the free allowance runs out, and the steps to restore a database backup and a photo's earlier copy
 
@@ -271,7 +276,7 @@ Phase 1 proof (gate) ─▶ Phase 2 ─▶ US1 ─▶ US2, US3, US4, US5 ─▶ 
 - **US2**: needs the tasks endpoint (T036) and the throttle table (T018) from US1.
 - **US3**: needs phase 2. It edits `client.ts` like T031, so do it after T031. T053 needs T083; T085 needs T083 and T084 (US2).
 - **US4**: its script tests stand alone. A real setup also needs T062 to T067 from US5.
-- **US5**: T062 needs T044; T064 needs T036; T065 to T067 need T059 for a real run.
+- **US5**: T062 needs T044; T064 needs T036; T086 comes before T065 and T066; T065 to T067 need T059 for a real run.
 
 ### Phases 8 and 9
 

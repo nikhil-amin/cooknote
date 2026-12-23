@@ -7,6 +7,7 @@ against pretend programs.
 |---|---|
 | `./setup.sh` | Creates what's missing: ECR, the roles, SSM secrets, both functions, the schedule, the SNS topic, the budget, the Amplify app and its rewrite, bucket rules and GitHub settings. Keeps function logs for 30 days and the newest 5 images in ECR. Asks for the Neon connection string, Neon key and AI key without showing them |
 | `./setup.sh --switch-domain` | Points the site's address at the new site (below) |
+| `./build-image.sh` | Builds the backend image with its Java start-up cache. Used by the Deploy workflow; needs only Docker |
 | `./import.sh` | Imports the old data. Written after the new site is live, once the method is agreed (research.md, R11) |
 | `./remove-lightsail.sh` | Removes the server, its address, its snapshots and the old app user, after typing `cooknote` |
 | `./status.sh` | Shows resources, whether Neon is asleep, allowance used, newest backup and cost this month |
@@ -53,8 +54,8 @@ site answers. It keeps the photo bucket.
 
 | Level | May | May not |
 |---|---|---|
-| viewer | See functions, logs, schedule and Amplify status | Read secrets, photos or backups; change anything |
-| operator | All of that, and pause or resume the API | Delete, change access, read secrets, photos or backups |
+| viewer | See functions, logs, schedule and Amplify status | Read secrets, photos, backups or the Amplify rewrite; change anything |
+| operator | All of that, and pause or resume the API | Delete, change access, read secrets, photos, backups or the Amplify rewrite |
 
 ## GitHub
 

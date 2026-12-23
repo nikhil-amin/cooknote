@@ -14,9 +14,9 @@ straight to the bucket, and the sign-in limits move from memory into the databas
 the moment, so everything changes over at once. The old data is imported once the new site is live, and
 Lightsail is removed after that.
 
-Two things are unproven and decide the design, so they are tested **first**, before other work: the
-Amplify `/api` rewrite in front of Lambda, and the backend's start-up time ([research.md](research.md),
-R1 and R2).
+Two things decided the design, so they were proved in AWS **first**, on 2026-12-23: the Amplify `/api`
+rewrite in front of Lambda, and the backend's start-up time ([research.md](research.md), R1 and R2). Both
+passed, after adding a Java start-up cache and changing how the visitor's address is found (R4).
 
 ## Technical Context
 
@@ -37,8 +37,8 @@ in `aws-ap-southeast-2`
 **Performance Goals**: first page usable within 45 s after a quiet spell; within 2 s for 95% of visits when awake; an
 analysis starts within 60 s
 
-**Constraints**: Lambda request and response bodies up to 6 MB; a reported cut-off of about 30 s for
-requests through Amplify; Neon free plan: 100 compute-hours a month, 1 GB, sleeps after 5 idle minutes
+**Constraints**: Lambda request and response bodies up to 6 MB; answers through Amplify
+proved up to 45 s; Neon free plan: 100 compute-hours a month, 1 GB, sleeps after 5 idle minutes
 
 **Scale/Scope**: about 50 visits and 20 analysed recipes a day
 
@@ -73,7 +73,7 @@ requests through Amplify; Neon free plan: 100 compute-hours a month, 1 GB, sleep
 
 ```text
 Browser ──▶ Amplify Hosting (React build, HTTPS, security headers)
-   │             └── /api/* rewrite ──▶ Lambda "api" (function URL, alias "live") ──▶ Neon
+   │             └── /api/* rewrite with a secret path ──▶ Lambda "api" (function URL, alias "live") ──▶ Neon
    │                                        ├── starts asynchronously ──▶ Lambda "tasks" ──▶ AI provider, Neon
    │                                        └── reads and writes ──▶ S3 photos/
    └── PUT photo with a signed address ──▶ S3 uploads/ (deleted after 1 day)
@@ -87,7 +87,9 @@ EventBridge Scheduler ── once a day ──▶ Lambda "tasks": recovery, clea
   minute by default) are all switched off there. Local runs keep them.
 - **Waking up.** The frontend shows the waking-up screen after 3 s and repeats only reads. Before a save
   that follows a quiet spell, it first checks that the backend is awake, so the save is sent once.
-- **Address of the visitor.** Taken from the last trusted hop only, so a visitor can't fake it (R4).
+- **Address of the visitor.** Amplify forwards to a secret path, so the backend can refuse direct calls and
+  trust the address that Amplify adds. A visitor can't fake it (R4).
+- **Starting up.** The production image holds a Java start-up cache, made when the image is built (R2).
 - **Deploying.** The new version is checked before the `live` alias moves to it. If the check fails, the
   old version was never replaced and the run is marked failed.
 
@@ -122,9 +124,8 @@ frontend/
 ├── customHttp.yml                          # Amplify security and cache headers
 └── src/{api,components,features}/          # waking up, direct photo upload
 deploy/
-├── setup.sh, release.sh, status.sh, access.sh, teardown.sh, lib.sh
+├── setup.sh, build-image.sh, release.sh, status.sh, access.sh, teardown.sh, lib.sh
 ├── import.sh, remove-lightsail.sh          # used once, then deleted
-├── update-cloudfront-ranges.sh
 ├── aws/                                    # role and people policies, bucket rules
 └── test/                                   # pretend aws, ssh, gh, neon, cloudflare
 .github/workflows/deploy.yml
@@ -136,8 +137,7 @@ docs/, README.md, CLAUDE.md, .env.example
 
 ## Order of work
 
-1. **Proof (gate).** The owner runs a throwaway test in AWS that answers R1 and R2. If the Amplify
-   rewrite fails, work stops and the owner chooses between the alternatives in R1.
+1. **Proof (gate).** Passed on 2026-12-23 ([research.md](research.md), R1, R2 and R4).
 2. **Decisions.** Done on 2026-12-23.
 3. **Build everything**: the backend and frontend changes, Lambda packaging, tasks, scripts and the deploy
    workflow, tested against pretend programs. Nothing new is released to Lightsail.
@@ -151,7 +151,9 @@ docs/, README.md, CLAUDE.md, .env.example
 
 | Risk | What we do |
 |---|---|
-| The Amplify rewrite doesn't pass cookies, bodies or the right host name | Proven first; alternatives are ready in R1 |
+| A new image starts slowly the first time (40 to 55 s) | The release waits for the new version before visitors get it |
+| The secret path leaks, so someone can call the backend directly with a made-up address | It is kept out of logs, answers and helpers' reach, and can be replaced by changing SSM and the rewrite |
+| Java can't use the start-up cache after an update, and quietly starts without it | The site still works, in about 23 s. Java logs a warning, and the cache is made anew for every image |
 | Neon's free hours run out and the site stops until next month | One daily wake-up only, no timers, a low maximum size, and an email at 80% |
 | Bots calling `/api` keep the database awake | Public pages don't call the API without JavaScript; the allowance email shows it early |
 | A new version's migration has run but its check fails, so old code meets the new schema | The same risk exists today. Reviews watch for renames and removals |

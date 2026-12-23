@@ -3,33 +3,53 @@
 "Proven" means confirmed by official documentation or by reading this repository. "To prove" means it
 needs a test in real AWS, which only the owner runs.
 
-## R1. Screens on Amplify, API on Lambda, one address (to prove)
+## R1. Screens on Amplify, API on Lambda, one address (proved)
 
 - **Decision**: Amplify Hosting serves the React build and rewrites `/api/<*>` (status 200) to the `api`
-  function's URL. GitHub Actions uploads the built files; Amplify isn't connected to the repository.
+  function's URL. GitHub Actions uploads the built files; Amplify isn't connected to the repository. The
+  target holds a secret path part (R4).
 - **Rationale**: the owner chose Amplify. One address keeps the `SameSite=Strict` session cookie and CSRF
   working. Uploading from CI keeps one place that builds and tests.
-- **Unknown**: reports conflict. Some projects use this exact rewrite; another says Amplify passes on the
-  visitor's `Host`, which a function URL rejects. Cookies, request bodies and the time limit aren't
-  documented. The proof must show: GET, POST, PUT and DELETE work; `Set-Cookie` and `Cookie` survive;
-  custom headers such as `X-XSRF-TOKEN` survive; a 1 MB JSON body and a 2 MB image response survive; the
-  real time limit; and which address entries arrive in `X-Forwarded-For`.
-- **Alternatives, if it fails** (the owner chooses):
-  - an API Gateway HTTP API with its own address between Amplify and Lambda, if only `Host` is the problem;
-  - CloudFront with S3 instead of Amplify, serving both the screens and `/api`.
+- **Proved in AWS on 2026-12-23**, through the real rewrite:
+  - GET, POST, PUT and DELETE arrive as sent, and so do `X-XSRF-TOKEN` and both cookies;
+  - both `Set-Cookie` headers come back, and the session cookie keeps `Secure`, `HttpOnly` and `SameSite=Strict`;
+  - a 1 MB JSON body and a 2 MB image arrive whole;
+  - 403, 404 and 503 keep their status and body, and answers aren't cached;
+  - `Host` is the function's own, so Lambda accepts it. The site's address is in `X-Forwarded-Host`;
+  - an answer that takes 45 s still arrives. The reported 30 s cut-off didn't happen. The limit wasn't
+    found: 45 s was the longest tried.
+- **Not needed**: an API Gateway HTTP API in between, or CloudFront with S3 instead of Amplify.
 
-## R2. Running Spring Boot on Lambda (partly to prove)
+## R2. Running Spring Boot on Lambda (proved)
 
-- **Decision**: a container image based on today's Dockerfile, with the AWS Lambda Web Adapter added, at
-  2 GB memory. Start **without** SnapStart.
+- **Decision**: a container image based on today's Dockerfile, with the AWS Lambda Web Adapter and a
+  **Java start-up cache** (Java 25's AOT cache), at 2 GB memory. Start **without** SnapStart.
 - **Rationale**: the adapter turns Lambda events into ordinary HTTP requests, so controllers, filters and
   tests stay as they are. Non-HTTP events are posted to a chosen path, which the `tasks` function uses.
-  The Ubuntu base keeps the WebP library working.
-- **To prove**: the time from idle to a first answer from the database. The target is under 20 s, inside
-  the reported 30 s limit. If it is slower, SnapStart is next: AWS now supports it for container images in
-  Sydney and for Java 25, but custom base images need hooks, and database connections must be closed
+  The Ubuntu base keeps the WebP library working. The cache is part of Java, needs no code change and no
+  AWS service.
+- **Proved in AWS on 2026-12-23**: the first answer from the database, through Amplify, after 15 idle
+  minutes (target: under 20 s). One measurement each:
+
+  | Image | First answer | Spring Boot start | Later answers |
+  |---|---|---|---|
+  | Without the cache | 23.2 s | 20.8 s | about 0.3 s |
+  | With the cache | **10.5 s** | 8.1 s | about 0.3 s |
+
+- **The first start of a newly uploaded image is much slower**: a 504 after 55 s and then an answer after
+  40 s in one run, 48 s in the other. A release must wait for this before visitors get the new version (R10).
+- **How the cache is made**: the finished image is started once against a real, migrated PostgreSQL, asked
+  for one page and stopped; Java then writes the file (167 MB), which is added to a clean image. The proof
+  also showed what it needs:
+  - ordinary jar files, not Spring Boot's unpacked layers with its launcher;
+  - the same Java, jar files and garbage collector (`-XX:+UseSerialGC`) in both runs;
+  - a file everybody can read, because Lambda runs the image as a user of its own;
+  - never saving the container that made it as an image, because its settings hold the database password.
+- **If it is ever too slow**: more memory first, then SnapStart. AWS supports SnapStart for container images
+  in Sydney and for Java 25, but custom base images need hooks, and database connections must be closed
   before the snapshot.
-- **Rejected**: a GraalVM native image (large change), rewriting controllers as Lambda handlers.
+- **Rejected**: a GraalVM native image (large change), rewriting controllers as Lambda handlers, and
+  `-XX:TieredStopAtLevel=1` (faster start, slower running app).
 
 ## R3. Neon
 
@@ -38,18 +58,28 @@ needs a test in real AWS, which only the owner runs.
 - **Checked on 2026-12-23**: PostgreSQL 18; Sydney; 1 GB limit; size 0.25 to 2 CU; 6 hours of history.
 - **Free hours**: 100 compute-hours at 0.25 CU is about 400 hours awake a month. At 2 CU it is only 50, so
   the owner lowers the maximum to 0.5 CU. The daily task uses about 1 compute-hour a month.
-- **To check when the new site is set up**: `pg_trgm`, all 14 migrations, and `SKIP LOCKED`.
+- **Proved on 2026-12-23**: all 14 current migrations work, including the `pg_trgm` extension.
+- **To check when the new site is set up**: V15 and `SKIP LOCKED`.
 - **Rejected**: see the spec's clarifications (Aurora, Supabase, Aiven, MongoDB Atlas).
 
-## R4. The visitor's address
+## R4. The visitor's address (changed by the proof)
 
-- **Decision**: a small filter works out the address. The function URL reports who connected. If that is
-  CloudFront (which Amplify uses), take the address that CloudFront itself added to `X-Forwarded-For`,
-  counting from the right. Otherwise use the connecting address. Text a visitor puts in the header is
-  never used. CloudFront's published ranges are bundled at build time.
-- **Rationale**: the function URL is public, so the header alone can't be trusted (FR-004). Tomcat's
-  current rule trusts only private addresses, which don't occur here.
-- **Depends on** the header entries seen in R1.
+- **What the proof showed on 2026-12-23**:
+  - Amplify passes on a made-up `X-Forwarded-For` unchanged, so that header can't be trusted at all;
+  - Amplify connects from ordinary AWS addresses in Sydney (EC2 ranges), not from CloudFront's, so the
+    connecting address doesn't show that a request came through Amplify;
+  - Amplify sends the visitor's real address and port in `CloudFront-Viewer-Address`, and replaces a made-up one;
+  - a secret path part in the rewrite's target reaches the function, and isn't in the answer.
+- **Decision**: the rewrite's target is `<function URL>/<secret>/api/<*>`. In the `lambda` profile a filter
+  on `api` refuses every web request without the secret (403), takes the secret off the path, and uses the address in
+  `CloudFront-Viewer-Address` without its port. `X-Forwarded-For` is never used.
+- **Rationale**: the function URL is public, so a header can only be trusted when the request is known to
+  come through Amplify (FR-004). Refusing direct calls also stops bots from using that address.
+- **The secret**: random, made by `setup.sh`, kept in SSM and in the Amplify rewrite. It must not appear in
+  logs, answers, redirects or command lines. `amplify:GetApp` and `amplify:ListApps` return the rewrite, so
+  helpers don't get them.
+- **Not proved**: the filter in the real backend. The proof used a small test function.
+- **Replaces**: trusting CloudFront's published address ranges, bundled at build time.
 
 ## R5. Starting analyses without a poller
 
@@ -102,7 +132,10 @@ needs a test in real AWS, which only the owner runs.
 ## R10. Migrations and deployment
 
 - **Decision**: CI pushes the image to ECR, updates `tasks` and invokes `migrate`, publishes a new `api`
-  version, checks it directly, then moves the `live` alias, and last uploads the screens to Amplify.
+  version, checks it directly (with the secret path of R4), then moves the `live` alias, and last uploads the
+  screens to Amplify. The check repeats for up to 3 minutes, because a new image's first start is slow (R2).
+- **Building the image**: `deploy/build-image.sh` builds `backend/`, makes the start-up cache against a
+  temporary PostgreSQL 18 container and adds it (R2). Local runs use the plain image, without the cache.
 - **Rationale**: `api` starts faster without Flyway, and a broken version never becomes live.
 
 ## R11. Importing the old data (method to be agreed once the new site is live)

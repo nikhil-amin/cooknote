@@ -32,7 +32,7 @@ said() { grep -q -- "$1" "$WORK/out.txt" || { cat "$WORK/out.txt" >&2; fail "exp
 echo "shellcheck"
 if command -v shellcheck >/dev/null; then
   # Warnings and errors fail the run; style notes (info) don't.
-  (cd "$SCRIPTS" && shellcheck -x -s bash --severity=warning ./*.sh server/*.sh proof/*.sh test/run-tests.sh) \
+  (cd "$SCRIPTS" && shellcheck -x -s bash --severity=warning ./*.sh server/*.sh test/run-tests.sh) \
     || fail "shellcheck found problems"
   pass "no warnings"
 else
@@ -321,122 +321,6 @@ run "$SCRIPTS/access.sh" grant sam operator --yes
 run "$SCRIPTS/access.sh" revoke sam --yes
 [[ "$(state '.users["cooknote-sam"]')" == null && "$(state '.users["cooknote-app"] != null')" == true ]] || fail "revoke touched another user"
 pass "grant and revoke touch only that helper's user (cooknote-<name> under /cooknote-people/)"
-
-echo "proof.sh (throwaway, feature 016)"
-export DOCKER_BIN="$HERE/fake-docker" FAKE_DOCKER_LOG="$WORK/docker.log"
-export CURL_BIN="$HERE/fake-curl" FAKE_CURL_LOG="$WORK/curl.log"
-chmod +x "$DOCKER_BIN" "$CURL_BIN"
-PROOF="$SCRIPTS/proof/proof.sh"
-main_state="$FAKE_AWS_STATE"
-export FAKE_AWS_STATE="$WORK/proof-state.json"
-db='postgresql://proof_owner:s3cret%2Fword@ep-test-1.ap-southeast-2.aws.neon.tech/neondb?sslmode=require'
-left() { state '[.roles, .functions, .repos, .apps, .logs] | map(. // {} | length) | add'; }
-
-before="$(calls)"
-run "$PROOF" --dry-run </dev/null
-[[ "$(writes_since "$before")" == 0 && "$(left)" == 0 ]] || fail "dry run changed something"
-[[ ! -e "$FAKE_DOCKER_LOG" && ! -e "$FAKE_CURL_LOG" ]] || fail "dry run used Docker or the network"
-said "would create the Lambda function cooknote-proof-api"
-said "would create the app cooknote-proof"
-pass "--dry-run changes nothing and asks for nothing"
-
-run_fails "$PROOF" <<<"n"
-said "Nothing was made"
-run_fails "$PROOF" --yes <<<"${db/ep-test-1./ep-test-1-pooler.}"
-said "pooled address"
-[[ "$(left)" == 0 ]] || fail "made something after a refusal"
-pass "answering no, or a pooled address, stops before anything is made"
-
-FAKE_DOCKER_LOGIN=refused run_fails "$PROOF" --yes <<<"$db"
-said "couldn't sign Docker in to ECR: error storing credentials"
-FAKE_DOCKER_CACHE="x s3cret/word x" run_fails "$PROOF" --yes <<<"$db"
-said "the start-up cache holds the database password"
-jq -se 'map(select(.args[0] == "push")) == []' "$FAKE_DOCKER_LOG" >/dev/null || fail "pushed an image with the password in it"
-: > "$FAKE_DOCKER_LOG"
-pass "a refused Docker sign-in says why, and the next run carries on from there"
-run "$PROOF" --yes <<<"$db"
-jq -se 'map(select(.args[0] == "login" or .args[0] == "push")) | length == 2 and all(.config != null)' "$FAKE_DOCKER_LOG" >/dev/null \
-  || fail "the ECR sign-in went to Docker's usual store"
-jq -se 'map(select(.args[0] == "login"))[-1].stdin == "fake-ecr-password"' "$FAKE_DOCKER_LOG" >/dev/null || fail "wrong ECR password"
-[[ ! -e "$(jq -rs 'map(select(.args[0] == "login"))[-1].config' "$FAKE_DOCKER_LOG")" ]] || fail "the ECR sign-in was left behind"
-! grep -q s3cret "$WORK/out.txt" || fail "the password was printed"
-said "Successfully applied 14 migrations"
-said "Nothing failed"
-! grep -q 'FAIL' "$WORK/out.txt" || fail "a check failed against a working rewrite"
-said "An answer that takes 35 s: status 504"
-said "PASS.*replaces a made-up CloudFront-Viewer-Address"
-said "PASS.*without the secret is refused"
-! grep -q '198.51.100.7' "$WORK/out.txt" || fail "the owner's own address was printed"
-api='.functions["cooknote-proof-api"]'
-[[ "$(state "$api.Environment.Variables | [.COOKNOTE_DB_PASSWORD, .SPRING_FLYWAY_ENABLED, .SPRING_DATASOURCE_HIKARI_CONNECTION_TIMEOUT] | join(\" \")")" \
-  == "s3cret/word false 15000" ]] || fail "the function doesn't have the planned settings"
-[[ "$(state "$api.MemorySize")" == 2048 ]] || fail "the backend doesn't have 2 GB"
-[[ "$(state '.functions | map(.sids | sort | join(",")) | unique | join(" ")')" == "public-invoke,public-url" ]] || fail "wrong public permissions"
-[[ "$(state '.apps[].rules | map(.source) | join(" ")')" == "/api/v1/<*> /api/<*>" ]] || fail "wrong rewrites"
-jq -se 'map(select(.args[0] == "run")) | length == 1 and .[0].password == "s3cret/word"' "$FAKE_DOCKER_LOG" >/dev/null \
-  || fail "the database wasn't migrated exactly once"
-# Without a folder it may write to, the backend doesn't start.
-jq -se 'map(select(.args[0] == "run"))[0].args | index("COOKNOTE_PHOTO_STORAGE_DIR=/tmp/photos") != null' "$FAKE_DOCKER_LOG" >/dev/null \
-  || fail "the migration run has no photo folder it can write to"
-jq -se 'map(select(.args[0] == "build" and (.stdin | contains("-XX:AOTCache=/app/app.aot") and contains("--chmod=644")))) | length == 1' \
-  "$FAKE_DOCKER_LOG" >/dev/null || fail "the image doesn't use the start-up cache"
-jq -se 'all(.args[0] != "commit")' "$FAKE_DOCKER_LOG" >/dev/null || fail "saved the container, and the password with it"
-secret="$(state '.functions["cooknote-proof-echo"].Environment.Variables.EDGE_SECRET')"
-[[ ${#secret} == 48 ]] || fail "no secret for the path"
-[[ "$(state '.apps[].rules[1].target')" == *"/$secret/api/<*>" ]] || fail "Amplify doesn't send the secret"
-pass "makes both functions, the rewrite and the tables, and prints a result for every check"
-
-before="$(calls)"
-run "$PROOF" --yes </dev/null
-[[ "$(tail -n +"$((before + 1))" "$FAKE_AWS_LOG" | grep -cE '"(create|add|start)-' || true)" == 0 ]] || fail "a second run made something again"
-pass "a second run only repeats the checks"
-
-# What the first version of the proof left: no cache, no secret.
-state 'del(.functions[].Description, .functions["cooknote-proof-echo"].Environment)' > "$WORK/old.json"
-cp "$WORK/old.json" "$FAKE_AWS_STATE"
-before="$(calls)"; : > "$FAKE_DOCKER_LOG"
-run "$PROOF" --dry-run </dev/null
-[[ "$(writes_since "$before")" == 0 && ! -s "$FAKE_DOCKER_LOG" ]] || fail "dry run of the update changed something"
-run "$PROOF" --yes </dev/null
-[[ "$(state "$api | [.Description, .updates, .Environment.Variables.COOKNOTE_DB_PASSWORD] | join(\" \")")" \
-  == "with a Java start-up cache 1 s3cret/word" ]] || fail "the backend function wasn't updated in place"
-jq -se 'map(select(.args[0] == "run")) | length == 1 and .[0].password == "s3cret/word"' "$FAKE_DOCKER_LOG" >/dev/null \
-  || fail "the update didn't use the function's own database"
-said "Nothing failed"
-secret2="$(state '.functions["cooknote-proof-echo"].Environment.Variables.EDGE_SECRET')"
-[[ ${#secret2} == 48 ]] || fail "the update gave the echo function no secret"
-pass "an earlier proof is updated in place, without asking for the database again"
-
-IDLE_MINUTES=0 run "$PROOF" --idle --yes </dev/null
-said "First answer from the database after"
-said "Init Duration"
-[[ "$(state "$api.Timeout")" == 61 ]] || fail "--idle didn't force a cold start"
-pass "--idle forces a cold start and times the first answer"
-
-FAKE_REWRITE=trusting run_fails "$PROOF" --yes </dev/null
-said "FAIL.*the made-up one arrived"
-FAKE_REWRITE=broken REWRITE_WAIT=0 run_fails "$PROOF" --yes </dev/null
-said "FAIL.*POST arrives as POST"
-said "checks failed"
-pass "a rewrite that doesn't work is reported as failed"
-
-# The real log lines hold only file names for the function settings; the files are checked separately.
-jq -c .args "$FAKE_DOCKER_LOG" > "$WORK/docker-args.log"
-for log in "$FAKE_AWS_LOG" "$FAKE_CURL_LOG" "$WORK/out.txt" "$WORK/docker-args.log"; do
-  [[ -s "$log" ]] || fail "nothing to check in $log"
-  ! grep -qE 's3cret|fake-ecr-password|fake-upload-signature'"|$secret|$secret2" "$log" || fail "a secret was printed or put in a command line"
-done
-pass "no secret in any command line or output"
-
-before="$(calls)"
-run "$PROOF" --delete --dry-run </dev/null
-[[ "$(writes_since "$before")" == 0 && "$(left)" != 0 ]] || fail "--delete --dry-run changed something"
-run "$PROOF" --delete --yes </dev/null
-[[ "$(left)" == 0 ]] || fail "--delete left something behind"
-said "delete the throwaway database"
-run "$PROOF" --delete --yes </dev/null
-pass "--delete removes everything it made and is safe to run twice"
-export FAKE_AWS_STATE="$main_state"
 
 if command -v aws >/dev/null && [[ "${SKIP_CLI_CHECK:-}" != 1 ]]; then
   echo "AWS CLI accepts every command the scripts sent"

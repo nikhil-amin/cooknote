@@ -2,11 +2,10 @@
 
 Contracts: [api](contracts/api.md), [tasks](contracts/tasks.md), [scripts](contracts/scripts.md).
 
-## 1. Proof in AWS (owner, before other work)
+## 1. Proof in AWS (done)
 
-With the throwaway stack from the first task, record the answers to R1 and R2 in
-[research.md](research.md). **Pass**: cookies, headers and bodies survive the rewrite, and the first answer
-after 15 idle minutes takes under 20 s. Then delete the stack.
+Passed on 2026-12-23. The results are in [research.md](research.md), R1, R2 and R4. The throwaway script was
+removed afterwards; it is in the Git history as `deploy/proof/`.
 
 ## 2. On a developer's computer (no cloud)
 
@@ -28,7 +27,7 @@ CI also runs the end-to-end suite, with a scenario where the backend is slow to 
 4. With the site awake, open Explore, a recipe and My recipes 20 times in all. **Pass**: at least 19 show their
    content within 2 s.
 5. Send six wrong passwords. **Pass**: only your address is held back, also with a made-up
-   `X-Forwarded-For`.
+   `X-Forwarded-For` or `CloudFront-Viewer-Address`.
 6. Check that `./status.sh` shows the photo sweep as **off**, then run the daily task by hand and restore its
    backup into a local database.
 7. Run `./setup.sh --switch-domain`. **Pass**: the usual address shows the new site.
