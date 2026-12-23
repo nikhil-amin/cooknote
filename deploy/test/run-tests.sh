@@ -369,6 +369,9 @@ api='.functions["cooknote-proof-api"]'
 [[ "$(state '.apps[].rules | map(.source) | join(" ")')" == "/api/v1/<*> /api/<*>" ]] || fail "wrong rewrites"
 jq -se 'map(select(.args[0] == "run")) | length == 1 and .[0].password == "s3cret/word"' "$FAKE_DOCKER_LOG" >/dev/null \
   || fail "the database wasn't migrated exactly once"
+# Without a folder it may write to, the backend doesn't start.
+jq -se 'map(select(.args[0] == "run"))[0].args | index("COOKNOTE_PHOTO_STORAGE_DIR=/tmp/photos") != null' "$FAKE_DOCKER_LOG" >/dev/null \
+  || fail "the migration run has no photo folder it can write to"
 pass "makes both functions, the rewrite and the tables, and prints a result for every check"
 
 before="$(calls)"

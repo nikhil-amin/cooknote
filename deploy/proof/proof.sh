@@ -113,7 +113,7 @@ migrate_database() {
   SPRING_DATASOURCE_URL="$DB_URL" COOKNOTE_DB_USERNAME="$DB_USER" COOKNOTE_DB_PASSWORD="$DB_PASSWORD" \
     SPRING_DATASOURCE_HIKARI_CONNECTION_TIMEOUT=15000 "$DOCKER_BIN" run -d --name "$NAME-migrate" \
     -e SPRING_DATASOURCE_URL -e COOKNOTE_DB_USERNAME -e COOKNOTE_DB_PASSWORD \
-    -e SPRING_DATASOURCE_HIKARI_CONNECTION_TIMEOUT "$IMAGE" >/dev/null
+    -e SPRING_DATASOURCE_HIKARI_CONNECTION_TIMEOUT -e COOKNOTE_PHOTO_STORAGE_DIR=/tmp/photos "$IMAGE" >/dev/null
   for ((i = 0; i < 90; i++)); do
     log="$("$DOCKER_BIN" logs "$NAME-migrate" 2>&1 || true)"
     grep -qE 'Started [A-Za-z]+ in|Application run failed' <<<"$log" && break
