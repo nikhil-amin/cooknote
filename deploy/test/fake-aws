@@ -6,12 +6,13 @@ the way the real CLI does, and appends every call to FAKE_AWS_LOG so the tests c
 """
 import json
 import os
+import shutil
 import sys
 
 ACCOUNT = "123456789012"
 STATE_FILE = os.environ["FAKE_AWS_STATE"]
 LOG_FILE = os.environ.get("FAKE_AWS_LOG")
-FLAGS = {"--set-as-default", "--recursive", "--only-show-errors", "--force", "--include-inactive"}
+FLAGS = {"--set-as-default", "--recursive", "--only-show-errors", "--force", "--include-inactive", "--invoked-via-function-url"}
 
 
 def load():
@@ -54,11 +55,23 @@ def parse(args):
     return opts, pos
 
 
+def keep_files(argv):
+    """Copies file:// arguments next to the log, so the CLI check at the end of the tests can still read them."""
+    kept = []
+    for a in argv:
+        if a.startswith("file://"):
+            copy = f"{LOG_FILE}.{len(os.listdir(os.path.dirname(LOG_FILE)))}.json"
+            shutil.copy(a[7:], copy)
+            a = "file://" + copy
+        kept.append(a)
+    return kept
+
+
 def main():
     argv = sys.argv[1:]
     if LOG_FILE:
         with open(LOG_FILE, "a") as f:
-            f.write(json.dumps(argv) + "\n")
+            f.write(json.dumps(keep_files(argv)) + "\n")
     opts, pos = parse(argv)
     service, op = pos[0], (pos[1] if len(pos) > 1 else "")
     s = load()
@@ -72,6 +85,118 @@ def user_or_fail(s, name, op):
     if name not in s["users"]:
         fail("NoSuchEntity", op, f"The user with name {name} cannot be found.")
     return s["users"][name]
+
+
+def role(s, op, o):
+    roles, n = s.setdefault("roles", {}), o["role-name"]
+    if op == "create-role":
+        roles[n] = []
+    elif n not in roles:
+        fail("NoSuchEntity", op, f"The role with name {n} cannot be found.")
+    if op in ("create-role", "get-role"):
+        return {"Role": {"RoleName": n}}
+    if op == "attach-role-policy":
+        roles[n] = sorted(set(roles[n]) | {o["policy-arn"]})
+    if op == "detach-role-policy":
+        roles[n].remove(o["policy-arn"])
+    if op == "list-attached-role-policies":
+        return {"AttachedPolicies": [{"PolicyArn": a} for a in roles[n]]}
+    if op == "delete-role":
+        if roles[n]:
+            fail("DeleteConflict", op, "Cannot delete entity, must detach all policies first.")
+        del roles[n]
+    return None
+
+
+def serverless(s, service, op, o):
+    """Lambda, ECR, Amplify and CloudWatch Logs, as far as the scripts use them."""
+    functions, repos = s.setdefault("functions", {}), s.setdefault("repos", {})
+    apps, logs = s.setdefault("apps", {}), s.setdefault("logs", [])
+    if service == "lambda":
+        n = o["function-name"]
+        if op == "create-function":
+            if n in functions:
+                fail("ResourceConflictException", op, "Function already exist")
+            with open(o["cli-input-json"].replace("file://", "")) as f:
+                functions[n] = dict(json.load(f), url=False, sids=[])
+            logs.append(f"/aws/lambda/{n}")
+            return functions[n]
+        if n not in functions:
+            fail("ResourceNotFoundException", op, f"Function not found: {n}")
+        f = functions[n]
+        if op == "get-function":
+            return {"Configuration": {"State": "Active"}}
+        if op == "get-function-configuration":
+            return {"Timeout": f["Timeout"], "LastUpdateStatus": "Successful"}
+        if op == "update-function-configuration":
+            f["Timeout"] = int(o["timeout"])
+            return {}
+        if op == "create-function-url-config":
+            f["url"] = True
+            return {}
+        if op == "get-function-url-config":
+            if not f["url"]:
+                fail("ResourceNotFoundException", op, "The resource you requested does not exist.")
+            return {"FunctionUrl": f"https://{n}.lambda-url.test/"}
+        if op == "add-permission":
+            if o["statement-id"] in f["sids"]:
+                fail("ResourceConflictException", op, "The statement id provided already exists")
+            f["sids"].append(o["statement-id"])
+            return {}
+        if op == "get-policy":
+            if not f["sids"]:
+                fail("ResourceNotFoundException", op, "The resource you requested does not exist.")
+            return {"Policy": json.dumps({"Statement": [{"Sid": x} for x in f["sids"]]})}
+        if op == "delete-function":
+            del functions[n]
+            return None
+    if service == "ecr":
+        if op == "get-login-password":
+            print("fake-ecr-password")
+            return None
+        n = o.get("repository-name") or o.get("repository-names")
+        if op == "create-repository":
+            repos[n] = True
+            return {}
+        if n not in repos:
+            fail("RepositoryNotFoundException", op, f"The repository with name '{n}' does not exist")
+        if op == "delete-repository":
+            del repos[n]
+        return {}
+    if service == "amplify":
+        if op == "list-apps":
+            return {"apps": [{"appId": i, "name": a["name"]} for i, a in apps.items()]}
+        if op == "create-app":
+            apps[f"d{len(apps) + 1}test"] = {"name": o["name"], "branches": [], "jobs": []}
+            return {}
+        a = apps[o["app-id"]]
+        if op == "update-app":
+            a["rules"] = json.loads(o["custom-rules"])
+            return {}
+        if op == "get-branch" and o["branch-name"] not in a["branches"]:
+            fail("NotFoundException", op, "Branch not found")
+        if op == "create-branch":
+            a["branches"].append(o["branch-name"])
+        if op == "create-deployment":
+            return {"jobId": "1", "zipUploadUrl": "https://upload.test/site.zip?signature=fake-upload-signature"}
+        if op == "start-deployment":
+            a["jobs"].append({"jobId": "1", "status": "SUCCEED"})
+        if op == "list-jobs":
+            return {"jobSummaries": a["jobs"]}
+        if op == "get-job":
+            return {"job": {"summary": a["jobs"][0]}}
+        if op == "delete-app":
+            del apps[o["app-id"]]
+        return {}
+    if service == "logs":
+        if op == "describe-log-groups":
+            return {"logGroups": [{"logGroupName": g} for g in logs if g.startswith(o["log-group-name-prefix"])]}
+        if op == "delete-log-group":
+            logs.remove(o["log-group-name"])
+            return None
+        if op == "filter-log-events":
+            return {"events": [{"message": "REPORT RequestId: 1\tDuration: 9000 ms\tInit Duration: 9800 ms"}]}
+    fail("UNEXPECTED", f"{service} {op}", "no fake for this call")
 
 
 def handle(s, service, op, o, pos):
@@ -242,6 +367,8 @@ def handle(s, service, op, o, pos):
                 fail("DeleteConflict", "DeleteGroup", "Cannot delete entity, must remove users/policies first.")
             del s["groups"][g]
             return None
+        if op.endswith("-role") or "-role-polic" in op:
+            return role(s, op, o)
         name = o.get("policy-arn", "").split("/")[-1] or o.get("policy-name")
         if op == "get-policy":
             if name not in s["policies"]:
@@ -363,6 +490,9 @@ def handle(s, service, op, o, pos):
                 fail("InvalidInputException", op, "detach it first")
             del s["ips"][n]
             return {"operations": []}
+
+    if service in ("lambda", "ecr", "amplify", "logs"):
+        return serverless(s, service, op, o)
 
     sys.stderr.write(f"fake-aws: no fake for {service} {op}\n")
     sys.exit(2)

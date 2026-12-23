@@ -24,7 +24,7 @@ fail() { printf '  FAIL %s\n' "$*" >&2; exit 1; }
 state() { jq -r "$1" "$FAKE_AWS_STATE"; }
 calls() { wc -l < "$FAKE_AWS_LOG" | tr -d ' '; }
 writes_since() { tail -n +"$(($1 + 1))" "$FAKE_AWS_LOG" \
-  | grep -cE '"(create|put|attach|allocate|delete|release|detach|stop|add|remove|tag)-' || true; }
+  | grep -cE '"(create|put|attach|allocate|delete|release|detach|stop|add|remove|tag|update|start)-' || true; }
 run() { "$@" > "$WORK/out.txt" 2>&1 || { cat "$WORK/out.txt" >&2; fail "$* exited with an error"; }; }
 run_fails() { if "$@" > "$WORK/out.txt" 2>&1; then cat "$WORK/out.txt" >&2; fail "$* should have stopped"; fi; }
 said() { grep -q -- "$1" "$WORK/out.txt" || { cat "$WORK/out.txt" >&2; fail "expected output: $1"; }; }
@@ -32,7 +32,7 @@ said() { grep -q -- "$1" "$WORK/out.txt" || { cat "$WORK/out.txt" >&2; fail "exp
 echo "shellcheck"
 if command -v shellcheck >/dev/null; then
   # Warnings and errors fail the run; style notes (info) don't.
-  (cd "$SCRIPTS" && shellcheck -x -s bash --severity=warning ./*.sh server/*.sh test/run-tests.sh) \
+  (cd "$SCRIPTS" && shellcheck -x -s bash --severity=warning ./*.sh server/*.sh proof/*.sh test/run-tests.sh) \
     || fail "shellcheck found problems"
   pass "no warnings"
 else
@@ -322,23 +322,104 @@ run "$SCRIPTS/access.sh" revoke sam --yes
 [[ "$(state '.users["cooknote-sam"]')" == null && "$(state '.users["cooknote-app"] != null')" == true ]] || fail "revoke touched another user"
 pass "grant and revoke touch only that helper's user (cooknote-<name> under /cooknote-people/)"
 
+echo "proof.sh (throwaway, feature 016)"
+export DOCKER_BIN="$HERE/fake-docker" FAKE_DOCKER_LOG="$WORK/docker.log"
+export CURL_BIN="$HERE/fake-curl" FAKE_CURL_LOG="$WORK/curl.log"
+chmod +x "$DOCKER_BIN" "$CURL_BIN"
+PROOF="$SCRIPTS/proof/proof.sh"
+main_state="$FAKE_AWS_STATE"
+export FAKE_AWS_STATE="$WORK/proof-state.json"
+db='postgresql://proof_owner:s3cret%2Fword@ep-test-1.ap-southeast-2.aws.neon.tech/neondb?sslmode=require'
+left() { state '[.roles, .functions, .repos, .apps, .logs] | map(. // {} | length) | add'; }
+
+before="$(calls)"
+run "$PROOF" --dry-run </dev/null
+[[ "$(writes_since "$before")" == 0 && "$(left)" == 0 ]] || fail "dry run changed something"
+[[ ! -e "$FAKE_DOCKER_LOG" && ! -e "$FAKE_CURL_LOG" ]] || fail "dry run used Docker or the network"
+said "would create the Lambda function cooknote-proof-api"
+said "would create the app cooknote-proof"
+pass "--dry-run changes nothing and asks for nothing"
+
+run_fails "$PROOF" <<<"n"
+said "Nothing was made"
+run_fails "$PROOF" --yes <<<"${db/ep-test-1./ep-test-1-pooler.}"
+said "pooled address"
+[[ "$(left)" == 0 ]] || fail "made something after a refusal"
+pass "answering no, or a pooled address, stops before anything is made"
+
+run "$PROOF" --yes <<<"$db"
+! grep -q s3cret "$WORK/out.txt" || fail "the password was printed"
+said "Successfully applied 14 migrations"
+said "Nothing failed"
+! grep -q 'FAIL' "$WORK/out.txt" || fail "a check failed against a working rewrite"
+said "An answer that takes 35 s: status 504"
+said "made-up 203.0.113.9: X-Forwarded-For \[203.0.113.9, <you>\]"
+api='.functions["cooknote-proof-api"]'
+[[ "$(state "$api.Environment.Variables | [.COOKNOTE_DB_PASSWORD, .SPRING_FLYWAY_ENABLED, .SPRING_DATASOURCE_HIKARI_CONNECTION_TIMEOUT] | join(\" \")")" \
+  == "s3cret/word false 15000" ]] || fail "the function doesn't have the planned settings"
+[[ "$(state "$api.MemorySize")" == 2048 ]] || fail "the backend doesn't have 2 GB"
+[[ "$(state '.functions | map(.sids | sort | join(",")) | unique | join(" ")')" == "public-invoke,public-url" ]] || fail "wrong public permissions"
+[[ "$(state '.apps[].rules | map(.source) | join(" ")')" == "/api/v1/<*> /api/<*>" ]] || fail "wrong rewrites"
+jq -se 'map(select(.args[0] == "run")) | length == 1 and .[0].password == "s3cret/word"' "$FAKE_DOCKER_LOG" >/dev/null \
+  || fail "the database wasn't migrated exactly once"
+pass "makes both functions, the rewrite and the tables, and prints a result for every check"
+
+before="$(calls)"
+run "$PROOF" --yes </dev/null
+[[ "$(tail -n +"$((before + 1))" "$FAKE_AWS_LOG" | grep -cE '"(create|add|start)-' || true)" == 0 ]] || fail "a second run made something again"
+pass "a second run only repeats the checks"
+
+IDLE_MINUTES=0 run "$PROOF" --idle --yes </dev/null
+said "First answer from the database after"
+said "Init Duration"
+[[ "$(state "$api.Timeout")" == 61 ]] || fail "--idle didn't force a cold start"
+pass "--idle forces a cold start and times the first answer"
+
+FAKE_REWRITE=broken run_fails "$PROOF" --yes </dev/null
+said "FAIL.*POST arrives as POST"
+said "checks failed"
+pass "a rewrite that doesn't work is reported as failed"
+
+# The real log lines hold only file names for the function settings; the files are checked separately.
+jq -c .args "$FAKE_DOCKER_LOG" > "$WORK/docker-args.log"
+for log in "$FAKE_AWS_LOG" "$FAKE_CURL_LOG" "$WORK/out.txt" "$WORK/docker-args.log"; do
+  [[ -s "$log" ]] || fail "nothing to check in $log"
+  ! grep -qE 's3cret|fake-ecr-password|fake-upload-signature' "$log" || fail "a secret was printed or put in a command line"
+done
+pass "no secret in any command line or output"
+
+before="$(calls)"
+run "$PROOF" --delete --dry-run </dev/null
+[[ "$(writes_since "$before")" == 0 && "$(left)" != 0 ]] || fail "--delete --dry-run changed something"
+run "$PROOF" --delete --yes </dev/null
+[[ "$(left)" == 0 ]] || fail "--delete left something behind"
+said "delete the throwaway database"
+run "$PROOF" --delete --yes </dev/null
+pass "--delete removes everything it made and is safe to run twice"
+export FAKE_AWS_STATE="$main_state"
+
 if command -v aws >/dev/null && [[ "${SKIP_CLI_CHECK:-}" != 1 ]]; then
   echo "AWS CLI accepts every command the scripts sent"
   # Each call goes to a closed local port: the CLI checks the options first, then fails to connect.
   # "Could not connect" means the options were fine; anything else means a wrong command or option.
-  bad=0
   sort -u "$FAKE_AWS_LOG" > "$WORK/unique.log"
-  while IFS= read -r line; do
-    mapfile -d '' -t argv < <(jq -j '.[] | ., "\u0000"' <<<"$line")
-    [[ "${argv[4]:-}" == s3 || "${argv[3]:-}" == s3 ]] && continue   # s3 rm/ls are high-level commands
+  check_call() {
+    local argv err
+    mapfile -d '' -t argv < <(jq -j '.[] | ., "\u0000"' <<<"$1")
+    [[ "${argv[4]:-}" == s3 || "${argv[3]:-}" == s3 ]] && return 0   # s3 rm/ls are high-level commands
     err="$(AWS_ACCESS_KEY_ID=x AWS_SECRET_ACCESS_KEY=x AWS_MAX_ATTEMPTS=1 \
-      timeout 20 aws --endpoint-url http://127.0.0.1:9 "${argv[@]}" 2>&1 >/dev/null || true)"
-    if ! grep -q 'Could not connect' <<<"$err"; then
-      printf '  rejected: aws %s\n    %s\n' "${argv[*]:4}" "$(head -n 3 <<<"$err")" >&2
-      bad=1
-    fi
+      timeout 60 aws --endpoint-url http://127.0.0.1:9 "${argv[@]}" 2>&1 >/dev/null || true)"
+    grep -q 'Could not connect' <<<"$err" \
+      || printf '  rejected: aws %s\n    %s\n' "${argv[*]:4}" "$(head -n 3 <<<"$err")" >> "$WORK/rejected.txt"
+  }
+  # Several at a time, because starting the CLI is slow.
+  at_once="$(nproc 2>/dev/null || echo 4)"; (( at_once <= 8 )) || at_once=8
+  while IFS= read -r line; do
+    while (( $(jobs -rp | wc -l) >= at_once )); do wait -n || true; done
+    check_call "$line" &
   done < "$WORK/unique.log"
-  (( bad == 0 )) || fail "the AWS CLI rejected some commands"
+  wait
+  [[ ! -s "$WORK/rejected.txt" ]] || { cat "$WORK/rejected.txt" >&2; fail "the AWS CLI rejected some commands"; }
   pass "$(wc -l < "$WORK/unique.log" | tr -d ' ') distinct calls accepted"
 fi
 

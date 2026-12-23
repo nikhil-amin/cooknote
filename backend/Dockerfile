@@ -16,6 +16,9 @@ RUN --mount=type=cache,target=/root/.m2 ./mvnw -B -q -DskipTests package \
 FROM eclipse-temurin:25-jre
 RUN groupadd --system app && useradd --system --gid app --home /app app \
     && mkdir -p /app/data/photos && chown -R app:app /app
+# AWS Lambda Web Adapter: turns Lambda events into HTTP requests for the app. Only Lambda starts what is
+# in /opt/extensions, so everywhere else this is an unused file.
+COPY --from=public.ecr.aws/awsguru/aws-lambda-adapter:1.1.0 /lambda-adapter /opt/extensions/lambda-adapter
 WORKDIR /app
 COPY --from=build --chown=app:app /workspace/extracted/dependencies/ ./
 COPY --from=build --chown=app:app /workspace/extracted/spring-boot-loader/ ./
