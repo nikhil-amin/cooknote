@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { BrandMark } from '../../components/BrandMark';
 import { EmptyState } from '../../components/EmptyState';
 import { PageShell } from '../../components/PageShell';
 import { useInfiniteScroll } from '../../components/useInfiniteScroll';
@@ -192,7 +193,10 @@ function LoadedProfile({
 
   return (
     <main className="page page--wide">
-      <p className="page__brand">CookNote</p>
+      <p className="page__brand">
+        <BrandMark />
+        CookNote
+      </p>
       <div className="stack">
         <div className="profile-header">
           <Avatar username={summary.username} />

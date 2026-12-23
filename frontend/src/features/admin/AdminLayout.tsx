@@ -1,5 +1,6 @@
 import { NavLink, Outlet } from 'react-router';
 import { useAuth } from '../../auth/useAuth';
+import { BrandMark } from '../../components/BrandMark';
 import { Icon } from '../../components/icons/Icon';
 import { skipToContent } from '../../components/skipToContent';
 import { useLogOut } from '../account/useLogOut';
@@ -21,6 +22,7 @@ export function AdminLayout() {
       <header className="admin-header">
         <div className="admin-header__inner">
           <p className="admin-header__brand">
+            <BrandMark />
             <span className="wordmark">CookNote</span> <span className="admin-chip">admin</span>
           </p>
           <p className="admin-header__user">Signed in as {username}</p>

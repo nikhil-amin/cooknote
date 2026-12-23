@@ -90,7 +90,52 @@
 }
 
 .page__brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
   margin-bottom: var(--space-2);
+}
+
+/* The logo before the wordmark (BrandMark): a recipe card taped to the counter, with a chilli. */
+.brand-mark {
+  flex: none;
+  width: var(--icon-size);
+  height: var(--icon-size);
+  overflow: visible;
+}
+
+.brand-mark__card {
+  fill: var(--color-surface-raised);
+  stroke: var(--color-brand);
+  stroke-width: 3;
+}
+
+.brand-mark__rule {
+  stroke: var(--color-rule-line);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+.brand-mark__title,
+.brand-mark__stem {
+  fill: none;
+  stroke: var(--color-brand);
+  stroke-width: 3.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.brand-mark__stem {
+  stroke: var(--color-cover-ink-6);
+  stroke-width: 2.2;
+}
+
+.brand-mark__chilli {
+  fill: var(--color-accent);
+}
+
+.brand-mark__tape {
+  fill: var(--color-tape);
 }
 
 .count-line {

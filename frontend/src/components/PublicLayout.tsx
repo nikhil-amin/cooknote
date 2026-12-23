@@ -1,6 +1,7 @@
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { useAuth } from '../auth/useAuth';
 import { useLogOut } from '../features/account/useLogOut';
+import { BrandMark } from './BrandMark';
 import { skipToContent } from './skipToContent';
 import './PublicLayout.css';
 
@@ -22,6 +23,7 @@ export function PublicLayout() {
       <header className="public-header">
         <div className="public-header__inner">
           <Link className="public-header__brand wordmark" to="/explore">
+            <BrandMark />
             CookNote
           </Link>
           <nav aria-label="Main">

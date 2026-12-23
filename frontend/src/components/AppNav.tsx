@@ -1,4 +1,5 @@
 import { Link, NavLink, useLocation } from 'react-router';
+import { BrandMark } from './BrandMark';
 import { Icon, type IconName } from './icons/Icon';
 import './AppNav.css';
 
@@ -37,8 +38,9 @@ export function AppNav() {
   return (
     <header className="app-bar">
       <div className="app-bar__inner">
-        {/* The wordmark of the desktop bar; pages name the app again on phones. */}
+        {/* The logo and wordmark of the desktop bar; pages name the app again on phones. */}
         <span className="app-bar__brand wordmark" aria-hidden="true">
+          <BrandMark />
           CookNote
         </span>
         <nav className="app-nav" aria-label="Main">
