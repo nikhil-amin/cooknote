@@ -3,7 +3,7 @@
 # the backend start? Answers R1 and R2 of specs/016-serverless-hosting/research.md. Only the owner runs it.
 #
 #   ./proof.sh --dry-run      show what it would make, change nothing
-#   ./proof.sh                make it (asks first), then run the checks; run again to repeat the checks
+#   ./proof.sh                make or update it (asks first), then run the checks; run again to repeat them
 #   ./proof.sh --idle         wait 15 minutes, then time the first answer
 #   ./proof.sh --delete       remove everything it made
 #
@@ -19,9 +19,11 @@ BRANCH="main"
 DOCKER_BIN="${DOCKER_BIN:-docker}"
 CURL_BIN="${CURL_BIN:-curl}"
 IDLE_MINUTES="${IDLE_MINUTES:-15}"
+REWRITE_WAIT="${REWRITE_WAIT:-120}"
 TARGET_SECONDS=20
+CACHED="with a Java start-up cache"   # the description that marks a backend function with the new image
 LOGS_POLICY="arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
-DB_URL="" DB_USER="" DB_PASSWORD=""
+DB_URL="" DB_USER="" DB_PASSWORD="" SECRET=""
 FAILED=0
 
 usage() { sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
@@ -79,33 +81,61 @@ ensure_role() {
   aws_write iam attach-role-policy --role-name "$NAME" --policy-arn "$LOGS_POLICY"
 }
 
-ensure_image() {
-  step "Backend image in ECR"
-  if exists ecr describe-repositories --repository-names "$NAME"; then ok "Repository already exists"
-  else
-    aws_write ecr create-repository --repository-name "$NAME" --tags "Key=app,Value=$NAME" >/dev/null
-    ok "Repository created"
-  fi
-  if (( DRY_RUN )); then note "[dry run] would build backend/ and push it to $IMAGE"; return 0; fi
-  # Lambda doesn't take an image index, which is what Docker makes when it adds provenance.
-  "$DOCKER_BIN" build --platform linux/amd64 --provenance=false -t "$IMAGE" "$REPO_ROOT/backend"
-  # The sign-in is kept in a temporary folder, not in Docker's usual store: under WSL that is a Windows
-  # helper, which can refuse ECR's long passwords.
+# The sign-in is kept in a temporary folder, not in Docker's usual store: under WSL that is a Windows
+# helper, which can refuse ECR's long passwords. It comes before the slow steps, so a refusal shows at once.
+sign_in_to_ecr() {
   local password registry="${IMAGE%%/*}"
   mkdir -p "$TMP/docker"
   printf '{}\n' > "$TMP/docker/config.json"
   password="$(awscli ecr get-login-password --output text)" || die "AWS didn't give a password for ECR (see above)"
   printf '%s' "$password" | DOCKER_CONFIG="$TMP/docker" "$DOCKER_BIN" login --username AWS --password-stdin "$registry" \
     >/dev/null 2>"$TMP/login.err" || die "couldn't sign Docker in to ECR: $(cat "$TMP/login.err")"
+}
+
+ensure_image() {
+  step "Backend image in ECR, with a Java start-up cache"
+  if exists ecr describe-repositories --repository-names "$NAME"; then ok "Repository already exists"
+  else
+    aws_write ecr create-repository --repository-name "$NAME" --tags "Key=app,Value=$NAME" >/dev/null
+    ok "Repository created"
+  fi
+  if (( DRY_RUN )); then
+    note "[dry run] would build backend/, start it once here to make the tables and the cache, and push it to $IMAGE"
+    return 0
+  fi
+  sign_in_to_ecr
+  # Lambda doesn't take an image index, which is what Docker makes when it adds provenance.
+  "$DOCKER_BIN" build --platform linux/amd64 --provenance=false --target build -t "$NAME-build" "$REPO_ROOT/backend"
+  # As backend/Dockerfile, but with ordinary jar files: the cache doesn't work with Spring's unpacked layers.
+  "$DOCKER_BIN" build --platform linux/amd64 --provenance=false -t "$NAME-plain" - <<EOF
+FROM $NAME-build AS jar
+RUN java -Djarmode=tools -jar /workspace/app.jar extract --destination /plain
+FROM eclipse-temurin:25-jre
+RUN groupadd --system app && useradd --system --gid app --home /app app
+COPY --from=public.ecr.aws/awsguru/aws-lambda-adapter:1.1.0 /lambda-adapter /opt/extensions/lambda-adapter
+COPY --from=jar /plain /app
+WORKDIR /app
+USER app
+ENV JAVA_TOOL_OPTIONS="--enable-native-access=ALL-UNNAMED -XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError"
+EXPOSE 8080
+EOF
+  make_tables_and_cache
+  # A new image with only the cache file added. Saving the container instead would save the password with it.
+  # Lambda runs the image as a user of its own, so everybody must be able to read the file.
+  "$DOCKER_BIN" build --platform linux/amd64 --provenance=false -t "$IMAGE" -f - "$TMP/cache" <<EOF
+FROM $NAME-plain
+COPY --chmod=644 app.aot /app/app.aot
+ENTRYPOINT ["java", "-XX:+UseSerialGC", "-XX:AOTCache=/app/app.aot", "-jar", "/app/app.jar"]
+EOF
   DOCKER_CONFIG="$TMP/docker" "$DOCKER_BIN" push "$IMAGE"
   rm -rf "$TMP/docker"
   ok "Pushed"
 }
 
-# Runs the image here once, with Flyway on, so the function can be measured with Flyway off.
-migrate_database() {
-  step "Create the tables in the throwaway database"
-  if (( DRY_RUN )); then note "[dry run] would run the image once on this computer with Flyway on"; return 0; fi
+# Starts the backend here once, with Flyway on, so the function can be measured with Flyway off. Java
+# writes the cache of loaded classes when that run stops.
+make_tables_and_cache() {
+  step "Create the tables in the throwaway database, and the start-up cache"
   local log="" i
   "$DOCKER_BIN" rm -f "$NAME-migrate" >/dev/null 2>&1 || true
   MIGRATING=1
@@ -113,7 +143,8 @@ migrate_database() {
   SPRING_DATASOURCE_URL="$DB_URL" COOKNOTE_DB_USERNAME="$DB_USER" COOKNOTE_DB_PASSWORD="$DB_PASSWORD" \
     SPRING_DATASOURCE_HIKARI_CONNECTION_TIMEOUT=15000 "$DOCKER_BIN" run -d --name "$NAME-migrate" \
     -e SPRING_DATASOURCE_URL -e COOKNOTE_DB_USERNAME -e COOKNOTE_DB_PASSWORD \
-    -e SPRING_DATASOURCE_HIKARI_CONNECTION_TIMEOUT -e COOKNOTE_PHOTO_STORAGE_DIR=/tmp/photos "$IMAGE" >/dev/null
+    -e SPRING_DATASOURCE_HIKARI_CONNECTION_TIMEOUT -e COOKNOTE_PHOTO_STORAGE_DIR=/tmp/photos "$NAME-plain" \
+    java -XX:+UseSerialGC -XX:AOTCacheOutput=/tmp/app.aot -jar /app/app.jar >/dev/null
   for ((i = 0; i < 90; i++)); do
     log="$("$DOCKER_BIN" logs "$NAME-migrate" 2>&1 || true)"
     grep -qE 'Started [A-Za-z]+ in|Application run failed' <<<"$log" && break
@@ -125,9 +156,19 @@ migrate_database() {
     die "the backend didn't start against that database"
   fi
   note "$(grep -oE 'Successfully applied [0-9]+ migrations?|Schema .* is up to date' <<<"$log" | head -n1 || true)"
+  ok "The migrations work on Neon"
+  # One request, so the cache also holds what answering needs. The image has no curl.
+  "$DOCKER_BIN" exec "$NAME-migrate" bash -c \
+    'exec 3<>/dev/tcp/127.0.0.1/8080 && printf "GET /api/v1/status HTTP/1.0\r\n\r\n" >&3 && head -n1 <&3 | grep -q " 200"' \
+    || die "the backend started, but didn't answer"
+  "$DOCKER_BIN" stop -t 180 "$NAME-migrate" >/dev/null
+  mkdir -p "$TMP/cache"
+  "$DOCKER_BIN" cp "$NAME-migrate:/tmp/app.aot" "$TMP/cache/app.aot" >/dev/null || die "Java didn't write the start-up cache"
+  [[ -s "$TMP/cache/app.aot" ]] || die "the start-up cache is empty"
+  ! grep -qaFf <(printf '%s\n' "$DB_PASSWORD") "$TMP/cache/app.aot" || die "the start-up cache holds the database password"
   "$DOCKER_BIN" rm -f "$NAME-migrate" >/dev/null
   MIGRATING=""
-  ok "The migrations work on Neon"
+  ok "Start-up cache: $(( $(wc -c < "$TMP/cache/app.aot") / 1000000 )) MB"
 }
 
 # create-function from a private file, because its settings hold the database password.
@@ -163,23 +204,49 @@ function_url() { aws_read lambda get-function-url-config --function-name "$1" | 
 zip_file() { python3 -c 'import sys, zipfile
 with zipfile.ZipFile(sys.argv[1], "w") as z: z.write(sys.argv[2], sys.argv[3])' "$1" "$2" "$3"; }
 
+settings_of() { aws_read lambda get-function-configuration --function-name "$1"; }
+updated() { wait_for "$1" .LastUpdateStatus Successful lambda get-function-configuration --function-name "$1"; }
+
+# The secret part of the path that Amplify sends requests to. A request without it didn't come through Amplify.
+read_secret() { SECRET="$(settings_of "$ECHO_FN" | jq -r '.Environment.Variables.EDGE_SECRET // empty')"; }
+
 ensure_functions() {
-  local role="arn:aws:iam::$ACCOUNT_ID:role/$NAME"
+  local role="arn:aws:iam::$ACCOUNT_ID:role/$NAME" echo_exists=0
   step "Lambda functions"
-  if exists lambda get-function --function-name "$ECHO_FN"; then ok "$ECHO_FN already exists"
+  if exists lambda get-function --function-name "$ECHO_FN"; then echo_exists=1; read_secret; fi
+  if (( echo_exists )) && [[ -n "$SECRET" ]]; then ok "$ECHO_FN already exists"
+  elif (( echo_exists && DRY_RUN )); then note "[dry run] would give $ECHO_FN the secret path"
   else
+    SECRET="$(od -An -N24 -tx1 /dev/urandom | tr -d ' \n')"
     zip_file "$TMP/echo.zip" "$SCRIPT_DIR/proof/echo/index.mjs" index.mjs
-    jq -n --arg role "$role" --arg app "$NAME" --rawfile zip <(base64 -w0 "$TMP/echo.zip") \
+    # From private files, because they hold the secret.
+    if (( echo_exists )); then
+      jq -n --rawfile zip <(base64 -w0 "$TMP/echo.zip") '{ZipFile: $zip}' > "$TMP/echo-code.json"
+      aws_write lambda update-function-code --function-name "$ECHO_FN" --cli-input-json "file://$TMP/echo-code.json" >/dev/null
+      updated "$ECHO_FN"
+      SECRET="$SECRET" jq -n '{Environment: {Variables: {EDGE_SECRET: env.SECRET}}}' > "$TMP/echo-settings.json"
+      aws_write lambda update-function-configuration --function-name "$ECHO_FN" \
+        --cli-input-json "file://$TMP/echo-settings.json" >/dev/null
+      updated "$ECHO_FN"
+    else
+    SECRET="$SECRET" jq -n --arg role "$role" --arg app "$NAME" --rawfile zip <(base64 -w0 "$TMP/echo.zip") \
       '{Role: $role, Runtime: "nodejs24.x", Handler: "index.handler", Timeout: 60, MemorySize: 512,
+        Environment: {Variables: {EDGE_SECRET: env.SECRET}},
         Code: {ZipFile: $zip}, Tags: {app: $app}}' > "$TMP/echo.json"
     create_function "$ECHO_FN" "$TMP/echo.json"
+    fi
   fi
-  if (( API_EXISTS )); then ok "$API_FN already exists"
+  if (( API_EXISTS && API_CACHED )); then ok "$API_FN already exists"
+  elif (( API_EXISTS )); then
+    aws_write lambda update-function-code --function-name "$API_FN" --image-uri "$IMAGE" >/dev/null
+    updated "$API_FN"
+    aws_write lambda update-function-configuration --function-name "$API_FN" --description "$CACHED" >/dev/null
+    updated "$API_FN"
   else
     # The planned production settings. The file system is read-only except /tmp.
     DB_URL="$DB_URL" DB_USER="$DB_USER" DB_PASSWORD="$DB_PASSWORD" \
-      jq -n --arg role "$role" --arg app "$NAME" --arg image "$IMAGE" \
-      '{Role: $role, PackageType: "Image", Code: {ImageUri: $image}, Timeout: 60, MemorySize: 2048, Tags: {app: $app},
+      jq -n --arg role "$role" --arg app "$NAME" --arg image "$IMAGE" --arg cached "$CACHED" \
+      '{Role: $role, Description: $cached, PackageType: "Image", Code: {ImageUri: $image}, Timeout: 60, MemorySize: 2048, Tags: {app: $app},
         Environment: {Variables: {
           SPRING_DATASOURCE_URL: env.DB_URL, COOKNOTE_DB_USERNAME: env.DB_USER, COOKNOTE_DB_PASSWORD: env.DB_PASSWORD,
           SPRING_FLYWAY_ENABLED: "false", SPRING_JPA_HIBERNATE_DDL_AUTO: "none",
@@ -201,7 +268,7 @@ app_id() { aws_read amplify list-apps --max-results 100 | jq -r --arg n "$NAME" 
 
 ensure_amplify() {
   step "Amplify app with the /api rewrite"
-  local id rules deployment job
+  local id deployment job
   id="$(app_id)"
   if [[ -z "$id" ]] && (( DRY_RUN )); then
     note "[dry run] would create the app $NAME, which sends /api/v1/ to $API_FN and the rest of /api/ to $ECHO_FN"
@@ -213,10 +280,11 @@ ensure_amplify() {
     ok "Created"
   else ok "Already exists"; fi
   if (( !DRY_RUN )); then
-    rules="$(jq -nc --arg api "$(function_url "$API_FN")" --arg echo "$(function_url "$ECHO_FN")" \
-      '[{source: "/api/v1/<*>", target: ($api + "/api/v1/<*>"), status: "200"},
-        {source: "/api/<*>", target: ($echo + "/api/<*>"), status: "200"}]')"
-    aws_write amplify update-app --app-id "$id" --custom-rules "$rules" >/dev/null
+    # The backend has no filter for the secret yet (that is T022), so only the echo function uses it.
+    SECRET="$SECRET" jq -n --arg api "$(function_url "$API_FN")" --arg echo "$(function_url "$ECHO_FN")" \
+      '{customRules: [{source: "/api/v1/<*>", target: ($api + "/api/v1/<*>"), status: "200"},
+        {source: "/api/<*>", target: ($echo + "/" + env.SECRET + "/api/<*>"), status: "200"}]}' > "$TMP/rules.json"
+    aws_write amplify update-app --app-id "$id" --cli-input-json "file://$TMP/rules.json" >/dev/null
   fi
   if ! exists amplify get-branch --app-id "$id" --branch-name "$BRANCH"; then
     aws_write amplify create-branch --app-id "$id" --branch-name "$BRANCH" >/dev/null; fi
@@ -249,8 +317,9 @@ check() { local what="$1" got="$2" want="$3"
 fetch() {
   local name="$1" url="$2"; shift 2
   : > "$TMP/$name.body"; : > "$TMP/$name.head"
-  "$CURL_BIN" -4 -sS --max-time 60 -o "$TMP/$name.body" -D "$TMP/$name.head" -w '%{http_code} %{time_total}' "$@" "$url" \
-    2>/dev/null || true
+  # The address goes through standard input, because it can hold the secret.
+  printf 'url = "%s"\n' "$url" | "$CURL_BIN" -4 -sS --max-time 60 -o "$TMP/$name.body" -D "$TMP/$name.head" \
+    -w '%{http_code} %{time_total}' "$@" -K - 2>/dev/null || true
 }
 answer() { jq -r "$2" "$TMP/$1.body" 2>/dev/null | tr -d '\r' || true; }
 
@@ -260,6 +329,7 @@ find_addresses() {
   [[ -n "$id" ]] || die "the proof isn't set up yet. Run ./proof.sh first."
   SITE="https://$BRANCH.$id.amplifyapp.com"
   ECHO_URL="$(function_url "$ECHO_FN")"
+  read_secret
 }
 
 # Repeats a request until it answers 200. Prints every try and leaves the seconds in WAITED.
@@ -279,12 +349,13 @@ until_ok() {
 }
 
 run_checks() {
-  local method got you s
+  local method got s
   find_addresses
   step "Waiting for the addresses to answer"
-  until_ok "Echo function, directly" "$ECHO_URL/api/echo" 60 || die "the echo function doesn't answer on its own address"
-  you="$(answer "until" .sourceIp)"
+  until_ok "Echo function, directly" "$ECHO_URL/$SECRET/api/echo" 60 || die "the echo function doesn't answer on its own address"
   until_ok "Amplify page" "$SITE/" 60 || die "the Amplify page doesn't answer"
+  # A changed rewrite takes a while to reach every Amplify server.
+  until_ok "Echo function, through Amplify" "$SITE/api/echo" "$REWRITE_WAIT" || warn "the rewrite doesn't work (yet)"
 
   step "R1: the /api rewrite ($SITE)"
   for method in GET POST PUT DELETE; do
@@ -320,27 +391,27 @@ run_checks() {
     result INFO "An answer that takes $s s: status ${got%% *} after ${got##* } s"
   done
 
-  step "R4: who the visitor is (your own address is shown as <you>)"
-  local where url
-  for where in Amplify directly; do
-    url="$SITE"; [[ "$where" == directly ]] && url="$ECHO_URL"
-    fetch x "$url/api/echo" >/dev/null
-    result INFO "$where: $(visitor "$you")"
-    fetch x "$url/api/echo" -H 'X-Forwarded-For: 203.0.113.9' >/dev/null
-    result INFO "$where, with a made-up 203.0.113.9: $(visitor "$you")"
-  done
+  step "R4: who the visitor is, and whether a request came through Amplify"
+  fetch x "$SITE/api/echo?n=1" -H 'X-Forwarded-For: 203.0.113.9' -H 'CloudFront-Viewer-Address: 203.0.113.9:1234' >/dev/null
+  # The address itself isn't printed: it is the owner's own.
+  got="$(answer x '.headers["cloudfront-viewer-address"] // ""')"
+  case "$got" in
+    203.0.113.9:*) result FAIL "Amplify replaces a made-up CloudFront-Viewer-Address (the made-up one arrived)" ;;
+    *[.:]*:[0-9]*|*.*:[0-9]*) result PASS "Amplify replaces a made-up CloudFront-Viewer-Address" ;;
+    *) result FAIL "Amplify replaces a made-up CloudFront-Viewer-Address (no address arrived)" ;;
+  esac
+  check "The secret path is removed and the query stays" "$(answer x '"\(.path) \(.query)"')" "/api/echo n=1"
+  if [[ -n "$SECRET" && -s "$TMP/x.body" ]] && ! grep -qF -f <(printf '%s\n' "$SECRET") "$TMP/x.head" "$TMP/x.body"; then
+    result PASS "The secret isn't in the answer"; else result FAIL "The secret isn't in the answer"; fi
+  got="$(fetch d "$ECHO_URL/api/echo" -H 'CloudFront-Viewer-Address: 203.0.113.9:1234')"
+  check "A direct request without the secret is refused" "${got%% *}" 403
+  got="$(fetch d "$ECHO_URL/wrong/api/echo")"
+  check "A direct request with a wrong secret is refused" "${got%% *}" 403
 
   step "The backend"
   if until_ok "Backend through Amplify" "$SITE/api/v1/status" 90; then
     check "The backend reaches Neon through Amplify" "$(answer "until" .components.database)" UP
   else result FAIL "The backend answers through Amplify"; fi
-}
-
-visitor() {
-  local text
-  text="$(answer x '"X-Forwarded-For [\(.headers["x-forwarded-for"] // "none")], connected from \(.sourceIp), Host \(.headers.host)"')"
-  [[ -n "$1" ]] && text="${text//"$1"/<you>}"
-  printf '%s\n' "${text:-no answer}"
 }
 
 run_idle() {
@@ -368,7 +439,7 @@ run_idle() {
   done
   for ((i = 0; i < 12; i++)); do   # logs arrive a little later
     lines="$(aws_read logs filter-log-events --log-group-name "/aws/lambda/$API_FN" --start-time "$since" \
-      --filter-pattern '?REPORT ?"Started "' | jq -r '.events[].message' || true)"
+      --filter-pattern '?REPORT ?"Started " ?"[aot"' | jq -r '.events[].message' || true)"
     grep -q '^REPORT' <<<"$lines" && break
     sleep 5
   done
@@ -399,7 +470,7 @@ delete_all() {
   fi
   if exists ecr describe-repositories --repository-names "$NAME"; then
     aws_write ecr delete-repository --repository-name "$NAME" --force >/dev/null; ok "ECR repository deleted"; fi
-  (( DRY_RUN )) || "$DOCKER_BIN" image rm "$IMAGE" >/dev/null 2>&1 || true
+  (( DRY_RUN )) || "$DOCKER_BIN" image rm "$IMAGE" "$NAME-plain" "$NAME-build" >/dev/null 2>&1 || true
   say ""
   say "Now delete the throwaway database in Neon's console: this script can't."
 }
@@ -410,17 +481,30 @@ case "$MODE" in
   delete) delete_all; exit 0 ;;
   idle) run_idle ;;
   run)
-    API_EXISTS=0
-    if exists lambda get-function --function-name "$API_FN"; then API_EXISTS=1; fi
-    if (( !API_EXISTS && !DRY_RUN )); then
+    API_EXISTS=0 API_CACHED=0
+    if exists lambda get-function --function-name "$API_FN"; then
+      API_EXISTS=1
+      settings="$(settings_of "$API_FN")"
+      if [[ "$(jq -r .Description <<<"$settings")" == "$CACHED" ]]; then API_CACHED=1; fi
+    fi
+    if (( !API_CACHED && !DRY_RUN )); then
       command -v python3 >/dev/null || die "python3 isn't installed"
       "$DOCKER_BIN" version >/dev/null 2>&1 || die "Docker isn't running"
-      confirm "Make the throwaway proof in AWS account $ACCOUNT_ID? It costs a few cents at most if you delete it afterwards." \
-        || die "Stopped. Nothing was made."
-      ask_database
+      if (( API_EXISTS )); then
+        confirm "Update the proof in AWS account $ACCOUNT_ID with the start-up cache and the secret path?" \
+          || die "Stopped. Nothing was changed."
+        # The function already has the throwaway database's address and password, so there is no need to ask.
+        DB_URL="$(jq -r .Environment.Variables.SPRING_DATASOURCE_URL <<<"$settings")"
+        DB_USER="$(jq -r .Environment.Variables.COOKNOTE_DB_USERNAME <<<"$settings")"
+        DB_PASSWORD="$(jq -r .Environment.Variables.COOKNOTE_DB_PASSWORD <<<"$settings")"
+      else
+        confirm "Make the throwaway proof in AWS account $ACCOUNT_ID? It costs a few cents at most if you delete it afterwards." \
+          || die "Stopped. Nothing was made."
+        ask_database
+      fi
     fi
     ensure_role
-    if (( !API_EXISTS )); then ensure_image; migrate_database; fi
+    if (( !API_CACHED )); then ensure_image; fi
     ensure_functions
     ensure_amplify
     (( DRY_RUN )) && exit 0

@@ -127,9 +127,18 @@ def serverless(s, service, op, o):
         if op == "get-function":
             return {"Configuration": {"State": "Active"}}
         if op == "get-function-configuration":
-            return {"Timeout": f["Timeout"], "LastUpdateStatus": "Successful"}
+            return dict(f, LastUpdateStatus="Successful")
         if op == "update-function-configuration":
-            f["Timeout"] = int(o["timeout"])
+            if "timeout" in o:
+                f["Timeout"] = int(o["timeout"])
+            if "description" in o:
+                f["Description"] = o["description"]
+            if "cli-input-json" in o:
+                with open(o["cli-input-json"].replace("file://", "")) as j:
+                    f.update(json.load(j))
+            return {}
+        if op == "update-function-code":
+            f["updates"] = f.get("updates", 0) + 1
             return {}
         if op == "create-function-url-config":
             f["url"] = True
@@ -171,7 +180,8 @@ def serverless(s, service, op, o):
             return {}
         a = apps[o["app-id"]]
         if op == "update-app":
-            a["rules"] = json.loads(o["custom-rules"])
+            with open(o["cli-input-json"].replace("file://", "")) as j:
+                a["rules"] = json.load(j)["customRules"]
             return {}
         if op == "get-branch" and o["branch-name"] not in a["branches"]:
             fail("NotFoundException", op, "Branch not found")

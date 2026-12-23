@@ -15,6 +15,11 @@ function imageBytes() {
 }
 
 export const handler = async (event) => {
+  // Only Amplify knows this part of the path, so a request without it came straight to the public address.
+  const prefix = `/${process.env.EDGE_SECRET}/`;
+  if (!process.env.EDGE_SECRET || !event.rawPath.startsWith(prefix)) {
+    return { statusCode: 403, headers: { 'content-type': 'application/json' }, body: '{"code":"NOT_THROUGH_AMPLIFY"}' };
+  }
   const query = event.queryStringParameters ?? {};
   if (query.wait) {
     await new Promise((resolve) => setTimeout(resolve, clamp(query.wait, 0, 55) * 1000));
@@ -39,7 +44,8 @@ export const handler = async (event) => {
     body: JSON.stringify({
       requestId: event.requestContext.requestId,
       method: event.requestContext.http.method,
-      path: event.rawPath,
+      path: event.rawPath.slice(prefix.length - 1),
+      query: event.rawQueryString,
       sourceIp: event.requestContext.http.sourceIp,
       headers: event.headers,
       cookies: event.cookies ?? [],
