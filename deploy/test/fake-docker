@@ -5,6 +5,9 @@ a = sys.argv[1:]
 stdin = sys.stdin.read() if "--password-stdin" in a else ""
 with open(os.environ["FAKE_DOCKER_LOG"], "a") as log:
     log.write(json.dumps({"args": a, "stdin": stdin, "url": os.environ.get("SPRING_DATASOURCE_URL"),
-                          "password": os.environ.get("COOKNOTE_DB_PASSWORD")}) + "\n")
+                          "password": os.environ.get("COOKNOTE_DB_PASSWORD"),
+                          "config": os.environ.get("DOCKER_CONFIG")}) + "\n")
+if a[0] == "login" and os.environ.get("FAKE_DOCKER_LOGIN") == "refused":
+    sys.exit("error storing credentials")
 if a[0] == "logs":
     print("Successfully applied 14 migrations to schema \"public\"\nStarted CooknoteApplication in 9.1 seconds")

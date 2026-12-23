@@ -89,10 +89,16 @@ ensure_image() {
   if (( DRY_RUN )); then note "[dry run] would build backend/ and push it to $IMAGE"; return 0; fi
   # Lambda doesn't take an image index, which is what Docker makes when it adds provenance.
   "$DOCKER_BIN" build --platform linux/amd64 --provenance=false -t "$IMAGE" "$REPO_ROOT/backend"
-  awscli ecr get-login-password --output text \
-    | "$DOCKER_BIN" login --username AWS --password-stdin "${IMAGE%%/*}" >/dev/null 2>&1 || die "couldn't sign Docker in to ECR"
-  "$DOCKER_BIN" push "$IMAGE"
-  "$DOCKER_BIN" logout "${IMAGE%%/*}" >/dev/null 2>&1 || true
+  # The sign-in is kept in a temporary folder, not in Docker's usual store: under WSL that is a Windows
+  # helper, which can refuse ECR's long passwords.
+  local password registry="${IMAGE%%/*}"
+  mkdir -p "$TMP/docker"
+  printf '{}\n' > "$TMP/docker/config.json"
+  password="$(awscli ecr get-login-password --output text)" || die "AWS didn't give a password for ECR (see above)"
+  printf '%s' "$password" | DOCKER_CONFIG="$TMP/docker" "$DOCKER_BIN" login --username AWS --password-stdin "$registry" \
+    >/dev/null 2>"$TMP/login.err" || die "couldn't sign Docker in to ECR: $(cat "$TMP/login.err")"
+  DOCKER_CONFIG="$TMP/docker" "$DOCKER_BIN" push "$IMAGE"
+  rm -rf "$TMP/docker"
   ok "Pushed"
 }
 
