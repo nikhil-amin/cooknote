@@ -1,0 +1,43 @@
+# Production on AWS Lambda (decision 0026): the template in deploy/serverless/ sets SPRING_PROFILES_ACTIVE
+# to "lambda" and passes the COOKNOTE_* values below as the function's environment. Requests come only
+# through Amplify Hosting, which forwards /api/* to the function under a secret path (EdgeRequestFilter).
+spring:
+  datasource:
+    # Neon: TLS required. The connection timeout covers Neon waking up after a quiet spell.
+    url: jdbc:postgresql://${COOKNOTE_DB_HOST}:${COOKNOTE_DB_PORT:5432}/${COOKNOTE_DB_NAME:cooknote}?sslmode=require
+    hikari:
+      # Lambda runs one request at a time per copy; few connections, none kept open on purpose.
+      maximum-pool-size: 3
+      minimum-idle: 0
+      idle-timeout: 10000
+      connection-timeout: 15000
+  session:
+    jdbc:
+      # No timers on Lambda: the daily task removes expired sessions instead.
+      cleanup-cron: "-"
+  ai:
+    model:
+      # Nothing starts analyses on Lambda yet, so AI analysis stays off there and entries wait.
+      chat: ""
+
+cooknote:
+  # Required: the secret path part that Amplify's /api rewrite adds. Start-up fails without it.
+  edge-secret: ${COOKNOTE_EDGE_SECRET}
+  scheduling:
+    # The function is frozen between requests, so timers would fire at random moments.
+    enabled: false
+  photos:
+    storage: s3
+    s3:
+      bucket: ${COOKNOTE_S3_BUCKET}
+      region: ${AWS_REGION}
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
+server:
+  # The visitor's address and the scheme come from EdgeRequestFilter, never from X-Forwarded-*.
+  forward-headers-strategy: none

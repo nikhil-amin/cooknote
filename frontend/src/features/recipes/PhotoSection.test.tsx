@@ -85,7 +85,10 @@ describe('PhotoSection', () => {
 
     choose(file);
 
-    expect(mockedPut.mock.calls[0]?.[1].get('photo')).toBe(file);
+    // A photo this small is sent as it is, once the size check has run.
+    await vi.waitFor(() => {
+      expect(mockedPut.mock.calls[0]?.[1].get('photo')).toBe(file);
+    });
     expect(screen.getByRole('status')).toHaveTextContent('Uploading photo…');
     expect(screen.getByRole('button', { name: 'Replace photo' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Remove photo' })).toBeDisabled();

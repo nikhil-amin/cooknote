@@ -1,11 +1,12 @@
 <!--
 Sync Impact Report
-- Version change: 3.0.1 → 3.1.0 (MINOR: deployment and CI brought into scope by accepted decisions)
-- Infrastructure: hosting is limited to accepted decisions 0020 to 0022 (AWS Lightsail, S3,
-  GitHub Actions, GitHub Container Registry) instead of being out of scope.
-- "Deferred decisions" replaced by "CI/CD and license": CI is brought in (0022, built in
-  feature 015) and the license is chosen (0023, COOKNOTE LICENSE with MIT terms). Decision 0010 is replaced.
-- Approved by the project owner on 2026-12-15.
+- Version change: 3.2.0 → 3.2.1 (PATCH: says when the live move of feature 016 is done)
+- Previous change, same day: 3.1.0 → 3.2.0 (MINOR: hosting widened by accepted decisions)
+- Principle VII: hosting is limited to accepted decisions 0020 to 0022 and 0026 to 0028 (Amplify
+  Hosting, Lambda and Neon replace the Lightsail server once the live move of feature 016 is done).
+- Principle V and the "Async processing" baseline: decision 0027 lets an asynchronous Lambda
+  invocation start an analysis; the job itself stays in PostgreSQL.
+- Approved by the project owner on 2026-12-23.
 -->
 
 # CookNote Constitution
@@ -91,7 +92,7 @@ cannot be undone by users.
   validated analysis of its owner's text, and always as private. AI and admin actions MUST
   never publish a recipe; publishing is always the owner's own action.
 - Analysis MUST run asynchronously through PostgreSQL-backed jobs with defined state
-  transitions, concurrency control, idempotent retries and crash recovery (ADR-0007).
+  transitions, concurrency control, idempotent retries and crash recovery (ADR-0007, ADR-0027).
 - No paid or live AI API call may be made except under an accepted ADR that sets the rules for
   choosing the provider, the model and the cost limits (ADR-0018). Recipes are analysed only by a
   configured live analyzer; without one, entries wait. Automated tests use simulated provider
@@ -125,7 +126,10 @@ Rationale: bookmarks, privacy and deletion rules are only true if the database e
 - Every build and test MUST run through non-interactive, committed commands so CI can be
   added later without build changes.
 - Deployment, hosting and cloud infrastructure are limited to what accepted decisions bring
-  in (0020 to 0022: one AWS Lightsail server, S3, GitHub Actions and GitHub Container Registry).
+  in: 0021 and 0022 (S3, GitHub Actions) and 0026 to 0028 (AWS Amplify Hosting, AWS Lambda and Neon).
+  The Lightsail server of 0020 and GitHub Container Registry stay in use until the live move of
+  feature 016 is done, which is when the site's address is switched. After that the server only
+  holds the old data until it has been imported.
 
 Rationale: reproducible local builds are the foundation for every later stage.
 
@@ -155,7 +159,7 @@ the owner decides.
 | Testing | JUnit 5, Mockito, Spring Boot Test, Testcontainers; frontend and E2E tooling chosen in the foundation plan | Principle III |
 | Authentication | Server-side sessions (Spring Security; Spring Session JDBC evaluated) | ADR-0006 |
 | AI | `RecipeAnalyzer` contract; one live analyzer over any Spring AI chat model, configured by the owner; simulated providers in tests | ADR-0005, ADR-0018, ADR-0019 |
-| Async processing | PostgreSQL-backed job state; no message broker | ADR-0007 |
+| Async processing | PostgreSQL-backed job state; no message broker; started in process or by an asynchronous Lambda invocation | ADR-0007, ADR-0027 |
 | API | REST under `/api/v1`, OpenAPI documentation, consistent error responses | `docs/product.md` |
 
 Changing any baseline requires an accepted ADR and, where a principle is affected, a
@@ -208,4 +212,4 @@ choice recorded in decision 0023 and MUST NOT be changed without the owner.
 - Runtime working guidance for AI assistants lives in `CLAUDE.md` and MUST NOT contradict
   this constitution.
 
-**Version**: 3.1.0 | **Ratified**: 2026-12-07 | **Last Amended**: 2026-12-15
+**Version**: 3.2.1 | **Ratified**: 2026-12-07 | **Last Amended**: 2026-12-23

@@ -26,6 +26,93 @@ GitHub Actions: CI passes on master ─▶ build images ─▶ push to ghcr.io �
 Photos are **private**: nothing in the bucket is public. Browsers never talk to S3. The app reads a photo
 with its own key and serves it only to people who may see that recipe.
 
+## Moving to serverless (feature 016)
+
+The Lightsail server above is being replaced by pay-per-use hosting (decision 0026), at about $1 a month
+instead of $12:
+
+```
+browser ──https──▶ Amplify Hosting (the React site, security headers)
+                    └── /api/* ──▶ Lambda function "cooknote" (Spring Boot, 2 GB) ──▶ Neon PostgreSQL 18 (free)
+                                    └── photos ──▶ the same S3 bucket
+EventBridge Scheduler, 21:00 UTC every night ──▶ the same function: expired sessions, photo clean-up
+GitHub Actions: CI passes on master ─▶ Deploy (serverless): image to ECR ─▶ function ─▶ screens to Amplify
+```
+
+| What | Service | Cost |
+| --- | --- | --- |
+| The backend, about 50 visits a day | Lambda | $0, inside the always-free allowance |
+| The screens | Amplify Hosting, free plan | $0 |
+| The database, 1 GB, 100 compute hours a month | Neon, free plan | $0 |
+| Images (five kept), photos, logs | ECR, S3, CloudWatch | under $1 |
+
+Amplify only forwards `/api/*`, under a secret path that the function checks, so nobody can call the
+function's own address. The first page after a quiet spell takes about 10 seconds while Lambda and Neon
+wake up. AI analysis stays off on Lambda for now: new recipes wait under **In review**, as they do today.
+If Neon's free hours ever run out, the site stops until the next month; Neon's dashboard shows the use.
+
+There is **no nightly backup** on this setup (decision 0029), to keep it at about $0. What's left: Neon's
+free plan can restore the database to any moment in the last 6 hours (Neon console > Restore), the photos
+keep their earlier copies for 30 days in the versioned bucket, and you can take a copy yourself at any
+time (see Day to day).
+
+### The switch, step by step
+
+Nothing here touches the Lightsail server until step 6, and the site stays on it until step 8.
+
+1. **Merge the pull request.** The usual Deploy workflow still updates the Lightsail server; the new one
+   waits for its settings.
+2. **Make a Neon project** at <https://neon.com>: region AWS Asia Pacific (Sydney), PostgreSQL 18. In
+   **Connect**, switch **Connection pooling** off and copy the connection string.
+3. **Copy the data into Neon**, on the server (Lightsail console > `cooknote` > **Connect using SSH**).
+   It asks for the connection string without showing it:
+
+   ```bash
+   cd ~/cooknote
+   docker compose -f compose.prod.yml exec -T db pg_dump -U cooknote --no-owner --no-privileges --no-comments cooknote > ~/neon-import.sql
+   read -r -s -p "Neon connection string: " NEON_URL; echo; export NEON_URL
+   docker compose -f compose.prod.yml exec -T -e NEON_URL db sh -c 'psql "$NEON_URL" -v ON_ERROR_STOP=1 -1 -q' < ~/neon-import.sql
+   unset NEON_URL
+   ```
+
+   Do this before step 4: the function makes empty tables when it first starts, and the copy needs an
+   empty database. Photos don't move; both sites use the same bucket. Anything added on the old site
+   after this stays there, so do steps 3 to 8 in one sitting (there are no other users yet).
+4. **Set it up** (in WSL, with Docker Desktop running, in `deploy/`):
+
+   ```bash
+   ./serverless.sh --dry-run
+   ./serverless.sh
+   ```
+
+   It asks for the Neon connection string again, builds the backend image, and makes the function, the
+   nightly clean-up schedule, the Amplify app, the GitHub sign-in role and the GitHub variables. Running it again
+   changes nothing.
+5. **Upload the screens:** in GitHub, **Actions > Deploy (serverless) > Run workflow**. From now on every
+   merge to master runs it by itself.
+6. **Try it** on the address `serverless.sh` printed (`https://main.<app id>.amplifyapp.com`): sign in as
+   `cook_admin`, open your recipes and their photos, add one with a photo.
+7. **Connect the address:** `./serverless.sh --domain`. Add the first record it prints (the certificate
+   check) in Cloudflare, **DNS only**. Run it again until the status is `PENDING_DEPLOYMENT` or `AVAILABLE`.
+8. **Switch:** in Cloudflare, delete the A record for `cooknote` and add the second record it printed
+   (a CNAME), **DNS only**. Visitors move over within a few minutes. If anything is wrong, put the A record
+   back (the server's static IP, which `./status.sh` shows) and the server answers again.
+9. **After a few quiet days:** in GitHub, delete the variable `DEPLOY_HOST` (so only the new workflow
+   deploys), then remove the server with `./teardown.sh --no-snapshot` (it asks you to type its name). The
+   bucket and its photos stay, and so do the server's old backups in `backups/` until they expire after 30
+   days. Keep a copy of `~/neon-import.sql` on your computer first if you'd like one.
+
+### Day to day
+
+| Task | How |
+| --- | --- |
+| Release | Merge to master; Deploy (serverless) runs after CI |
+| Logs | CloudWatch, log group `/aws/lambda/cooknote` (kept 30 days) |
+| Undo a mistake in the data | Neon console > Restore, to a moment in the last 6 hours |
+| Take a copy yourself | `pg_dump --no-owner --no-privileges "<Neon connection string>" > cooknote.sql` (PostgreSQL 18's `pg_dump`, for example `docker run --rm -i postgres:18 pg_dump ...`) |
+| Release the current checkout yourself | `./serverless.sh --new-image` |
+| Take it all down | Delete the Amplify app `cooknote`, the function `cooknote`, the schedule `cooknote-daily`, the ECR repository and the roles `cooknote-lambda`, `cooknote-scheduler` and `cooknote-github-deploy` |
+
 ## What you install first (Windows)
 
 The scripts are bash scripts. They don't run in Command Prompt or PowerShell, so use **WSL** (Windows
@@ -244,13 +331,15 @@ stays hidden; restore the database from a backup as well if you need the recipe 
 | --- | --- |
 | `setup.sh`, `teardown.sh`, `access.sh`, `status.sh` | The commands above |
 | `server.sh` | Gets the server ready over SSH; `setup.sh` runs it. `--ai` changes the AI provider |
+| `serverless.sh`, `serverless/build-image.sh` | The serverless setup (see Moving to serverless), and the Lambda image build that it and the Deploy (serverless) workflow use |
 | `lib.sh`, `settings.example.env` | Shared code and the names the scripts use |
-| `aws/` | The bucket lifecycle and IAM policies the scripts apply |
+| `aws/` | The bucket lifecycle, IAM policies, image lifecycle and Amplify headers the scripts apply |
 | `server/` | Files that end up on the server: `compose.prod.yml`, `Caddyfile` and `backup-db.sh` (copied by every deploy), `install.sh` (run once by `server.sh`) and `.env.example` (what `.env` holds) |
 | `ci/` | `compose.e2e.yml`: adds the simulated AI provider to `docker-compose.yml` for the end-to-end tests |
 | `test/` | Tests for the scripts |
 
-The GitHub workflows are in `.github/workflows/`: `ci.yml` and `deploy.yml`.
+The GitHub workflows are in `.github/workflows/`: `ci.yml`, `deploy.yml` (Lightsail) and
+`deploy-serverless.yml` (Lambda and Amplify).
 
 ## Testing the scripts
 

@@ -24,6 +24,7 @@ If two of these disagree, tell the owner instead of working around it.
 | End-to-end tests | run by CI (the `e2e` job); locally see `docs/testing.md` | — |
 | Deployment script tests | `bash deploy/test/run-tests.sh` (needs bash, `jq`, `python3`; WSL on Windows) | root |
 | Build the production images | `docker build -t cooknote-backend:local backend`, then the same for `frontend` | root |
+| Build the Lambda image (start-up cache, then push) | `deploy/serverless/build-image.sh <image>` | root |
 
 Backend integration tests need Docker running. The owner works on Windows 11 with PowerShell,
 JDK 25 and Node 26; Maven is used only through the wrapper.

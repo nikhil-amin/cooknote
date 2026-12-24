@@ -8,6 +8,11 @@ cooknote:
     simulated-provider: true
   database:
     password: test-only-not-a-secret
+  login-throttle:
+    # The counts are in the shared test database, so failed logins from 127.0.0.1 and for the same
+    # usernames add up across test contexts. Tests of the limits set their own and clear the table.
+    max-failures-per-client: 100000
+    max-failures-per-username: 100000
   analysis:
     # Tests drive analysis through AnalysisWorker.runOnce().
     poller-enabled: false

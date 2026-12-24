@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Stands in for deploy/serverless/build-image.sh in the tests: records the image it was asked for.
+set -euo pipefail
+[[ -n "${PUSH_DOCKER_CONFIG:-}" ]] || { echo "no Docker sign-in for the push" >&2; exit 1; }
+printf '%s\n' "$1" >> "$FAKE_BUILD_LOG"

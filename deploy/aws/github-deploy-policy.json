@@ -1,0 +1,40 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "SignInToEcr",
+      "Effect": "Allow",
+      "Action": "ecr:GetAuthorizationToken",
+      "Resource": "*"
+    },
+    {
+      "Sid": "PushTheBackendImage",
+      "Effect": "Allow",
+      "Action": [
+        "ecr:BatchCheckLayerAvailability",
+        "ecr:BatchGetImage",
+        "ecr:CompleteLayerUpload",
+        "ecr:GetDownloadUrlForLayer",
+        "ecr:InitiateLayerUpload",
+        "ecr:PutImage",
+        "ecr:UploadLayerPart"
+      ],
+      "Resource": "arn:aws:ecr:YOUR-REGION:YOUR-ACCOUNT-ID:repository/YOUR-REPOSITORY"
+    },
+    {
+      "Sid": "UpdateTheFunctionsCode",
+      "Effect": "Allow",
+      "Action": ["lambda:GetFunction", "lambda:GetFunctionConfiguration", "lambda:UpdateFunctionCode"],
+      "Resource": "arn:aws:lambda:YOUR-REGION:YOUR-ACCOUNT-ID:function:YOUR-FUNCTION"
+    },
+    {
+      "Sid": "UploadTheScreens",
+      "Effect": "Allow",
+      "Action": ["amplify:CreateDeployment", "amplify:StartDeployment", "amplify:GetJob"],
+      "Resource": [
+        "arn:aws:amplify:YOUR-REGION:YOUR-ACCOUNT-ID:apps/YOUR-AMPLIFY-APP-ID/branches/main",
+        "arn:aws:amplify:YOUR-REGION:YOUR-ACCOUNT-ID:apps/YOUR-AMPLIFY-APP-ID/branches/main/*"
+      ]
+    }
+  ]
+}

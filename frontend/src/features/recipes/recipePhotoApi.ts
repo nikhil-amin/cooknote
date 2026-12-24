@@ -1,4 +1,5 @@
 import { deleteJson, putMultipart } from '../../api/client';
+import { fitPhotoForUpload } from '../../components/photo/fitPhotoForUpload';
 import type { RecipePhoto } from '../../components/photo/types';
 import { toSubmissionFailure } from '../submissions/submissionsApi';
 import { type RecipeOutcome, recipeOutcome } from './recipesApi';
@@ -15,7 +16,7 @@ const path = (id: string) => `/api/v1/recipes/${encodeURIComponent(id)}/photo`;
 /** PUT /api/v1/recipes/{id}/photo: adds or replaces the photo at once. */
 export async function setRecipePhoto(id: string, file: File): Promise<RecipeOutcome<PhotoChange>> {
   const form = new FormData();
-  form.append('photo', file);
+  form.append('photo', await fitPhotoForUpload(file));
   return recipeOutcome(
     await putMultipart<PhotoChange>(path(id), form),
     (body) => typeof body.photo === 'object' && body.photo !== null,

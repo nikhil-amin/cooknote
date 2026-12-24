@@ -1,0 +1,22 @@
+# Response headers that Amplify Hosting adds (serverless.sh applies this file). The same security headers
+# as frontend/security-headers.inc and the Caddyfile's HSTS, so the site behaves as it did on the server.
+# deploy/test/run-tests.sh checks that the Content-Security-Policy matches security-headers.inc.
+customHeaders:
+  - pattern: '**'
+    headers:
+      - key: Strict-Transport-Security
+        value: max-age=31536000
+      - key: X-Content-Type-Options
+        value: nosniff
+      - key: X-Frame-Options
+        value: DENY
+      - key: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - key: Permissions-Policy
+        value: camera=(), microphone=(), geolocation=()
+      - key: Content-Security-Policy
+        value: "default-src 'self'; img-src 'self' blob: data:; style-src 'self'; style-src-attr 'unsafe-inline'; script-src 'self'; connect-src 'self'; font-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+  - pattern: 'assets/**'
+    headers:
+      - key: Cache-Control
+        value: public, max-age=31536000, immutable

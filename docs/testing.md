@@ -7,12 +7,15 @@
 | Lint, format, build | `npm run lint`, `npm run format:check`, `npm run build` | `frontend/` | |
 | End-to-end (Playwright) | `npm run test:e2e` | `frontend/` | Run by CI; locally see End-to-end runs (below) |
 | Deployment script tests | `bash deploy/test/run-tests.sh` | repository root | bash, `jq`, `python3`; `shellcheck` if installed |
+| Lambda image with its start-up cache | `deploy/serverless/build-image.sh <registry>/cooknote:test` | repository root | Docker and a registry to push to; CI runs it with a local registry |
 | Live AI accuracy evaluation | `.\mvnw -Pai-eval test` | `backend/` | Owner only; uses the real `COOKNOTE_AI_*` settings and costs money |
 
 The backend suite includes `S3PhotoStorageIT` and `S3PhotoStorageAppIT`, which run the S3 photo store
-against a pinned `adobe/s3mock` container (Testcontainers), and `ForwardedClientAddressIT`.
+against a pinned `adobe/s3mock` container (Testcontainers), `ForwardedClientAddressIT`, and
+`LambdaProfileIT`, which runs the app with the `lambda` profile. The sign-in counts are in the shared test
+database, so tests of the limits clear table `throttle_event` before and after.
 Everything else uses the local disk store. `deploy/test/run-tests.sh` runs the deployment scripts
-against pretend `aws`, `ssh` and `gh` programs in `deploy/test/`; no test reaches AWS, GitHub or a live AI service.
+against pretend `aws`, `ssh`, `gh` and `docker` programs in `deploy/test/`; no test reaches AWS, GitHub or a live AI service.
 
 Integration tests use their own PostgreSQL container and the `test` profile, never your local
 database or `.env`. No automated test calls a real AI service.
