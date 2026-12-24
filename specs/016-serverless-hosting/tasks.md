@@ -5,6 +5,8 @@
 **Prerequisites**: [plan.md](plan.md), [spec.md](spec.md), [research.md](research.md),
 [data-model.md](data-model.md), [contracts/](contracts/), [quickstart.md](quickstart.md)
 
+> **2026-12-24:** superseded by the slim move in [slim.md](slim.md); the open tasks below were not done as written.
+
 **Tests**: Required (constitution, principle III). Write each story's tests before or alongside the code
 and see them fail without it.
 

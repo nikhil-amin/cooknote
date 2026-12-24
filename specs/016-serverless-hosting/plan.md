@@ -4,6 +4,8 @@
 
 **Input**: Feature specification from `/specs/016-serverless-hosting/spec.md`
 
+> **2026-12-24:** the owner chose a slimmer version of this plan. [slim.md](slim.md) says what was built and what was left out, and holds where the two differ.
+
 ## Summary
 
 Replace the always-on Lightsail server with parts that cost almost nothing when idle: the React build on
