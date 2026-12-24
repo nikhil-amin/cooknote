@@ -89,12 +89,20 @@ def user_or_fail(s, name, op):
 
 def role(s, op, o):
     roles, n = s.setdefault("roles", {}), o["role-name"]
+    inline, trusts = s.setdefault("role_policies", {}), s.setdefault("role_trust", {})
     if op == "create-role":
         roles[n] = []
+        trusts[n] = json.loads(o["assume-role-policy-document"])
     elif n not in roles:
         fail("NoSuchEntity", op, f"The role with name {n} cannot be found.")
     if op in ("create-role", "get-role"):
         return {"Role": {"RoleName": n}}
+    if op == "update-assume-role-policy":
+        trusts[n] = json.loads(o["policy-document"])
+        return None
+    if op == "put-role-policy":
+        inline.setdefault(n, {})[o["policy-name"]] = json.loads(o["policy-document"])
+        return None
     if op == "attach-role-policy":
         roles[n] = sorted(set(roles[n]) | {o["policy-arn"]})
     if op == "detach-role-policy":
@@ -125,7 +133,7 @@ def serverless(s, service, op, o):
             fail("ResourceNotFoundException", op, f"Function not found: {n}")
         f = functions[n]
         if op == "get-function":
-            return {"Configuration": {"State": "Active"}}
+            return {"Configuration": {"State": "Active"}, "Code": {"ImageUri": f.get("Code", {}).get("ImageUri")}}
         if op == "get-function-configuration":
             return dict(f, LastUpdateStatus="Successful")
         if op == "update-function-configuration":
@@ -139,6 +147,8 @@ def serverless(s, service, op, o):
             return {}
         if op == "update-function-code":
             f["updates"] = f.get("updates", 0) + 1
+            if "image-uri" in o:
+                f["Code"] = {"ImageUri": o["image-uri"]}
             return {}
         if op == "create-function-url-config":
             f["url"] = True
@@ -176,13 +186,27 @@ def serverless(s, service, op, o):
         if op == "list-apps":
             return {"apps": [{"appId": i, "name": a["name"]} for i, a in apps.items()]}
         if op == "create-app":
-            apps[f"d{len(apps) + 1}test"] = {"name": o["name"], "branches": [], "jobs": []}
+            apps[f"d{len(apps) + 1}test"] = {"name": o["name"], "branches": [], "jobs": [], "domains": {}}
             return {}
         a = apps[o["app-id"]]
         if op == "update-app":
             with open(o["cli-input-json"].replace("file://", "")) as j:
-                a["rules"] = json.load(j)["customRules"]
+                settings = json.load(j)
+            a["rules"] = settings["customRules"]
+            a["headers"] = settings.get("customHeaders")
             return {}
+        if op == "create-domain-association":
+            a.setdefault("domains", {})[o["domain-name"]] = o["sub-domain-settings"]
+            return {}
+        if op == "get-domain-association":
+            d = o["domain-name"]
+            if d not in a.get("domains", {}):
+                fail("NotFoundException", op, f"Domain {d} not found.")
+            prefix = a["domains"][d].split(",")[0].split("=")[1]
+            return {"domainAssociation": {
+                "domainStatus": "PENDING_VERIFICATION",
+                "certificateVerificationDNSRecord": f"_abc.{d}. CNAME _xyz.acm-validations.aws.",
+                "subDomains": [{"dnsRecord": f"{prefix} CNAME d111111abcdef8.cloudfront.net"}]}}
         if op == "get-branch" and o["branch-name"] not in a["branches"]:
             fail("NotFoundException", op, "Branch not found")
         if op == "create-branch":
@@ -199,6 +223,14 @@ def serverless(s, service, op, o):
             del apps[o["app-id"]]
         return {}
     if service == "logs":
+        if op == "create-log-group":
+            logs.append(o["log-group-name"])
+            return None
+        if op == "put-retention-policy":
+            if o["log-group-name"] not in logs:
+                fail("ResourceNotFoundException", op, "The specified log group does not exist.")
+            s.setdefault("retention", {})[o["log-group-name"]] = int(o["retention-in-days"])
+            return None
         if op == "describe-log-groups":
             return {"logGroups": [{"logGroupName": g} for g in logs if g.startswith(o["log-group-name-prefix"])]}
         if op == "delete-log-group":
@@ -206,6 +238,18 @@ def serverless(s, service, op, o):
             return None
         if op == "filter-log-events":
             return {"events": [{"message": "REPORT RequestId: 1\tDuration: 9000 ms\tInit Duration: 9800 ms"}]}
+    if service == "scheduler":
+        schedules, n = s.setdefault("schedules", {}), o["name"]
+        if op == "get-schedule":
+            if n not in schedules:
+                fail("ResourceNotFoundException", op, f"Schedule {n} does not exist.")
+            return schedules[n]
+        if op == "create-schedule":
+            with open(o["target"].replace("file://", "")) as t:
+                schedules[n] = {"Name": n, "ScheduleExpression": o["schedule-expression"],
+                                "ScheduleExpressionTimezone": o.get("schedule-expression-timezone"),
+                                "Target": json.load(t)}
+            return {"ScheduleArn": f"arn:aws:scheduler:test:{ACCOUNT}:schedule/default/{n}"}
     fail("UNEXPECTED", f"{service} {op}", "no fake for this call")
 
 
@@ -501,7 +545,12 @@ def handle(s, service, op, o, pos):
             del s["ips"][n]
             return {"operations": []}
 
-    if service in ("lambda", "ecr", "amplify", "logs"):
+    if service == "iam" and op == "list-open-id-connect-providers":
+        return {"OpenIDConnectProviderList": [{"Arn": a} for a in s.setdefault("oidc", [])]}
+    if service == "iam" and op == "create-open-id-connect-provider":
+        s.setdefault("oidc", []).append(f"arn:aws:iam::{ACCOUNT}:oidc-provider/" + o["url"].replace("https://", ""))
+        return {}
+    if service in ("lambda", "ecr", "amplify", "logs", "scheduler"):
         return serverless(s, service, op, o)
 
     sys.stderr.write(f"fake-aws: no fake for {service} {op}\n")

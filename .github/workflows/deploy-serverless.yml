@@ -1,0 +1,105 @@
+name: Deploy (serverless)
+
+# Releases CookNote to AWS Lambda and Amplify Hosting (decision 0026) after CI passes on master, or by hand
+# from the Actions tab: it builds the backend image with its start-up cache, pushes it to ECR, points the
+# Lambda function at it, then builds the screens and uploads them to Amplify, and last checks the site.
+#
+# It does nothing until deploy/serverless.sh has set these repository variables (Settings > Secrets and
+# variables > Actions > Variables): SERVERLESS_ROLE_ARN, SERVERLESS_REGION, SERVERLESS_FUNCTION,
+# SERVERLESS_ECR_REPOSITORY, SERVERLESS_AMPLIFY_APP_ID and SERVERLESS_SITE_URL. It uses no secrets: GitHub
+# signs in to AWS with a short-lived token, and the role only allows these steps.
+#
+# The Lightsail Deploy workflow keeps running too until DEPLOY_HOST is removed, so the old server keeps
+# getting the same code until the switch.
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: deploy-serverless
+  cancel-in-progress: false
+
+env:
+  COMMIT: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+jobs:
+  deploy:
+    name: Release to Lambda and Amplify
+    if: >-
+      vars.SERVERLESS_ROLE_ARN != '' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.COMMIT }}
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.SERVERLESS_ROLE_ARN }}
+          aws-region: ${{ vars.SERVERLESS_REGION }}
+
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build and push the backend image
+        env:
+          IMAGE: ${{ steps.ecr.outputs.registry }}/${{ vars.SERVERLESS_ECR_REPOSITORY }}:${{ env.COMMIT }}
+        run: deploy/serverless/build-image.sh "$IMAGE"
+
+      - name: Point the function at the new image
+        env:
+          IMAGE: ${{ steps.ecr.outputs.registry }}/${{ vars.SERVERLESS_ECR_REPOSITORY }}:${{ env.COMMIT }}
+          FUNCTION: ${{ vars.SERVERLESS_FUNCTION }}
+        run: |
+          aws lambda update-function-code --function-name "$FUNCTION" --image-uri "$IMAGE" --output text --query LastUpdateStatus
+          aws lambda wait function-updated-v2 --function-name "$FUNCTION"
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Build the screens
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+          (cd dist && zip -qr ../site.zip .)
+
+      - name: Upload the screens to Amplify
+        env:
+          APP_ID: ${{ vars.SERVERLESS_AMPLIFY_APP_ID }}
+        run: |
+          deployment="$(aws amplify create-deployment --app-id "$APP_ID" --branch-name main --output json)"
+          job="$(jq -r .jobId <<<"$deployment")"
+          # The upload address is signed, so it goes to curl through standard input, not the command line.
+          jq -r '"url = \"\(.zipUploadUrl)\""' <<<"$deployment" \
+            | curl --fail --silent --show-error -K - -T frontend/site.zip -H 'Content-Type: application/zip'
+          aws amplify start-deployment --app-id "$APP_ID" --branch-name main --job-id "$job" --output text --query jobSummary.status
+          for _ in $(seq 60); do
+            status="$(aws amplify get-job --app-id "$APP_ID" --branch-name main --job-id "$job" --output text --query job.summary.status)"
+            case "$status" in
+              SUCCEED) echo "Uploaded"; exit 0 ;;
+              FAILED|CANCELLED) echo "Amplify says $status" >&2; exit 1 ;;
+            esac
+            sleep 5
+          done
+          echo "Amplify didn't finish within 5 minutes" >&2
+          exit 1
+
+      # A new image's first start is slow (40 to 55 s were measured), so the check waits up to about 3 minutes.
+      - name: Check the site answers
+        env:
+          SITE: ${{ vars.SERVERLESS_SITE_URL }}
+        run: curl --fail --silent --show-error --max-time 60 --retry 18 --retry-delay 10 --retry-all-errors "$SITE/api/v1/status"

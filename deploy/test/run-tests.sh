@@ -32,7 +32,7 @@ said() { grep -q -- "$1" "$WORK/out.txt" || { cat "$WORK/out.txt" >&2; fail "exp
 echo "shellcheck"
 if command -v shellcheck >/dev/null; then
   # Warnings and errors fail the run; style notes (info) don't.
-  (cd "$SCRIPTS" && shellcheck -x -s bash --severity=warning ./*.sh server/*.sh test/run-tests.sh) \
+  (cd "$SCRIPTS" && shellcheck -x -s bash --severity=warning ./*.sh server/*.sh serverless/*.sh test/run-tests.sh) \
     || fail "shellcheck found problems"
   pass "no warnings"
 else
@@ -133,7 +133,7 @@ run "$SCRIPTS/setup.sh" --yes
 [[ "$(grep -cE '"create-(bucket|user|instances|policy|access-key)"|"allocate-static-ip"' <(tail -n +"$((before + 1))" "$FAKE_AWS_LOG"))" == 0 ]] \
   || fail "third run created something again"
 [[ "$(wc -l < "$FAKE_SSH_LOG")" == "$((ssh_before + 1))" ]] || fail "changed the server on a third run"
-! tail -n +"$((gh_before + 1))" "$FAKE_GH_LOG" | grep -q '"workflow"' || fail "started a deploy with nothing changed"
+! grep -q '"workflow"' < <(tail -n +"$((gh_before + 1))" "$FAKE_GH_LOG") || fail "started a deploy with nothing changed"
 said "Already there; left as it is"
 pass "running it again when everything is there changes nothing and doesn't deploy"
 
@@ -240,7 +240,7 @@ run "$SCRIPTS/setup.sh" --yes
 [[ "$(state '.instances.cooknote.from')" == "$snap" ]] || fail "not restored from the newest snapshot"
 [[ "$(state '.ips["cooknote-ip"].attachedTo')" == cooknote ]] || fail "IP not attached after restore"
 said "From snapshot $snap"
-tail -n +"$((gh_before + 1))" "$FAKE_GH_LOG" | grep -q '"workflow"' || fail "no deploy after the restore"
+grep -q '"workflow"' < <(tail -n +"$((gh_before + 1))" "$FAKE_GH_LOG") || fail "no deploy after the restore"
 pass "setup.sh brings it back from the newest snapshot, with a new static IP, and deploys"
 
 echo "status.sh"
@@ -304,6 +304,99 @@ pass "builds everything from nothing with their own names and Region, server inc
 AWS_SETTINGS="$WORK/settings.env" BUCKET=cooknote-other run "$SCRIPTS/setup.sh" --dry-run
 said "S3 bucket cooknote-other"
 pass "an environment variable wins over the settings file"
+
+echo "serverless.sh (Lambda, Amplify and the daily task)"
+export FAKE_AWS_STATE="$WORK/state3.json" FAKE_AWS_LOG="$WORK/calls3.log" FAKE_GH_LOG="$WORK/gh3.log"
+export DOCKER_BIN="$HERE/fake-docker" FAKE_DOCKER_LOG="$WORK/docker.log" BUILD_IMAGE="$HERE/fake-build-image"
+export FAKE_BUILD_LOG="$WORK/build.log"
+chmod +x "$DOCKER_BIN" "$BUILD_IMAGE"
+db_password='n30n-p@ss:word'
+db_url='postgresql://neondb_owner:n30n-p%40ss%3Aword@ep-quiet-sun-123456.ap-southeast-2.aws.neon.tech/neondb?sslmode=require'
+run "$SCRIPTS/serverless.sh" --dry-run
+[[ "$(writes_since 0)" == 0 ]] || fail "dry run sent a write call"
+[[ ! -s "$FAKE_BUILD_LOG" && ! -s "$FAKE_GH_LOG" ]] || fail "dry run built an image or called GitHub"
+said "would build backend/ with its start-up cache"
+said "would ask for the Neon connection string"
+said "\[dry run\] aws scheduler create-schedule"
+pass "--dry-run changes nothing and shows the creates"
+
+DATABASE_URL="$db_url" run "$SCRIPTS/serverless.sh" --yes
+fn='.functions.cooknote'
+[[ "$(state "$fn.Code.ImageUri")" == 123456789012.dkr.ecr.ap-southeast-2.amazonaws.com/cooknote:* ]] || fail "function image"
+[[ "$(state "$fn.MemorySize"),$(state "$fn.Architectures[0]"),$(state "$fn.Role")" \
+  == "2048,x86_64,arn:aws:iam::123456789012:role/cooknote-lambda" ]] || fail "function size or role"
+vars="$fn.Environment.Variables"
+[[ "$(state "$vars.SPRING_PROFILES_ACTIVE")" == lambda ]] || fail "not the lambda profile"
+[[ "$(state "$vars.COOKNOTE_DB_HOST"),$(state "$vars.COOKNOTE_DB_NAME"),$(state "$vars.COOKNOTE_DB_USERNAME")" \
+  == "ep-quiet-sun-123456.ap-southeast-2.aws.neon.tech,neondb,neondb_owner" ]] || fail "database settings"
+[[ "$(state "$vars.COOKNOTE_DB_PASSWORD")" == "$db_password" ]] || fail "the password wasn't decoded from the address"
+secret="$(state "$vars.COOKNOTE_EDGE_SECRET")"
+[[ "$secret" =~ ^[0-9a-f]{48}$ ]] || fail "the secret isn't 48 random hex digits"
+[[ "$(state "$vars.AWS_LWA_PASS_THROUGH_PATH")" == "/$secret/internal/daily" ]] || fail "the daily task path lacks the secret"
+[[ "$(state "$vars.COOKNOTE_S3_BUCKET")" == cooknote-nikhil ]] || fail "bucket"
+pass "makes the function from the image with the lambda profile, Neon's settings and a new secret path"
+[[ "$(state "$fn.url"),$(state "$fn.sids | sort | join(\",\")")" == "true,public-invoke,public-url" ]] \
+  || fail "the function isn't public through its address only"
+[[ "$(state '.retention["/aws/lambda/cooknote"]')" == 30 ]] || fail "logs aren't kept for 30 days"
+want_policy="$(sed 's/YOUR-BUCKET-NAME/cooknote-nikhil/g' "$SCRIPTS/aws/app-user-policy.json" \
+  | jq -S -c 'del(.Statement[] | select(.Sid == "DatabaseBackups"))')"
+[[ "$(state '.role_policies["cooknote-lambda"]["app-s3"]' | jq -S -c .)" == "$want_policy" ]] \
+  || fail "the function's role isn't deploy/aws/app-user-policy.json without the backups"
+pass "gives it a public address, 30 days of logs and the app user's photo rights, nothing more"
+rules='.apps.d1test.rules'
+[[ "$(state "${rules}[0].source") $(state "${rules}[0].target") $(state "${rules}[0].status")" \
+  == "/api/<*> https://cooknote.lambda-url.test/$secret/api/<*> 200" ]] || fail "the /api rewrite"
+[[ "$(state "${rules}[1].target")" == /index.html ]] || fail "no rule for links into the app"
+csp_site="$(state '.apps.d1test.headers' | python3 -c 'import sys,re; print(re.search(r"Content-Security-Policy\n\s+value: \"(.*)\"", sys.stdin.read()).group(1))')"
+csp_server="$(sed -n 's/.*Content-Security-Policy "\(.*\)" always;/\1/p' "$SCRIPTS/../frontend/security-headers.inc")"
+[[ -n "$csp_site" && "$csp_site" == "$csp_server" ]] || fail "Amplify's Content-Security-Policy differs from frontend/security-headers.inc"
+pass "Amplify sends /api under the secret path, links to index.html, with the server's security headers"
+sched='.schedules["cooknote-daily"]'
+[[ "$(state "$sched.ScheduleExpression") $(state "$sched.ScheduleExpressionTimezone")" == "cron(0 21 * * ? *) UTC" ]] \
+  || fail "schedule time"
+[[ "$(state "$sched.Target.Arn")" == arn:aws:lambda:ap-southeast-2:123456789012:function:cooknote ]] || fail "schedule target"
+jq -e '.Statement[0].Action == "lambda:InvokeFunction" and (.Statement | length) == 1' \
+  <<<"$(state '.role_policies["cooknote-scheduler"]["start-daily-task"]')" >/dev/null || fail "scheduler role too wide"
+pass "the daily task runs at 21:00 UTC and its role can only start the function"
+trust='.role_trust["cooknote-github-deploy"].Statement[0].Condition'
+[[ "$(state "$trust.StringLike[\"token.actions.githubusercontent.com:sub\"] | join(\",\")")" \
+  == "repo:nikhil-amin/cooknote:ref:refs/heads/master,repo:nikhil-amin/cooknote:environment:production" ]] \
+  || fail "the deploy role trusts more than master and production"
+[[ "$(state '.oidc[0]')" == *oidc-provider/token.actions.githubusercontent.com ]] || fail "no GitHub sign-in to AWS"
+! grep -qE 'iam:|"\*"|YOUR-' <<<"$(state '.role_policies["cooknote-github-deploy"].deploy | del(.Statement[0])')" \
+  || fail "deploy role too wide or unfilled"
+for v in SERVERLESS_ROLE_ARN SERVERLESS_FUNCTION SERVERLESS_ECR_REPOSITORY SERVERLESS_AMPLIFY_APP_ID SERVERLESS_SITE_URL; do
+  grep -q "\"$v\"" "$FAKE_GH_LOG" || fail "GitHub variable $v not set"
+done
+grep -q 'https://main.d1test.amplifyapp.com' "$FAKE_GH_LOG" || fail "site URL"
+pass "GitHub Actions can deploy from master only, with the variables it needs"
+! grep -qF "$secret" "$WORK/out.txt" || fail "the secret was printed"
+! grep -qF "$db_password" "$WORK/out.txt" || fail "the database password was printed"
+! grep -qF "$db_password" "$FAKE_AWS_LOG" || fail "the database password was on a command line"
+! grep -qF "$secret" "$FAKE_AWS_LOG" || fail "the secret was on a command line"
+pass "neither the password nor the secret is printed or put in a command line"
+[[ "$(wc -l < "$FAKE_BUILD_LOG")" == 1 ]] || fail "expected one image build"
+
+before="$(calls)"
+run "$SCRIPTS/serverless.sh" --yes
+! grep -qE '"create-(function|app|schedule|repository|role)"' < <(tail -n +"$((before + 1))" "$FAKE_AWS_LOG") \
+  || fail "a second run made something again"
+[[ "$(wc -l < "$FAKE_BUILD_LOG")" == 1 ]] || fail "a second run built another image"
+[[ "$(state "$vars.COOKNOTE_EDGE_SECRET")" == "$secret" ]] || fail "a second run changed the secret"
+said "The function keeps its image"
+pass "running it again makes nothing new and keeps the image and the secret"
+run "$SCRIPTS/serverless.sh" --yes --new-image
+[[ "$(wc -l < "$FAKE_BUILD_LOG")" == 2 && "$(state "$fn.updates")" == 1 ]] || fail "--new-image didn't release a new image"
+pass "--new-image builds and releases a new image"
+
+run "$SCRIPTS/serverless.sh" --domain --yes
+[[ "$(state '.apps.d1test.domains["nikhilamin.com"]')" == "prefix=cooknote,branchName=main" ]] || fail "domain association"
+said "certificate check: _abc.nikhilamin.com. CNAME"
+said "the site (replaces the A record): cooknote CNAME"
+pass "--domain asks Amplify for the address and prints both Cloudflare records"
+# Back to the earlier account for the checks below; the CLI check at the end covers these calls too.
+cat "$FAKE_AWS_LOG" >> "$WORK/calls.log"
+export FAKE_AWS_STATE="$WORK/state2.json" FAKE_AWS_LOG="$WORK/calls.log" FAKE_GH_LOG="$WORK/gh.log"
 
 echo "helper policies"
 for f in people-viewer-policy people-operator-policy; do

@@ -1,0 +1,11 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "StartTheDailyTask",
+      "Effect": "Allow",
+      "Action": "lambda:InvokeFunction",
+      "Resource": "arn:aws:lambda:YOUR-REGION:YOUR-ACCOUNT-ID:function:YOUR-FUNCTION"
+    }
+  ]
+}
