@@ -41,19 +41,19 @@ class FlywayMigrationIT {
     }
 
     @Test
-    void schemaIsAtVersion13() {
+    void schemaIsAtVersion15() {
         assertThat(flyway.info().current()).isNotNull();
-        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("14");
+        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("15");
     }
 
     @Test
-    void historyHasThirteenSuccessfulMigrations() {
+    void historyHasFifteenSuccessfulMigrations() {
         Integer total = jdbcTemplate.queryForObject("SELECT count(*) FROM flyway_schema_history", Integer.class);
         Integer successful =
                 jdbcTemplate.queryForObject("SELECT count(*) FROM flyway_schema_history WHERE success", Integer.class);
 
-        assertThat(total).isEqualTo(14);
-        assertThat(successful).isEqualTo(14);
+        assertThat(total).isEqualTo(15);
+        assertThat(successful).isEqualTo(15);
     }
 
     @Test
@@ -78,6 +78,7 @@ class FlywayMigrationIT {
                         "spring_session_attributes",
                         "submission",
                         "submission_photo",
+                        "throttle_event",
                         "user_account");
     }
 

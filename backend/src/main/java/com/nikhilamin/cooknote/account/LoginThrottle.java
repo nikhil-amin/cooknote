@@ -1,104 +1,107 @@
 package com.nikhilamin.cooknote.account;
 
+import com.nikhilamin.cooknote.shared.throttle.ThrottleEvents;
+import com.nikhilamin.cooknote.shared.throttle.ThrottleEvents.Kind;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.ArrayDeque;
-import java.util.Deque;
-import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
-import java.util.Map;
+import java.util.Optional;
 import org.springframework.stereotype.Component;
 
 /**
- * In-memory login throttle. Failures are counted per (lowercase username,
- * client address) and per client address within a window; reaching a limit blocks that key for
- * the block duration. Accounts are never locked, so nobody can lock another user out. Counters
- * are lost on restart, which is acceptable for the single-process MVP.
+ * Login throttle. Failures are counted per (lowercase username, client address) and per client
+ * address within a window; reaching a limit blocks that key for the block duration and starts the
+ * count again. Accounts are never locked, so nobody can lock another user out. The counts are kept
+ * in the database ({@link ThrottleEvents}), so they survive a restart and every copy of the app
+ * shares them.
  */
 @Component
 public class LoginThrottle {
 
+    private static final List<Kind> KINDS = List.of(Kind.LOGIN_FAILURE, Kind.LOGIN_BLOCK);
+
     private final LoginThrottleProperties properties;
     private final Clock clock;
-    private final Map<String, FailureRecord> byUsernameAndClient = new HashMap<>();
-    private final Map<String, FailureRecord> byClient = new HashMap<>();
+    private final ThrottleEvents events;
 
-    public LoginThrottle(LoginThrottleProperties properties, Clock clock) {
+    public LoginThrottle(LoginThrottleProperties properties, Clock clock, ThrottleEvents events) {
         this.properties = properties;
         this.clock = clock;
+        this.events = events;
     }
 
     /** Seconds until a login attempt for this username from this client is allowed; 0 if allowed now. */
-    public synchronized long secondsUntilAllowed(String username, String client) {
-        Instant now = clock.instant();
+    public long secondsUntilAllowed(String username, String client) {
+        Instant now = ThrottleEvents.truncate(clock.instant());
         return Math.max(
-                remainingSeconds(byUsernameAndClient.get(key(username, client)), now),
-                remainingSeconds(byClient.get(client), now));
+                remainingSeconds(events.latest(Kind.LOGIN_BLOCK, usernameKey(username, client)), now),
+                remainingSeconds(events.latest(Kind.LOGIN_BLOCK, clientKey(client)), now));
     }
 
-    /** Records a failed attempt (wrong password or unknown username) and prunes stale records. */
-    public synchronized void recordFailure(String username, String client) {
-        Instant now = clock.instant();
-        prune(now);
-        byUsernameAndClient
-                .computeIfAbsent(key(username, client), k -> new FailureRecord())
-                .fail(now, properties.maxFailuresPerUsername());
-        byClient.computeIfAbsent(client, k -> new FailureRecord()).fail(now, properties.maxFailuresPerClient());
+    /** Records a failed attempt (wrong password or unknown username) and removes stale events. */
+    public void recordFailure(String username, String client) {
+        byte[] usernameKey = usernameKey(username, client);
+        byte[] clientKey = clientKey(client);
+        events.locked(List.of(usernameKey, clientKey), () -> {
+            Instant now = ThrottleEvents.truncate(clock.instant());
+            events.deleteUpTo(KINDS, now.minus(properties.failureWindow()).minus(properties.blockDuration()));
+            fail(usernameKey, now, properties.maxFailuresPerUsername());
+            fail(clientKey, now, properties.maxFailuresPerClient());
+            return null;
+        });
     }
 
     /** A successful login clears the record for its (username, client) key. */
-    public synchronized void recordSuccess(String username, String client) {
-        byUsernameAndClient.remove(key(username, client));
+    public void recordSuccess(String username, String client) {
+        byte[] usernameKey = usernameKey(username, client);
+        events.locked(List.of(usernameKey), () -> {
+            events.delete(usernameKey, KINDS);
+            return null;
+        });
     }
 
-    /** Number of records held, for tests of pruning. */
-    synchronized int recordCount() {
-        return byUsernameAndClient.size() + byClient.size();
+    /** Removes events too old to matter. The daily task calls it; failures also remove them as they come. */
+    public void removeStale() {
+        Instant now = ThrottleEvents.truncate(clock.instant());
+        events.deleteUpTo(KINDS, now.minus(properties.failureWindow()).minus(properties.blockDuration()));
     }
 
-    private static String key(String username, String client) {
-        return username.toLowerCase(Locale.ROOT) + "\u0000" + client;
+    /** Stored events for this (username, client) key, for tests of the clean-up. */
+    int recordCount(String username, String client) {
+        return events.count(usernameKey(username, client));
     }
 
-    private static long remainingSeconds(FailureRecord record, Instant now) {
-        if (record == null || record.blockedUntil == null || !now.isBefore(record.blockedUntil)) {
+    /** Counts the failure; at the limit, blocks the key. Failures before the last block don't count. */
+    private void fail(byte[] key, Instant now, int limit) {
+        events.record(Kind.LOGIN_FAILURE, key, now);
+        Instant windowStart = now.minus(properties.failureWindow());
+        Instant countFrom = events.latest(Kind.LOGIN_BLOCK, key)
+                .filter(blockedAt -> blockedAt.isAfter(windowStart))
+                .orElse(windowStart);
+        if (events.countAfter(Kind.LOGIN_FAILURE, key, countFrom) >= limit) {
+            events.record(Kind.LOGIN_BLOCK, key, now);
+        }
+    }
+
+    private long remainingSeconds(Optional<Instant> blockedAt, Instant now) {
+        if (blockedAt.isEmpty()) {
             return 0;
         }
-        long millis = Duration.between(now, record.blockedUntil).toMillis();
+        Instant blockedUntil = blockedAt.get().plus(properties.blockDuration());
+        if (!now.isBefore(blockedUntil)) {
+            return 0;
+        }
+        long millis = Duration.between(now, blockedUntil).toMillis();
         return Math.max(1, (millis + 999) / 1000);
     }
 
-    private void prune(Instant now) {
-        byUsernameAndClient.values().removeIf(record -> record.isStale(now));
-        byClient.values().removeIf(record -> record.isStale(now));
+    private static byte[] usernameKey(String username, String client) {
+        return ThrottleEvents.key("login-username\u0000" + username.toLowerCase(Locale.ROOT) + "\u0000" + client);
     }
 
-    /** Failure times within the window, and the end of the current block if any. */
-    private final class FailureRecord {
-        private final Deque<Instant> failures = new ArrayDeque<>();
-        private Instant blockedUntil;
-
-        void fail(Instant now, int limit) {
-            dropOutsideWindow(now);
-            failures.addLast(now);
-            if (failures.size() >= limit) {
-                blockedUntil = now.plus(properties.blockDuration());
-                failures.clear();
-            }
-        }
-
-        boolean isStale(Instant now) {
-            dropOutsideWindow(now);
-            boolean blocked = blockedUntil != null && now.isBefore(blockedUntil);
-            return failures.isEmpty() && !blocked;
-        }
-
-        private void dropOutsideWindow(Instant now) {
-            Instant windowStart = now.minus(properties.failureWindow());
-            while (!failures.isEmpty() && !failures.peekFirst().isAfter(windowStart)) {
-                failures.removeFirst();
-            }
-        }
+    private static byte[] clientKey(String client) {
+        return ThrottleEvents.key("login-client\u0000" + client);
     }
 }

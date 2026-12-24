@@ -9,16 +9,28 @@ RUN --mount=type=cache,target=/root/.m2 ./mvnw -B -q dependency:go-offline
 COPY src src
 RUN --mount=type=cache,target=/root/.m2 ./mvnw -B -q -DskipTests package \
     && cp target/cooknote-backend-*.jar /workspace/app.jar \
-    && java -Djarmode=tools -jar /workspace/app.jar extract --layers --launcher --destination /workspace/extracted
+    && java -Djarmode=tools -jar /workspace/app.jar extract --layers --launcher --destination /workspace/extracted \
+    && java -Djarmode=tools -jar /workspace/app.jar extract --destination /workspace/plain
+
+# ---- lambda ----
+# Production on AWS Lambda (decision 0026). deploy/serverless/build-image.sh builds this stage, makes the
+# Java start-up cache with it and adds the cache. Ordinary jar files, because the cache doesn't work with
+# Spring Boot's unpacked layers and launcher.
+FROM eclipse-temurin:25-jre AS lambda
+# AWS Lambda Web Adapter: turns Lambda events into HTTP requests for the app.
+COPY --from=public.ecr.aws/awsguru/aws-lambda-adapter:1.1.0 /lambda-adapter /opt/extensions/lambda-adapter
+# Lambda runs the image as a user of its own, so everything must be readable by everybody.
+COPY --from=build /workspace/plain /app
+WORKDIR /app
+ENV JAVA_TOOL_OPTIONS="--enable-native-access=ALL-UNNAMED -XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError"
+EXPOSE 8080
+ENTRYPOINT ["java", "-XX:+UseSerialGC", "-jar", "/app/app.jar"]
 
 # ---- run ----
 # Ubuntu-based, so glibc is there for the bundled WebP native library (Alpine would not work).
 FROM eclipse-temurin:25-jre
 RUN groupadd --system app && useradd --system --gid app --home /app app \
     && mkdir -p /app/data/photos && chown -R app:app /app
-# AWS Lambda Web Adapter: turns Lambda events into HTTP requests for the app. Only Lambda starts what is
-# in /opt/extensions, so everywhere else this is an unused file.
-COPY --from=public.ecr.aws/awsguru/aws-lambda-adapter:1.1.0 /lambda-adapter /opt/extensions/lambda-adapter
 WORKDIR /app
 COPY --from=build --chown=app:app /workspace/extracted/dependencies/ ./
 COPY --from=build --chown=app:app /workspace/extracted/spring-boot-loader/ ./

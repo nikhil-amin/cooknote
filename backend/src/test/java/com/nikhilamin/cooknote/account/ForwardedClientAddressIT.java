@@ -9,11 +9,15 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.List;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.TestPropertySource;
 
 /**
@@ -39,6 +43,19 @@ class ForwardedClientAddressIT {
 
     @LocalServerPort
     int port;
+
+    @Autowired
+    JdbcTemplate jdbc;
+
+    /**
+     * The counts live in the shared test database: start from none, and leave none, because a block
+     * made here would also hold back other test classes signing in from 127.0.0.1.
+     */
+    @BeforeEach
+    @AfterEach
+    void clearThrottleCounts() {
+        jdbc.update("DELETE FROM throttle_event");
+    }
 
     @Test
     void failuresFromDifferentForwardedClientsAreCountedSeparately() throws Exception {
