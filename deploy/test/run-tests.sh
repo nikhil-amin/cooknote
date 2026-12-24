@@ -310,8 +310,11 @@ export FAKE_AWS_STATE="$WORK/state3.json" FAKE_AWS_LOG="$WORK/calls3.log" FAKE_G
 export DOCKER_BIN="$HERE/fake-docker" FAKE_DOCKER_LOG="$WORK/docker.log" BUILD_IMAGE="$HERE/fake-build-image"
 export FAKE_BUILD_LOG="$WORK/build.log"
 chmod +x "$DOCKER_BIN" "$BUILD_IMAGE"
-db_password='n30n-p@ss:word'
-db_url='postgresql://neondb_owner:n30n-p%40ss%3Aword@ep-quiet-sun-123456.ap-southeast-2.aws.neon.tech/neondb?sslmode=require'
+# A made-up password, new each run, with characters the address has to encode.
+db_password="t$(od -An -N6 -tx1 /dev/urandom | tr -d ' \n')@:x"
+db_encoded="${db_password//@/%40}"; db_encoded="${db_encoded//:/%3A}"
+db_user=neondb_owner db_host=ep-quiet-sun-123456.ap-southeast-2.aws.neon.tech
+db_url="postgresql://$db_user:$db_encoded@$db_host/neondb?sslmode=require"
 run "$SCRIPTS/serverless.sh" --dry-run
 [[ "$(writes_since 0)" == 0 ]] || fail "dry run sent a write call"
 [[ ! -s "$FAKE_BUILD_LOG" && ! -s "$FAKE_GH_LOG" ]] || fail "dry run built an image or called GitHub"
