@@ -493,6 +493,24 @@
   font-weight: 600;
 }
 
+/* The waking-up notice floats above the page, at the bottom, while the backend wakes (WakingUpNotice). */
+.waking-up {
+  position: fixed;
+  right: var(--space-4);
+  bottom: var(--space-4);
+  left: var(--space-4);
+  z-index: 20;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.waking-up .notice {
+  max-width: 32rem;
+  margin: 0;
+  box-shadow: var(--shadow-overlay);
+}
+
 .notice.visually-hidden::before,
 .confirmation.visually-hidden::before {
   content: none;

@@ -1,3 +1,5 @@
+import { trackRequest } from './slowRequests';
+
 /** One field problem in a 400 VALIDATION_FAILED response. */
 export interface FieldProblem {
   field: string;
@@ -153,14 +155,17 @@ async function sendStateChanging<T>(
 async function send<T>(path: string, init: RequestInit): Promise<ApiResult<T>> {
   let response: Response;
   try {
-    response = await fetch(path, {
-      ...init,
-      credentials: 'same-origin',
-      headers: {
-        Accept: `${JSON_TYPE}, ${PROBLEM_JSON}`,
-        ...(init.headers as Record<string, string>),
-      },
-    });
+    // After a quiet spell the backend takes a few seconds to wake; WakingUpNotice says so.
+    response = await trackRequest(
+      fetch(path, {
+        ...init,
+        credentials: 'same-origin',
+        headers: {
+          Accept: `${JSON_TYPE}, ${PROBLEM_JSON}`,
+          ...(init.headers as Record<string, string>),
+        },
+      }),
+    );
   } catch {
     return { kind: 'unreachable' };
   }

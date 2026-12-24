@@ -1,4 +1,5 @@
 import type { RecipePhoto } from '../../components/photo/types';
+import { fitPhotoForUpload } from '../../components/photo/fitPhotoForUpload';
 import {
   type ApiResult,
   deleteJson,
@@ -177,12 +178,12 @@ const BASE = '/api/v1/submissions';
 
 const path = (id: string) => `${BASE}/${encodeURIComponent(id)}`;
 
-/** An `entry` JSON part and, when there is one, a `photo` part. */
-function entryForm(entry: RecipeEntry, photo: File | null): FormData {
+/** An `entry` JSON part and, when there is one, a `photo` part, made small enough to upload. */
+async function entryForm(entry: RecipeEntry, photo: File | null): Promise<FormData> {
   const form = new FormData();
   form.append('entry', new Blob([JSON.stringify(entry)], { type: 'application/json' }));
   if (photo !== null) {
-    form.append('photo', photo);
+    form.append('photo', await fitPhotoForUpload(photo));
   }
   return form;
 }
@@ -195,7 +196,7 @@ export async function submit(
   const result =
     photo === null
       ? await postJson<Submission>(BASE, entry)
-      : await postMultipart<Submission>(BASE, entryForm(entry, photo));
+      : await postMultipart<Submission>(BASE, await entryForm(entry, photo));
   return outcome(result, isSubmission);
 }
 
@@ -210,7 +211,10 @@ export async function updateEntry(
   update: EntryUpdate,
   photo: File | null = null,
 ): Promise<SubmissionOutcome<Submission>> {
-  return outcome(await putMultipart<Submission>(path(id), entryForm(update, photo)), isSubmission);
+  return outcome(
+    await putMultipart<Submission>(path(id), await entryForm(update, photo)),
+    isSubmission,
+  );
 }
 
 /** DELETE /api/v1/submissions/{id}: permanent. */

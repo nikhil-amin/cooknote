@@ -9,6 +9,7 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router';
 import { App } from './App.tsx';
 import { AuthProvider } from './auth/AuthProvider.tsx';
+import { WakingUpNotice } from './components/WakingUpNotice.tsx';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
@@ -21,6 +22,7 @@ createRoot(rootElement).render(
       <AuthProvider>
         <App />
       </AuthProvider>
+      <WakingUpNotice />
     </BrowserRouter>
   </StrictMode>,
 );
